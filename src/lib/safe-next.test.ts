@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safeNextPath } from './safe-next'
+import { safeNextPath, safeAdminNextPath } from './safe-next'
 
 describe('safeNextPath: allowed destinations', () => {
   it('allows a project page inside the dashboard', () => {
@@ -43,5 +43,62 @@ describe('safeNextPath: anything that could leave the site or the signed-in area
 
   it.each(refused)('refuses %s', (_label, value) => {
     expect(safeNextPath(value)).toBeNull()
+  })
+})
+
+describe('safeAdminNextPath: allowed destinations', () => {
+  it('allows an admin page, with its query string', () => {
+    expect(safeAdminNextPath('/admin/accounts/3f2c')).toBe('/admin/accounts/3f2c')
+    expect(safeAdminNextPath('/admin/agencies/ab12?tab=credits')).toBe('/admin/agencies/ab12?tab=credits')
+  })
+
+  it('allows the admin home', () => {
+    expect(safeAdminNextPath('/admin')).toBe('/admin')
+  })
+
+  it('drops a #fragment', () => {
+    expect(safeAdminNextPath('/admin/intake-recovery#row-4')).toBe('/admin/intake-recovery')
+  })
+})
+
+describe('safeAdminNextPath: anything outside the admin area is refused', () => {
+  const refused: [string, unknown][] = [
+    ['another site, absolute', 'https://evil.example/admin'],
+    ['protocol-relative', '//evil.example/admin'],
+    ['backslash trick', '/\\evil.example'],
+    ['javascript url', 'javascript:alert(1)'],
+    ['agency dashboard', '/dashboard/projects/abc'],
+    ['agency login', '/login'],
+    ['the admin login itself (would loop)', '/admin/login'],
+    ['admin login with a query', '/admin/login?error=x'],
+    ['below the admin login', '/admin/login/extra'],
+    ['root', '/'],
+    ['looks like admin but is not', '/administrator'],
+    ['climbs out with dot-dot', '/admin/../dashboard'],
+    ['encoded dot-dot', '/admin/%2e%2e/dashboard'],
+    ['climbs into the login page', '/admin/accounts/../login'],
+    ['newline hides a second slash', '/\n/evil.example'],
+    ['no leading slash', 'admin/accounts/abc'],
+    ['empty', ''],
+    ['too long', '/admin/' + 'a'.repeat(600)],
+    ['not text: number', 5],
+    ['not text: null', null],
+    ['not text: a file upload object', {}],
+  ]
+
+  it.each(refused)('refuses %s', (_label, value) => {
+    expect(safeAdminNextPath(value)).toBeNull()
+  })
+})
+
+describe('the two rules never cross over', () => {
+  it('the agency rule refuses every admin page', () => {
+    expect(safeNextPath('/admin')).toBeNull()
+    expect(safeNextPath('/admin/accounts/abc')).toBeNull()
+  })
+
+  it('the admin rule refuses every agency page', () => {
+    expect(safeAdminNextPath('/dashboard')).toBeNull()
+    expect(safeAdminNextPath('/dashboard/projects/abc')).toBeNull()
   })
 })

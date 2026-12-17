@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { safeNextPath } from '@/lib/safe-next'
+import { safeNextPath, safeAdminNextPath } from '@/lib/safe-next'
 
 // Runs before every matched request. Keeps the Supabase session fresh and
 // bounces logged-out visitors away from protected areas.
@@ -67,12 +67,14 @@ export async function proxy(request: NextRequest) {
   if (!user && isProtected && !isActionRequest) {
     const url = request.nextUrl.clone()
     url.pathname = isAdminPath ? '/admin/login' : '/login'
-    // Remember the agency page they were headed to (a project link from a
-    // notification email, say) so login can send them straight back to it.
-    // The admin login keeps its own fixed destination.
-    const headedTo = safeNextPath(request.nextUrl.pathname + request.nextUrl.search)
+    // Remember the page they were headed to (a project link from a
+    // notification email, an admin button in one of our own emails) so login
+    // can send them straight back to it. Each area has its own rule, so a link
+    // can only ever bring someone back to the same area it started in.
+    const wanted = request.nextUrl.pathname + request.nextUrl.search
+    const headedTo = isAdminPath ? safeAdminNextPath(wanted) : safeNextPath(wanted)
     url.search = ''
-    if (!isAdminPath && headedTo) url.searchParams.set('next', headedTo)
+    if (headedTo) url.searchParams.set('next', headedTo)
     return NextResponse.redirect(url)
   }
 

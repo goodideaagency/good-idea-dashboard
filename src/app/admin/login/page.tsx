@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { adminLogin } from './actions'
+import { safeAdminNextPath } from '@/lib/safe-next'
 import { Logo } from '@/components/logo'
 import { SubmitButton } from '@/components/submit-button'
 
@@ -9,9 +10,11 @@ const inputCls =
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; next?: string }>
 }) {
-  const { error } = await searchParams
+  const { error, next: rawNext } = await searchParams
+  // Where they were headed before being sent here; checked again on submit.
+  const next = safeAdminNextPath(rawNext)
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
@@ -29,6 +32,7 @@ export default async function AdminLoginPage({
         )}
 
         <form className="mt-6 space-y-4" action={adminLogin}>
+          {next && <input type="hidden" name="next" value={next} />}
           <div>
             <label className="block text-sm font-medium text-gray-700" htmlFor="email">
               Email
