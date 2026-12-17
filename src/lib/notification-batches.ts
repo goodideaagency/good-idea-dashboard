@@ -1,6 +1,7 @@
 import { createAdminClient } from './supabase/admin'
 import { scheduleFlush } from './qstash'
 import { sendNotificationEmail } from './resend'
+import { summarize } from './email-format'
 
 export type BatchItem = {
   type: string // 'comment' | 'taskStatusUpdated' | 'taskDueDateUpdated' | 'taskAttachmentUpdated'
@@ -76,16 +77,6 @@ export async function recordChange(
   if (created) await scheduleFlush(created.id, windowSeconds)
 }
 
-function summarize(category: string, items: BatchItem[]) {
-  const taskName = items[0]?.taskName ?? 'a task'
-  if (category === 'comment') {
-    return items.length === 1
-      ? `New comment on ${taskName}`
-      : `${items.length} new comments on ${taskName}`
-  }
-  return items.length === 1 ? `Update on ${taskName}` : `${items.length} updates on ${taskName}`
-}
-
 // title/detail both embed unescaped user input (a ClickUp comment's raw
 // text, or a task name) -- interpolating them straight into HTML let anyone
 // who can post a comment inject arbitrary markup into every teammate's
@@ -144,6 +135,9 @@ export async function flushBatch(batchId: string): Promise<void> {
   const userIds = allUserIds.filter((uid) => items.some((i) => i.authorUserId !== uid))
 
   const title = summarize(batch.category, items)
+  // The email subject also names the client, so a recipient who manages several
+  // clients can tell which one this is about. The in-app title is unchanged.
+  const emailSubject = summarize(batch.category, items, account.name)
   const body = items.map((i) => i.detail).join('\n')
   const url = `/dashboard/projects/${batch.task_id}`
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
@@ -161,12 +155,12 @@ export async function flushBatch(batchId: string): Promise<void> {
       }))
     )
 
-    const html = renderEmailHtml(title, items, `${appUrl}${url}`)
+    const html = renderEmailHtml(emailSubject, items, `${appUrl}${url}`)
     await Promise.all(
       userIds.map(async (uid) => {
         const { data } = await admin.auth.admin.getUserById(uid)
         const email = data?.user?.email
-        if (email) await sendNotificationEmail(email, title, html)
+        if (email) await sendNotificationEmail(email, emailSubject, html)
       })
     )
   }

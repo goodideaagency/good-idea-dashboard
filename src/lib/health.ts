@@ -1,5 +1,6 @@
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { formatFromAddress } from './email-format'
 
 // Platform health checks. Plain code, no AI: each check either returns a short
 // "what I saw" string (healthy) or throws (unhealthy). `runHealth` runs a set
@@ -364,7 +365,7 @@ async function sendAlertEmail(subject: string, html: string): Promise<{ sent: bo
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from,
+        from: formatFromAddress(from),
         to: process.env.HEALTH_ALERT_EMAIL || DEFAULT_ALERT_EMAIL,
         subject,
         html,
