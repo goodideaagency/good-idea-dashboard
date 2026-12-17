@@ -1,3 +1,5 @@
+import { envId } from '@/lib/env-ids'
+
 // One-time services an agency can request without going through Stripe
 // checkout (audits, design work, etc.). Each maps to its Internal Ops List --
 // that's where the intake questions (Custom Fields) live, and where the
@@ -27,7 +29,7 @@ export type ServiceDef = {
 // edits this directly in ClickUp to add/lower a task's cost after the fact;
 // the ClickUp webhook reconciles the difference against credit_charges (see
 // reconcileTaskCost in lib/credits.ts).
-export const CREDIT_COST_FIELD_ID = 'd3a43790-4712-4aba-bd9c-40bcfeb3952f'
+export const CREDIT_COST_FIELD_ID = envId('d3a43790-4712-4aba-bd9c-40bcfeb3952f')
 
 // Shared across every List in BOTH the "Good Idea Clients" and "Internal Ops"
 // spaces (created once, scoped to those two spaces only) -- holds the plain
@@ -37,7 +39,7 @@ export const CREDIT_COST_FIELD_ID = 'd3a43790-4712-4aba-bd9c-40bcfeb3952f'
 // endpoint, nothing to edit an existing field's options), so a dropdown would
 // need a human to add a new option by hand every time a new agency signs up.
 // Text keeps this fully automated since only this app ever writes to it.
-export const AGENCY_FIELD_ID = '27810910-acdc-42b0-a3ac-95b85828976c'
+export const AGENCY_FIELD_ID = envId('27810910-acdc-42b0-a3ac-95b85828976c')
 
 // Every internal task's name, across every List in the Internal Ops space --
 // so the team can tell an internal task apart from its client-facing
@@ -141,7 +143,7 @@ const CREATIVE_OPTIONAL_FIELD_IDS = [
   '48aa015f-41b0-460f-80f3-51265b6dc240', // Needed by
 ]
 
-export const ONE_TIME_SERVICES: OneTimeServiceDef[] = [
+const ONE_TIME_SERVICES_BASE: OneTimeServiceDef[] = [
   {
     key: 'consulting-30',
     label: 'Consulting (30 min)',
@@ -213,6 +215,22 @@ export const ONE_TIME_SERVICES: OneTimeServiceDef[] = [
     fieldIds: [],
   },
 ]
+
+// The definitions above hold PRODUCTION ids. In another environment (staging)
+// each one is translated to that environment's own id, once, here, so nothing
+// downstream has to know. In production envId() returns every id unchanged.
+function resolveService<T extends ServiceDef & { optionalFieldIds?: string[] }>(s: T): T {
+  return {
+    ...s,
+    internalListId: envId(s.internalListId),
+    templateId: s.templateId ? envId(s.templateId) : undefined,
+    fieldIds: s.fieldIds.map(envId),
+    sections: s.sections?.map((sec) => ({ ...sec, fieldIds: sec.fieldIds.map(envId) })),
+    optionalFieldIds: s.optionalFieldIds?.map(envId),
+  }
+}
+
+export const ONE_TIME_SERVICES: OneTimeServiceDef[] = ONE_TIME_SERVICES_BASE.map(resolveService)
 
 export function getServiceByKey(key: string): OneTimeServiceDef | undefined {
   return ONE_TIME_SERVICES.find((s) => s.key === key)
@@ -406,7 +424,7 @@ const META_ADS_FIELD_IDS = META_ADS_SECTIONS.flatMap((s) => s.fieldIds)
 // created, no error surfaced anywhere. Verify a price id is genuinely live
 // (e.g. cross-check against a real subscriptions row, or the agency-facing
 // plan picker) before adding it here.
-export const MANAGED_SERVICES: ManagedServiceDef[] = [
+const MANAGED_SERVICES_BASE: ManagedServiceDef[] = [
   {
     priceId: 'price_1RiIbAFMJ3Zn4Zd2G6YYzB0C',
     key: 'wl-ppc',
@@ -444,6 +462,11 @@ export const MANAGED_SERVICES: ManagedServiceDef[] = [
     sections: META_ADS_SECTIONS,
   },
 ]
+
+export const MANAGED_SERVICES: ManagedServiceDef[] = MANAGED_SERVICES_BASE.map((s) => ({
+  ...resolveService(s),
+  priceId: envId(s.priceId),
+}))
 
 export function getManagedServiceByPriceId(priceId: string): ManagedServiceDef | undefined {
   return MANAGED_SERVICES.find((s) => s.priceId === priceId)
