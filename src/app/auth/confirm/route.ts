@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { safeConfirmNextPath } from '@/lib/safe-next'
 
 // Handles email action links (invite / password recovery). Verifies the
 // one-time token, which logs the user in (sets the session cookie), then
@@ -9,7 +10,10 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl
   const token_hash = url.searchParams.get('token_hash')
   const type = url.searchParams.get('type') as EmailOtpType | null
-  const next = url.searchParams.get('next') ?? '/dashboard'
+  // The link is untrusted input: only the set-password page or a dashboard page
+  // is ever followed, never another site (an open redirect straight after a
+  // one-time token has signed the person in).
+  const next = safeConfirmNextPath(url.searchParams.get('next')) ?? '/dashboard'
 
   if (token_hash && type) {
     const supabase = await createClient()

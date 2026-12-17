@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { setClientProfileStatus, listTaskSummariesForAccount } from '@/lib/clickup'
 import { provisionClientProfile } from '@/lib/client-profile'
 import { getCreditsPriceIds } from '@/lib/subscriptions'
+import { safeNextPath } from '@/lib/safe-next'
 
 // Creates a Client Profile -- no payment involved. If the agency's ClickUp
 // Folder is connected, this also auto-provisions the client's own ClickUp
@@ -23,11 +24,10 @@ export async function createClientProfile(formData: FormData) {
 
   const name = String(formData.get('name') || '').trim()
   const website = String(formData.get('website') || '').trim()
-  // Only ever set by our own pages to a relative in-app path (e.g. back to
-  // the service request form this was opened from) -- reject anything else
-  // so this can't become an open redirect.
-  const rawNext = String(formData.get('next') || '')
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null
+  // Only ever set by our own pages to a dashboard path (e.g. back to the
+  // service request form this was opened from) -- reject anything else so
+  // this can't become an open redirect.
+  const next = safeNextPath(formData.get('next'))
   // Where to land once the profile exists: back where the user came from
   // (with the new account preselected) if we know it, otherwise the
   // profile's own page like before. Without this, starting a service

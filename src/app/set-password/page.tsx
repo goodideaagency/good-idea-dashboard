@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Logo } from '@/components/logo'
 import { setPassword } from './actions'
+import { safeNextPath } from '@/lib/safe-next'
 
 const inputCls =
   'mt-1 w-full rounded-lg border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
@@ -11,7 +12,8 @@ export default async function SetPasswordPage({
 }: {
   searchParams: Promise<{ error?: string; next?: string }>
 }) {
-  const { error, next } = await searchParams
+  const { error, next: rawNext } = await searchParams
+  const next = safeNextPath(rawNext)
 
   const supabase = await createClient()
   const {

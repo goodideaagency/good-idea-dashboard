@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safeNextPath, safeAdminNextPath } from './safe-next'
+import { safeNextPath, safeAdminNextPath, safeConfirmNextPath } from './safe-next'
 
 describe('safeNextPath: allowed destinations', () => {
   it('allows a project page inside the dashboard', () => {
@@ -100,5 +100,48 @@ describe('the two rules never cross over', () => {
   it('the admin rule refuses every agency page', () => {
     expect(safeAdminNextPath('/dashboard')).toBeNull()
     expect(safeAdminNextPath('/dashboard/projects/abc')).toBeNull()
+  })
+})
+
+describe('safeConfirmNextPath: the destinations our emailed links really use', () => {
+  it('allows the set-password page', () => {
+    expect(safeConfirmNextPath('/set-password')).toBe('/set-password')
+  })
+
+  it('allows set-password carrying its own onward destination (the signup link)', () => {
+    const real = '/set-password?next=' + encodeURIComponent('/dashboard/onboarding/new-client?price_id=price_1AbC')
+    expect(safeConfirmNextPath(real)).toBe(real)
+  })
+
+  it('allows a dashboard page', () => {
+    expect(safeConfirmNextPath('/dashboard')).toBe('/dashboard')
+    expect(safeConfirmNextPath('/dashboard/projects/abc?x=1')).toBe('/dashboard/projects/abc?x=1')
+  })
+})
+
+describe('safeConfirmNextPath: anything else is refused', () => {
+  const refused: [string, unknown][] = [
+    ['another site, absolute', 'https://evil.example'],
+    ['another site, after set-password', 'https://evil.example/set-password'],
+    ['protocol-relative', '//evil.example'],
+    ['backslash trick', '/\\evil.example'],
+    ['backslash host trick', '/\\/evil.example'],
+    ['javascript url', 'javascript:alert(1)'],
+    ['admin area', '/admin'],
+    ['login page', '/login'],
+    ['root', '/'],
+    ['looks like set-password but is not', '/set-passwordx'],
+    ['climbs out with dot-dot', '/set-password/../admin'],
+    ['encoded dot-dot', '/dashboard/%2e%2e/admin'],
+    ['newline hides a second slash', '/\n/evil.example'],
+    ['no leading slash', 'set-password'],
+    ['empty', ''],
+    ['too long', '/set-password?' + 'a'.repeat(600)],
+    ['not text: null', null],
+    ['not text: undefined', undefined],
+  ]
+
+  it.each(refused)('refuses %s', (_label, value) => {
+    expect(safeConfirmNextPath(value)).toBeNull()
   })
 })

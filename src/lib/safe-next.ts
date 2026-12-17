@@ -8,9 +8,11 @@
 // anything else returns null and the caller falls back to its normal
 // destination.
 //
-// There are two separate rules, one per login, so neither can be used to push
-// a person into the other area: the agency login only ever returns to
-// /dashboard pages, the admin login only to /admin pages.
+// There are separate rules per entrance, so none can be used to push a person
+// somewhere it was never meant to go: the agency login and the set-password and
+// new-client forms only ever return to /dashboard pages, the admin login only
+// to /admin pages, and links in our emails (invite, password reset, sign-in)
+// only to the set-password page or a /dashboard page.
 
 const BASE = 'https://same-site.invalid'
 const MAX_LENGTH = 500
@@ -40,7 +42,7 @@ function safeInternalPath(raw: unknown, isAllowed: (pathname: string) => boolean
 const inArea = (area: string) => (pathname: string) =>
   pathname === area || pathname.startsWith(area + '/')
 
-// Agency login: a page inside /dashboard.
+// Agency login, set-password form, new-client form: a page inside /dashboard.
 export function safeNextPath(raw: unknown): string | null {
   return safeInternalPath(raw, inArea('/dashboard'))
 }
@@ -51,4 +53,13 @@ export function safeAdminNextPath(raw: unknown): string | null {
   const inAdmin = inArea('/admin')
   const inAdminLogin = inArea('/admin/login')
   return safeInternalPath(raw, (p) => inAdmin(p) && !inAdminLogin(p))
+}
+
+// The one-time links we email (invite, password reset, sign-in after signup):
+// the page that sets a password (which may carry its own onward destination in
+// its query string), or a page inside /dashboard.
+export function safeConfirmNextPath(raw: unknown): string | null {
+  const inSetPassword = inArea('/set-password')
+  const inDashboard = inArea('/dashboard')
+  return safeInternalPath(raw, (p) => inSetPassword(p) || inDashboard(p))
 }
