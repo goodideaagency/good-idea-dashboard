@@ -1,7 +1,7 @@
 import { createAdminClient } from './supabase/admin'
 import { scheduleFlush } from './qstash'
 import { sendNotificationEmail } from './resend'
-import { summarize } from './email-format'
+import { summarize, renderNotificationEmail } from './email-format'
 
 export type BatchItem = {
   type: string // 'comment' | 'taskStatusUpdated' | 'taskDueDateUpdated' | 'taskAttachmentUpdated'
@@ -77,25 +77,6 @@ export async function recordChange(
   if (created) await scheduleFlush(created.id, windowSeconds)
 }
 
-// title/detail both embed unescaped user input (a ClickUp comment's raw
-// text, or a task name) -- interpolating them straight into HTML let anyone
-// who can post a comment inject arbitrary markup into every teammate's
-// notification email (phishing links, tracking pixels, spoofed content).
-// Confirmed exploitable via code review ahead of onboarding real users.
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function renderEmailHtml(title: string, items: BatchItem[], url: string) {
-  const lines = items.map((i) => `<li>${escapeHtml(i.detail)}</li>`).join('')
-  return `<p><strong>${escapeHtml(title)}</strong></p><ul>${lines}</ul><p><a href="${escapeHtml(url)}">View in dashboard</a></p>`
-}
-
 // Called by the scheduled QStash callback once a batch's window has closed.
 // Fans the batch out into one notification per user in the owning agency,
 // sends the accompanying email, and marks the batch sent. No-ops if the
@@ -155,7 +136,12 @@ export async function flushBatch(batchId: string): Promise<void> {
       }))
     )
 
-    const html = renderEmailHtml(emailSubject, items, `${appUrl}${url}`)
+    const html = renderNotificationEmail(
+      emailSubject,
+      items.map((i) => i.detail),
+      `${appUrl}${url}`,
+      `${appUrl}/good-idea-logo-dark.png`
+    )
     await Promise.all(
       userIds.map(async (uid) => {
         const { data } = await admin.auth.admin.getUserById(uid)

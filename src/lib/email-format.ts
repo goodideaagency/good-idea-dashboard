@@ -42,3 +42,84 @@ export function summarize(
         : `${items.length} updates on ${label}`
   return oneLine(subject)
 }
+
+// title/detail embed unescaped user input (a ClickUp comment's raw text, or a
+// task name). Interpolating them straight into HTML once let anyone who can
+// post a comment inject markup into every teammate's notification email
+// (phishing links, tracking pixels, spoofed content). Always escape.
+export function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+// Only absolute http(s) links are usable in an email. A relative path (what we
+// get if NEXT_PUBLIC_APP_URL is missing) would be a dead link, so it is dropped
+// and the email is sent without a button rather than with a broken one.
+function safeLink(url: string): string | null {
+  return /^https?:\/\/[^\s"'<>]+$/i.test(url) ? url : null
+}
+
+// Brand colors from docs/platform/brand.md. Email clients ignore web fonts and
+// most CSS, so this is inline styles, a table-based button, and system fonts.
+const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+
+// The wordmark is 500x105 (see src/components/logo.tsx). Shown 24px tall; the
+// width keeps that ratio so it is never stretched. Many email apps block remote
+// images until the reader allows them, so width/height are set (the layout does
+// not jump) and the alt text keeps the brand name readable either way.
+const LOGO_HEIGHT = 24
+const LOGO_WIDTH = Math.round(LOGO_HEIGHT * (500 / 105))
+const FOOTER_LOGO_HEIGHT = 16
+const FOOTER_LOGO_WIDTH = Math.round(FOOTER_LOGO_HEIGHT * (500 / 105))
+
+// Shown in the footer of every notification email.
+export const COMPANY_ADDRESS = 'Good Buddies Corp., West Palm Beach, FL 33411'
+export const FOOTER_REASON =
+  "You got this email because you're a member of your agency's account on the Good Idea platform."
+
+export function renderNotificationEmail(
+  title: string,
+  details: string[],
+  url: string,
+  logoUrl?: string
+): string {
+  const link = safeLink(url)
+  const logoSrc = logoUrl ? safeLink(logoUrl) : null
+  const logo = logoSrc
+    ? `<img src="${escapeHtml(logoSrc)}" alt="Good Idea" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" style="display:block;border:0;outline:none;height:${LOGO_HEIGHT}px;width:${LOGO_WIDTH}px;margin:0 0 20px 0;">`
+    : ''
+  const href = link ? escapeHtml(link) : null
+  const heading = href
+    ? `<a href="${href}" style="color:#1a1a1a;text-decoration:underline;">${escapeHtml(title)}</a>`
+    : escapeHtml(title)
+  const lines = details
+    .map((d) => `<li style="margin:0 0 8px 0;">${escapeHtml(d)}</li>`)
+    .join('')
+  const button = href
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;"><tr><td style="background:#F7CF4A;border-radius:6px;"><a href="${href}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:14px;font-weight:600;color:#1a1a1a;text-decoration:none;">View project</a></td></tr></table><p style="margin:16px 0 0 0;font-size:12px;color:#6b6b6b;">You will be asked to sign in first.</p>`
+    : ''
+  const footerLogo = logoSrc
+    ? `<td style="padding:0 12px 0 0;vertical-align:middle;"><img src="${escapeHtml(logoSrc)}" alt="Good Idea" width="${FOOTER_LOGO_WIDTH}" height="${FOOTER_LOGO_HEIGHT}" style="display:block;border:0;outline:none;height:${FOOTER_LOGO_HEIGHT}px;width:${FOOTER_LOGO_WIDTH}px;opacity:0.55;"></td>`
+    : ''
+  const footer =
+    `<div style="max-width:560px;margin:0 auto;padding:20px 24px 0 24px;font-size:12px;line-height:1.5;color:#6b6b6b;">` +
+    `<p style="margin:0 0 12px 0;">${escapeHtml(FOOTER_REASON)}</p>` +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${footerLogo}` +
+    `<td style="vertical-align:middle;font-size:12px;color:#6b6b6b;">${escapeHtml(COMPANY_ADDRESS)}</td></tr></table>` +
+    `</div>`
+  return (
+    `<div style="background:#FFFCF3;padding:24px;font-family:${FONT};color:#292929;">` +
+    `<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #ECE7D8;border-radius:8px;padding:24px;">` +
+    logo +
+    `<p style="margin:0 0 16px 0;font-size:18px;font-weight:600;line-height:1.3;color:#1a1a1a;">${heading}</p>` +
+    `<ul style="margin:0;padding:0 0 0 20px;font-size:15px;line-height:1.5;">${lines}</ul>` +
+    button +
+    `</div>` +
+    footer +
+    `</div>`
+  )
+}
