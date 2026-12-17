@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { stripe } from '@/lib/stripe'
 import { provisionSignupAgency } from '@/lib/signup'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { notifyNewAgency } from '@/lib/admin-notify'
 
 // Stripe sends a new signup back here after payment. The webhook is the
 // primary path for turning the checkout into a real agency (provisionSignupAgency
@@ -22,6 +23,18 @@ export async function GET(request: NextRequest) {
 
     const result = await provisionSignupAgency(session)
     if (!result) return NextResponse.redirect(failUrl)
+
+    // Same email the webhook sends; whichever runs first wins, the other is a
+    // no-op (see notifyNewAgency).
+    after(() =>
+      notifyNewAgency({
+        agencyId: result.agencyId,
+        agencyName: session.metadata?.agency_name ?? '',
+        ownerName: session.metadata?.owner_name,
+        ownerEmail: session.metadata?.owner_email,
+        priceId: session.metadata?.price_id,
+      })
+    )
 
     const ownerEmail = session.metadata?.owner_email
     if (!ownerEmail) return NextResponse.redirect(failUrl)

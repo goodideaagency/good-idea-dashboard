@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -23,6 +24,7 @@ import {
   formDataToPlainObject,
 } from '@/lib/intake-submissions'
 import { deleteFormDraft } from '@/lib/form-drafts'
+import { notifyAdmins, notifyCreditsBlocked, notifyIntakeFailed } from '@/lib/admin-notify'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function parseFieldValue(formData: FormData, fieldId: string, type: string): any {
@@ -88,6 +90,19 @@ export async function submitServiceRequest(formData: FormData) {
   // the task id -- see reconcileTaskCost) is still the real gate.
   const balance = await getAgencyCreditBalance(agencyId)
   if (balance < service.baseCreditCost) {
+    // A sales opening: tell our team an agency wanted this and could not afford it.
+    after(() =>
+      notifyCreditsBlocked({
+        agencyId,
+        agencyName,
+        clientName: account.name,
+        serviceKey,
+        serviceTitle: service.label,
+        creditsNeeded: service.baseCreditCost,
+        creditsAvailable: balance,
+        requestedBy: user.email ?? undefined,
+      })
+    )
     redirect(
       `/dashboard/request/${serviceKey}?error=` +
         encodeURIComponent("You don't have enough credits for this service.")
@@ -149,6 +164,16 @@ export async function submitServiceRequest(formData: FormData) {
   // credits and creating the client-facing task anyway, leaving your team
   // with zero record of the request anywhere while the agency gets billed.
   if (!internalTask) {
+    after(() =>
+      notifyIntakeFailed({
+        submissionId,
+        agencyName,
+        clientName: account.name,
+        serviceTitle: service.label,
+        reason: 'ClickUp would not create the internal task for this request. No credits were charged.',
+        submittedBy: user.email ?? undefined,
+      })
+    )
     redirect(
       `/dashboard/request/${serviceKey}?error=` +
         encodeURIComponent('Could not submit your request. Please try again.')
@@ -185,6 +210,18 @@ export async function submitServiceRequest(formData: FormData) {
     // exists for a request that was never actually paid for, so clean it
     // up rather than leaving your team a stray, uncharged task.
     await deleteTask(internalTask.id)
+    after(() =>
+      notifyCreditsBlocked({
+        agencyId,
+        agencyName,
+        clientName: account.name,
+        serviceKey,
+        serviceTitle: service.label,
+        creditsNeeded: service.baseCreditCost,
+        creditsAvailable: balance,
+        requestedBy: user.email ?? undefined,
+      })
+    )
     redirect(
       `/dashboard/request/${serviceKey}?error=` +
         encodeURIComponent("You don't have enough credits for this service.")
@@ -209,6 +246,17 @@ export async function submitServiceRequest(formData: FormData) {
       note: `Refund: ${service.label} request failed after the client task couldn't be created`,
     })
     revalidatePath('/dashboard', 'layout')
+    after(() =>
+      notifyIntakeFailed({
+        submissionId,
+        agencyName,
+        clientName: account.name,
+        serviceTitle: service.label,
+        reason:
+          "The internal task exists, but ClickUp would not create the client's task. The agency's credits were refunded.",
+        submittedBy: user.email ?? undefined,
+      })
+    )
     redirect(
       `/dashboard/request/${serviceKey}?error=` +
         encodeURIComponent('Could not submit your request. Please try again.')
@@ -240,6 +288,20 @@ export async function submitServiceRequest(formData: FormData) {
     clientTaskId: clientTask.id,
   })
   await deleteFormDraft({ userId: user.id, kind: 'service_request', context: { service_key: serviceKey } })
+
+  // Tell our team. Runs after the response, and can never fail the request.
+  after(() =>
+    notifyAdmins({
+      kind: 'credit_project',
+      agencyName,
+      clientName: account.name,
+      serviceTitle: service.label,
+      accountId,
+      credits: service.baseCreditCost,
+      requestedBy: user.email ?? undefined,
+      clickupTaskId: internalTask.id,
+    })
+  )
 
   redirect(`/dashboard/projects/${clientTask.id}`)
 }

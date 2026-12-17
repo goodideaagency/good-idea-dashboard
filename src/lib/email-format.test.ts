@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatFromAddress, summarize, SENDER_NAME, renderNotificationEmail, escapeHtml, COMPANY_ADDRESS, FOOTER_REASON } from './email-format'
+import { formatFromAddress, summarize, SENDER_NAME, renderNotificationEmail, escapeHtml, COMPANY_ADDRESS, FOOTER_REASON, adminSubject, renderAdminEmail, ADMIN_SENDER_NAME, ADMIN_FOOTER_REASON } from './email-format'
 
 describe('formatFromAddress', () => {
   it('adds the Good Idea display name to a bare address', () => {
@@ -137,5 +137,113 @@ describe('renderNotificationEmail', () => {
       expect(html).toContain('You got this email because')
       expect(html).not.toContain('<img')
     }
+  })
+})
+
+describe('formatFromAddress with an explicit name (admin emails)', () => {
+  it('sends as Good Idea Admin from the same address', () => {
+    expect(ADMIN_SENDER_NAME).toBe('Good Idea Admin')
+    expect(formatFromAddress('notifications@itsgoodidea.com', ADMIN_SENDER_NAME)).toBe(
+      'Good Idea Admin <notifications@itsgoodidea.com>'
+    )
+  })
+
+  it('replaces a name that is already there, keeping only the address', () => {
+    expect(formatFromAddress('Good Idea <notifications@itsgoodidea.com>', 'Good Idea Admin')).toBe(
+      'Good Idea Admin <notifications@itsgoodidea.com>'
+    )
+  })
+
+  it('strips characters that could break out of the name', () => {
+    const f = formatFromAddress('a@b.com', 'Evil" <x@y.com>\r\nBcc: z@z.com')
+    expect(f).not.toMatch(/[\r\n"]/)
+    expect(f.endsWith('<a@b.com>')).toBe(true)
+  })
+
+  it('leaves the default behaviour alone when no name is given', () => {
+    expect(formatFromAddress('a@b.com')).toBe('Good Idea <a@b.com>')
+  })
+})
+
+describe('adminSubject', () => {
+  it('matches the requested format for a new service', () => {
+    expect(adminSubject('service_added', 'Acme Plumbing', 'White Label PPC')).toBe(
+      'New Service Added: Acme Plumbing - White Label PPC'
+    )
+  })
+
+  it('uses the same shape for a credit project', () => {
+    expect(adminSubject('credit_project', 'Acme Plumbing', 'PPC Account Audit')).toBe(
+      'New Credit Project: Acme Plumbing - PPC Account Audit'
+    )
+  })
+
+  it('flattens line breaks typed into a client name', () => {
+    const s = adminSubject('service_added', 'Acme\r\nBcc: x@y.com', 'PPC')
+    expect(s).not.toMatch(/[\r\n]/)
+  })
+})
+
+describe('adminSubject: every event type', () => {
+  it('uses the prefix: first - second shape', () => {
+    expect(adminSubject('payment_failed', 'Digitac', 'White Label PPC')).toBe('Payment Failed: Digitac - White Label PPC')
+    expect(adminSubject('cancellation_scheduled', 'Digitac', 'White Label PPC')).toBe('Cancellation Scheduled: Digitac - White Label PPC')
+    expect(adminSubject('subscription_canceled', 'Digitac', 'White Label PPC')).toBe('Subscription Canceled: Digitac - White Label PPC')
+    expect(adminSubject('agency_signup', 'Digitac', 'Credit plan')).toBe('New Agency Signed Up: Digitac - Credit plan')
+    expect(adminSubject('client_added', 'Acme Plumbing', 'Digitac')).toBe('New Client Added: Acme Plumbing - Digitac')
+    expect(adminSubject('intake_failed', 'Acme Plumbing', 'PPC')).toBe('Intake Not Synced: Acme Plumbing - PPC')
+    expect(adminSubject('credits_blocked', 'Acme Plumbing', 'PPC')).toBe('Not Enough Credits: Acme Plumbing - PPC')
+  })
+})
+
+describe('renderAdminEmail', () => {
+  const base = {
+    heading: 'New Service Added: Acme - PPC',
+    rows: [
+      { label: 'Agency', value: 'Digitac' },
+      { label: 'Client', value: 'Acme Plumbing' },
+      { label: 'Credits', value: '' },
+    ],
+    button: { label: 'View client', url: 'https://platform.itsgoodidea.com/admin/accounts/abc' },
+    link: { label: 'Open the task in ClickUp', url: 'https://app.clickup.com/t/xyz' },
+    logoUrl: 'https://platform.itsgoodidea.com/good-idea-logo-dark.png',
+  }
+
+  it('shows the details, the buttons, and the admin footer', () => {
+    const html = renderAdminEmail(base)
+    expect(html).toContain('Digitac')
+    expect(html).toContain('Acme Plumbing')
+    expect(html).toContain('View client')
+    expect(html).toContain('href="https://app.clickup.com/t/xyz"')
+    expect(html).toContain('admin on the Good Idea platform')
+    expect(ADMIN_FOOTER_REASON).toContain('admin')
+    expect(html).toContain('West Palm Beach, FL 33411')
+  })
+
+  it('leaves out rows that have no value', () => {
+    expect(renderAdminEmail(base)).not.toContain('Credits')
+  })
+
+  it('escapes everything an agency can type', () => {
+    const html = renderAdminEmail({
+      ...base,
+      heading: 'Hi <script>x</script>',
+      rows: [{ label: 'Client', value: '<img src=x onerror=alert(1)>' }],
+    })
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('<img src=x')
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+
+  it('drops a link or logo that is not a plain absolute address', () => {
+    const html = renderAdminEmail({
+      ...base,
+      button: { label: 'View client', url: '/admin/accounts/abc' },
+      link: { label: 'x', url: 'javascript:alert(1)' },
+      logoUrl: '',
+    })
+    expect(html).not.toContain('href=')
+    expect(html).not.toContain('<img')
+    expect(html).toContain('Digitac')
   })
 })

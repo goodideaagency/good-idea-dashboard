@@ -2,11 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setClientProfileStatus, listTaskSummariesForAccount } from '@/lib/clickup'
 import { provisionClientProfile } from '@/lib/client-profile'
 import { getCreditsPriceIds } from '@/lib/subscriptions'
+import { notifyNewClient } from '@/lib/admin-notify'
 
 // Creates a Client Profile -- no payment involved. If the agency's ClickUp
 // Folder is connected, this also auto-provisions the client's own ClickUp
@@ -56,7 +58,7 @@ export async function createClientProfile(formData: FormData) {
   const admin = createAdminClient()
   const { data: agency } = await admin
     .from('agencies')
-    .select('id, clickup_folder_id, clickup_profiles_list_id')
+    .select('id, name, clickup_folder_id, clickup_profiles_list_id')
     .eq('id', membership.agency_id)
     .single()
   if (!agency) redirect('/dashboard/clients')
@@ -85,6 +87,19 @@ export async function createClientProfile(formData: FormData) {
   if (!account) redirect('/dashboard/clients')
 
   await provisionClientProfile(admin, agency, { id: account.id, name }, website)
+
+  // Tell our team a client was added. (Not sent for the very first client set
+  // up during signup: that one is followed straight away by the new-agency and
+  // new-service emails.) Runs after the response and can never fail the request.
+  after(() =>
+    notifyNewClient({
+      accountId: account.id,
+      clientName: name,
+      website: website || null,
+      agencyName: agency.name,
+      addedBy: user.email ?? undefined,
+    })
+  )
 
   revalidatePath('/dashboard/clients')
   redirect(destination(account.id))

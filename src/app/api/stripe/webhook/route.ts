@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import type Stripe from 'stripe'
 import { revalidatePath } from 'next/cache'
 import { stripe } from '@/lib/stripe'
@@ -7,6 +7,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { forfeitAgencyCredits, grantAgencyCredits, grantTopupCredits } from '@/lib/credits'
 import { provisionSignupAgency } from '@/lib/signup'
 import { createPaymentNotification } from '@/lib/payment-notifications'
+import {
+  notifyPaymentFailed,
+  notifySubscriptionEnding,
+  notifyNewAgency,
+} from '@/lib/admin-notify'
 
 // Only these billing reasons grant credits -- 'subscription_create' is the
 // first invoice (signup), 'subscription_cycle' is a renewal. Other reasons
@@ -76,6 +81,32 @@ export async function POST(request: NextRequest) {
       const sub = event.data.object as Stripe.Subscription
       await upsertSubscriptionFromStripe(sub)
 
+      // Tell our team about a cancellation: either it just took effect, or it
+      // was just scheduled for the end of the period. Runs after the response
+      // so it can never delay Stripe or trigger a retry; admin-notify.ts
+      // de-duplicates re-deliveries.
+      if (event.type === 'customer.subscription.deleted') {
+        after(() =>
+          notifySubscriptionEnding({
+            kind: 'subscription_canceled',
+            stripeSubscriptionId: sub.id,
+            endsAt: sub.ended_at ?? sub.canceled_at,
+          })
+        )
+      } else if (
+        event.type === 'customer.subscription.updated' &&
+        sub.cancel_at_period_end &&
+        event.data.previous_attributes?.cancel_at_period_end === false
+      ) {
+        after(() =>
+          notifySubscriptionEnding({
+            kind: 'cancellation_scheduled',
+            stripeSubscriptionId: sub.id,
+            endsAt: sub.cancel_at,
+          })
+        )
+      }
+
       const agencyId = sub.metadata?.agency_id
       if (agencyId) {
         const admin = createAdminClient()
@@ -131,7 +162,18 @@ export async function POST(request: NextRequest) {
         // Primary path for turning a signup checkout into a real agency --
         // the checkout return page also calls this (idempotent) as a
         // fallback in case this event is delayed or never delivered.
-        await provisionSignupAgency(session)
+        const provisioned = await provisionSignupAgency(session)
+        if (provisioned) {
+          after(() =>
+            notifyNewAgency({
+              agencyId: provisioned.agencyId,
+              agencyName: session.metadata?.agency_name ?? '',
+              ownerName: session.metadata?.owner_name,
+              ownerEmail: session.metadata?.owner_email,
+              priceId: session.metadata?.price_id,
+            })
+          )
+        }
       }
 
       if (session.mode === 'payment' && session.metadata?.credit_topup === 'true') {
@@ -200,6 +242,21 @@ export async function POST(request: NextRequest) {
       if (subId) {
         await notifyInvoiceOutcome(invoice, subId, 'payment_failed')
         revalidatePath('/dashboard', 'layout')
+        // Tell our team too: one email per failed invoice, however many times
+        // Stripe retries it (de-duplicated in admin-notify.ts).
+        if (invoice.id) {
+          const failedInvoiceId = invoice.id
+          after(() =>
+            notifyPaymentFailed({
+              stripeSubscriptionId: subId,
+              invoiceId: failedInvoiceId,
+              amountCents: invoice.amount_due,
+              currency: invoice.currency,
+              attemptCount: invoice.attempt_count,
+              hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
+            })
+          )
+        }
       }
     }
   } catch (err) {

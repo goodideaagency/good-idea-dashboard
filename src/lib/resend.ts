@@ -2,7 +2,13 @@ import { formatFromAddress } from './email-format'
 
 // Sends a notification email via Resend. If RESEND_API_KEY isn't set yet,
 // this silently no-ops -- in-app notifications still get written either way.
-export async function sendNotificationEmail(to: string, subject: string, bodyHtml: string) {
+// fromName overrides the display name (admin emails use "Good Idea Admin").
+export async function sendNotificationEmail(
+  to: string,
+  subject: string,
+  bodyHtml: string,
+  fromName?: string
+) {
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.RESEND_FROM_EMAIL
   if (!apiKey || !from) return
@@ -14,7 +20,7 @@ export async function sendNotificationEmail(to: string, subject: string, bodyHtm
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ from: formatFromAddress(from), to, subject, html: bodyHtml }),
+      body: JSON.stringify({ from: formatFromAddress(from, fromName), to, subject, html: bodyHtml }),
     })
     // A non-2xx here (bad/restricted key, unverified from-domain, rate
     // limit) previously vanished completely -- fetch doesn't throw on an

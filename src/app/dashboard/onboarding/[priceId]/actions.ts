@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import {
   createTask,
@@ -18,6 +19,7 @@ import {
   formDataToPlainObject,
 } from '@/lib/intake-submissions'
 import { deleteFormDraft } from '@/lib/form-drafts'
+import { notifyAdmins, notifyIntakeFailed } from '@/lib/admin-notify'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function parseFieldValue(formData: FormData, fieldId: string, type: string): any {
@@ -127,12 +129,37 @@ export async function submitManagedServiceIntake(formData: FormData) {
     await updateTaskMarkdownDescription(internalTask.id, summary)
   }
 
+  // Setup carries on without the internal task, so our team would have no task
+  // to work from. Say so now; the agency's answers are saved in Intake Recovery.
+  if (!internalTask) {
+    after(() =>
+      notifyIntakeFailed({
+        submissionId,
+        agencyName,
+        clientName: account.name,
+        serviceTitle: service.label,
+        reason: 'ClickUp would not create the internal task, so there is nothing for the team to work from yet.',
+        submittedBy: user.email ?? undefined,
+      })
+    )
+  }
+
   const clientTask = await createTask(account.clickup_list_id, service.clientTaskName, {
     status: 'ongoing',
     customFields: [{ id: AGENCY_FIELD_ID, value: agencyName }],
   })
 
   if (!clientTask) {
+    after(() =>
+      notifyIntakeFailed({
+        submissionId,
+        agencyName,
+        clientName: account.name,
+        serviceTitle: service.label,
+        reason: "ClickUp would not create the client's task, so setup did not finish.",
+        submittedBy: user.email ?? undefined,
+      })
+    )
     redirect(
       `/dashboard/onboarding/${priceId}?account_id=${accountId}&error=` +
         encodeURIComponent('Could not finish setup. Please try again.')
@@ -153,6 +180,19 @@ export async function submitManagedServiceIntake(formData: FormData) {
     clientTaskId: clientTask.id,
   })
   await deleteFormDraft({ userId: user.id, kind: 'managed_service_intake', context: { price_id: priceId } })
+
+  // Tell our team. Runs after the response, and can never fail the setup.
+  after(() =>
+    notifyAdmins({
+      kind: 'service_added',
+      agencyName,
+      clientName: account.name,
+      serviceTitle: service.label,
+      accountId: account.id,
+      requestedBy: user.email ?? undefined,
+      clickupTaskId: internalTask?.id ?? null,
+    })
+  )
 
   redirect(`/dashboard/projects/${clientTask.id}`)
 }
