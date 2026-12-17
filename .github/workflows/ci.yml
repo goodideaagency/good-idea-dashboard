@@ -1,0 +1,47 @@
+name: CI
+
+# Runs on every push and every pull request. If any step fails, the change is
+# not safe to ship. Nothing here touches production, the database, Stripe or
+# ClickUp -- the build uses placeholder values and the tests use fakes.
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install exactly what package-lock.json says
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+        env:
+          # Placeholders only, so the build can run with no real secrets.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+          NEXT_PUBLIC_APP_URL: https://placeholder.example.com
+          STRIPE_SECRET_KEY: sk_test_placeholder
+          SUPABASE_SERVICE_ROLE_KEY: placeholder

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Logo } from './logo'
 import { ProfileMenu } from './profile-menu'
 
@@ -29,10 +29,14 @@ export function AgencySidebar({
   const [open, setOpen] = useState(false)
 
   // Close the drawer whenever navigation happens (mobile only -- desktop
-  // never opens it in the first place).
-  useEffect(() => {
+  // never opens it in the first place). Done during render by comparing to the
+  // previous path, which is React's recommended pattern; an effect that calls
+  // setState would render twice and fails the react-hooks lint rule.
+  const [prevPathname, setPrevPathname] = useState(pathname)
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname)
     setOpen(false)
-  }, [pathname])
+  }
 
   const nav = (
     <nav className="mt-6 space-y-1">
