@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/admin-auth'
+import { safeNextPath } from '@/lib/safe-next'
 
 export async function login(formData: FormData) {
   const supabase = await createClient()
@@ -12,8 +13,16 @@ export async function login(formData: FormData) {
     password: String(formData.get('password')),
   })
 
+  // Where they were headed before being sent to log in (checked again here:
+  // the form field can be edited by anyone, so it is never trusted).
+  const next = safeNextPath(formData.get('next'))
+
   if (error) {
-    redirect('/login?error=' + encodeURIComponent(error.message))
+    redirect(
+      '/login?error=' +
+        encodeURIComponent(error.message) +
+        (next ? '&next=' + encodeURIComponent(next) : '')
+    )
   }
 
   const {
@@ -21,9 +30,10 @@ export async function login(formData: FormData) {
   } = await supabase.auth.getUser()
 
   revalidatePath('/', 'layout')
-  // Admins land in the admin area; everyone else on their dashboard.
+  // Admins land in the admin area; everyone else goes back to the page they
+  // were headed to, or their dashboard.
   if (await isAdmin(user?.email)) redirect('/admin')
-  redirect('/dashboard')
+  redirect(next ?? '/dashboard')
 }
 
 export async function signout() {
