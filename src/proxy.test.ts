@@ -39,16 +39,37 @@ describe('logged-out visitors are sent to log in, remembering where they were he
     expect(loc.searchParams.get('next')).toBe('/dashboard')
   })
 
-  it('the admin area still goes to the admin login, with no "next"', async () => {
-    const loc = location(await go('/admin/agencies'))
+  it('an admin page goes to the admin login with that page as "next"', async () => {
+    const loc = location(await go('/admin/accounts/3f2c'))
     expect(loc.pathname).toBe('/admin/login')
-    expect(loc.searchParams.has('next')).toBe(false)
+    expect(loc.searchParams.get('next')).toBe('/admin/accounts/3f2c')
   })
 
-  it('a stray ?next= on the requested page is not trusted or copied', async () => {
+  it('keeps the query string of the admin page they wanted', async () => {
+    const loc = location(await go('/admin/agencies/ab12?tab=credits'))
+    expect(loc.searchParams.get('next')).toBe('/admin/agencies/ab12?tab=credits')
+  })
+
+  it('the admin home remembers its destination too', async () => {
+    const loc = location(await go('/admin'))
+    expect(loc.pathname).toBe('/admin/login')
+    expect(loc.searchParams.get('next')).toBe('/admin')
+  })
+
+  it('an admin page never sends the visitor to the agency login, or the reverse', async () => {
+    expect(location(await go('/admin/agencies')).pathname).toBe('/admin/login')
+    expect(location(await go('/dashboard')).pathname).toBe('/login')
+  })
+
+  it('a stray ?next= on the requested page stays inside the page they asked for', async () => {
+    // The requested page itself is remembered, query and all; the value in its
+    // query is just text on that page and is never followed anywhere.
     const loc = location(await go('/admin?next=https://evil.example'))
     expect(loc.pathname).toBe('/admin/login')
-    expect(loc.searchParams.has('next')).toBe(false)
+    expect(loc.searchParams.get('next')).toBe('/admin?next=https://evil.example')
+    expect(new URL(loc.searchParams.get('next')!, 'https://platform.example.com').origin).toBe(
+      'https://platform.example.com'
+    )
   })
 })
 
