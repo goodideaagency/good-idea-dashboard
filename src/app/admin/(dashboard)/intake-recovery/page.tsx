@@ -11,9 +11,9 @@ const KIND_LABEL: Record<string, string> = {
   project_comment: 'Project comment',
 }
 
-// Every submission captured by lib/intake-submissions.ts BEFORE its ClickUp
-// write, that never made it all the way to `status = 'synced'` -- an
-// expired session, a rejected business rule, or a ClickUp failure. Nothing
+// Every submission captured by lib/intake-submissions.ts BEFORE its project
+// was created, that never made it all the way to `status = 'synced'` -- an
+// expired session, a rejected business rule, or a failure part-way. Nothing
 // here is actually lost anymore; this is just the manual-follow-up queue.
 export default async function IntakeRecoveryPage() {
   const supabase = await createClient()
@@ -34,8 +34,8 @@ export default async function IntakeRecoveryPage() {
     <div>
       <h1 className="text-3xl font-semibold text-gray-900">Intake recovery</h1>
       <p className="mt-1 text-sm text-gray-500">
-        Submissions that never made it into ClickUp. Follow up manually (re-enter into ClickUp,
-        or reach out to the client), then dismiss.
+        Submissions that never became a project. Follow up manually (create the project in the team
+        workspace, or reach out to the client), then dismiss.
       </p>
 
       {(rows ?? []).length === 0 ? (

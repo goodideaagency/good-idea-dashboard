@@ -238,7 +238,8 @@ export async function forfeitAgencyCredits(agencyId: string): Promise<void> {
   if (error) throw new Error(`forfeit_agency_credits failed: ${error.message}`)
 }
 
-// The net amount currently charged against a specific ClickUp task -- used
+// The net amount currently charged against a specific project (the legacy column is still named
+// clickup_task_id and now holds the project id as text) -- used
 // to turn a "Credit Cost" field edit into a charge/refund of just the
 // difference, instead of double-charging the original amount. Must net out
 // any prior task_cost_decrease refunds (see reconcileTaskCost), which land

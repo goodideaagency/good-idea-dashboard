@@ -28,6 +28,10 @@ type Check = {
 
 const TIMEOUT_MS = 15_000
 const CLICKUP = 'https://api.clickup.com/api/v2'
+// An environment with no ClickUp token (staging, and the app after ClickUp is retired) has nothing to
+// check, so these two checks report "not in use" instead of raising a false alarm. Production has the
+// token, so it keeps being checked until the cutover removes ClickUp for good.
+const CLICKUP_NOT_IN_USE = 'ClickUp is not used in this environment (no token set)'
 // How long a notification batch may sit past its fires_at before it's "stuck".
 const STUCK_BATCH_MINUTES = 30
 // If the 6-hourly checker hasn't checked in for this long, it's considered dead.
@@ -147,6 +151,7 @@ const CHECKS: Check[] = [
     label: 'ClickUp API token',
     tier: 'frequent',
     run: async () => {
+      if (!process.env.CLICKUP_API_TOKEN) return CLICKUP_NOT_IN_USE
       const res = await fetch(`${CLICKUP}/user`, {
         headers: { Authorization: need('CLICKUP_API_TOKEN') },
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -162,6 +167,7 @@ const CHECKS: Check[] = [
     // ClickUp switches a webhook off after repeated failed deliveries. Once it's
     // off, client notifications silently stop -- nothing else in the app notices.
     run: async () => {
+      if (!process.env.CLICKUP_API_TOKEN) return CLICKUP_NOT_IN_USE
       const headers = { Authorization: need('CLICKUP_API_TOKEN') }
       const get = async (url: string) => {
         const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })

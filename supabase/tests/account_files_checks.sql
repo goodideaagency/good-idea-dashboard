@@ -68,9 +68,13 @@ select t.ok('agency: cannot reserve a file for another agency''s client',
 insert into storage.objects (bucket_id, name)
   values ('project-files', '00000000-0000-4000-8000-00000000b001/accounts/00000000-0000-4000-8000-00000000c001/agency-logo.png');
 select t.ok('storage: the agency can upload to the path it reserved, and nowhere else',
-  t.n($q$select 1 from storage.objects where name like '%/agency-logo.png'$q$) = 0   -- not readable until confirmed
+  t.n($q$select 1 from storage.objects where name like '%/agency-logo.png'$q$) = 1   -- the uploader must see it to confirm it
   and t.fails($q$insert into storage.objects (bucket_id, name) values ('project-files',
     '00000000-0000-4000-8000-00000000b001/accounts/00000000-0000-4000-8000-00000000c001/unreserved.png')$q$, '42501'));
+:as_admin
+select t.ok('storage: nobody else can read the stored copy until the upload is confirmed (not even an admin)',
+  t.n($q$select 1 from storage.objects where name like '%/agency-logo.png'$q$) = 0);
+:as_agency
 update public.account_files set status = 'ready' where storage_path like '%agency-logo.png';
 select t.ok('agency: can confirm its own upload, making the file ready and readable',
   (select status = 'ready' from public.account_files where storage_path like '%agency-logo.png')
@@ -108,6 +112,22 @@ select t.ok('ads manager with a grant: can add a file for that client, but canno
              '00000000-0000-4000-8000-00000000b001/accounts/00000000-0000-4000-8000-00000000c001/staff-notes.pdf', 'x')$q$) = 1
   and t.changed($q$delete from public.account_files where id = '00000000-0000-4000-8000-00000000f301'$q$) = 0
   and t.changed($q$delete from public.account_files where storage_path like '%agency-logo.png'$q$) = 0);
+:as_owner
+insert into storage.objects (bucket_id, name)
+  values ('project-files', '00000000-0000-4000-8000-00000000b001/accounts/00000000-0000-4000-8000-00000000c001/staff-notes.pdf');
+:as_ads_c
+select t.ok('ads manager: can read the stored copy of the file they just added, before it is confirmed',
+  t.n($q$select 1 from storage.objects where name like '%/staff-notes.pdf'$q$) = 1);
+:as_owner
+delete from public.staff_grants
+  where staff_user_id = '00000000-0000-4000-8000-00000000a005' and account_id = '00000000-0000-4000-8000-00000000c001';
+:as_ads_c
+select t.ok('ads manager whose access to the client was removed: can no longer read their own pending file',
+  t.n($q$select 1 from storage.objects where name like '%/staff-notes.pdf'$q$) = 0);
+:as_owner
+insert into public.staff_grants (staff_user_id, account_id, level)
+  values ('00000000-0000-4000-8000-00000000a005', '00000000-0000-4000-8000-00000000c001', 'work');
+delete from storage.objects where name like '%/staff-notes.pdf';
 :as_ads_0
 select t.ok('ads manager with no access: sees no client files and cannot add one',
   t.n('select 1 from public.account_files') = 0

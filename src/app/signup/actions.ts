@@ -7,7 +7,7 @@ import { listSignupPlans } from '@/lib/plans'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // Starts a signup Checkout Session -- no Supabase user or agency exists yet.
-// Everything (agency, ClickUp Folder, subscription, owner login) gets
+// Everything (agency, subscription, owner login) gets
 // created from the successful payment (see lib/signup.ts), not before it.
 export async function startSignupCheckout(formData: FormData) {
   const priceId = String(formData.get('price_id') || '').trim()

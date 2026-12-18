@@ -22,10 +22,9 @@ export function formDataToPlainObject(formData: FormData): Record<string, unknow
   return obj
 }
 
-// Persists a submitted form's answers BEFORE any ClickUp write is attempted,
-// so an expired session, a business-rule rejection, or a ClickUp failure can
-// never again mean the answers are gone -- only ClickUp's own record of them
-// would be. Returns the new row's id (to pass to markIntakeSubmissionSynced
+// Persists a submitted form's answers BEFORE the project is created, so an
+// expired session, a business-rule rejection, or a failure part-way through
+// can never mean the answers are gone. Returns the new row's id (to pass to markIntakeSubmissionSynced
 // later), or null if the insert itself failed -- callers should not block
 // submission on this, just proceed either way.
 export async function recordIntakeSubmission(params: {
@@ -53,8 +52,8 @@ export async function recordIntakeSubmission(params: {
   return data?.id ?? null
 }
 
-// Marks a submission as fully synced once its ClickUp task(s) actually
-// exist -- rows left 'pending' are exactly the ones that need a human to
+// Marks a submission as fully synced once its project actually exists
+// -- rows left 'pending' are exactly the ones that need a human to
 // follow up (see the admin recovery page).
 export async function markIntakeSubmissionSynced(
   id: string | null,
