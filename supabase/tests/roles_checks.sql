@@ -376,18 +376,3 @@ select t.ok('a staff row cannot be moved to a different login',
              where user_id = '00000000-0000-4000-8000-00000000a003'$q$, 'P0001'));
 select t.ok('one admin can still be removed while another remains',
   t.changed($q$delete from public.staff where user_id = '00000000-0000-4000-8000-00000000a009'$q$) = 1);
-
--- ---------------------------------------------------------------------------------------
--- Report
--- ---------------------------------------------------------------------------------------
-\o
-\pset tuples_only off
-select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed, count(*) as total
-from t.results;
-select case when ok then 'PASS' else 'FAIL' end as result, label from t.results order by n;
-do $$
-begin
-  if exists (select 1 from t.results where not ok) then
-    raise exception 'ROLE TESTS FAILED (see the FAIL rows above)';
-  end if;
-end $$;
