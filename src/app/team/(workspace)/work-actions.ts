@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getTeamContext } from '@/lib/team-auth'
+import { formatDueDate, todayInBusinessTime } from '@/lib/team-projects'
 import { MAX_CHECKLIST_LINE, parseChecklistLines, parseRepeatInput } from '@/lib/work-schedule'
 import { finishCycle, plainDbError, REFUSED } from '@/lib/work-cycle'
 
@@ -137,7 +138,7 @@ export async function saveRecurrence(formData: FormData) {
     p_anchor: p.anchor,
   })
   if (error) back(target, { error: plain(error.message) })
-  back(target, { saved: `Repeat saved. Next due ${data as string}.` })
+  back(target, { saved: `Repeat saved. Next due ${formatDueDate(data as string, todayInBusinessTime())}.` })
 }
 
 export async function stopRecurrence(formData: FormData) {

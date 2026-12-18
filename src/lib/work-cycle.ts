@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { formatDueDate, todayInBusinessTime } from './team-projects'
 
 // Finishing one round of repeating work. Shared by the "Finish this round" button and by choosing
 // "Complete" in the internal status box of a repeating project, so both do exactly the same thing.
@@ -48,7 +49,7 @@ export async function finishCycle(
   const skipped = r.skipped_count ?? 0
   return {
     ok: true,
-    message: `Round ${r.cycle_number} saved to the history. Next due ${r.next_due}.${
+    message: `Round ${r.cycle_number} saved to the history. Next due ${r.next_due ? formatDueDate(r.next_due, todayInBusinessTime()) : 'not set'}.${
       skipped > 0 ? ` ${skipped} missed ${skipped === 1 ? 'date was' : 'dates were'} skipped.` : ''
     }`,
   }

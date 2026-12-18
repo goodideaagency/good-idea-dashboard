@@ -1,6 +1,6 @@
 import { getRecurrence, listChecklist, listCycles, type WorkTarget } from '@/lib/team-data'
 import { formatDateTime, formatDueDate } from '@/lib/team-projects'
-import { checklistProgress, describeRepeat, upcomingDates } from '@/lib/work-schedule'
+import { checklistProgress, describeRepeat, nextScheduledAfter } from '@/lib/work-schedule'
 import {
   addChecklistItem,
   completeCycle,
@@ -44,7 +44,16 @@ export async function WorkPanel({
   const open = progress.total - progress.done
   const repeating = repeat?.active === true
   const rule = repeat ? { kind: repeat.cadence_kind, interval: repeat.interval_days, anchor: repeat.anchor_date } : null
-  const coming = rule && repeating ? upcomingDates(rule, today, 4) : []
+  // After the current due date, the next few scheduled dates. (Starting from today would list the day the
+  // schedule began, which is not a due date.)
+  const coming: string[] = []
+  if (rule && repeating) {
+    let cursor = dueDate ?? today
+    for (let i = 0; i < 3; i++) {
+      cursor = nextScheduledAfter(rule, cursor)
+      coming.push(cursor)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -56,7 +65,7 @@ export async function WorkPanel({
             <p>{describeRepeat(rule)}.</p>
             <p className="mt-0.5 text-xs text-gray-500">
               Always on its scheduled day. Finishing late does not move the next date.
-              {coming.length > 0 && ` Coming up: ${coming.map((d) => formatDueDate(d, today)).join(', ')}.`}
+              {coming.length > 0 && ` After the current due date: ${coming.map((d) => formatDueDate(d, today)).join(', ')}.`}
             </p>
           </div>
         ) : (
