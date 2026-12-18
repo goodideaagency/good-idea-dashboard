@@ -143,6 +143,15 @@ select t.ok('storage: ...and not into another bucket',
     '00000000-0000-4000-8000-00000000b001/00000000-0000-4000-8000-00000000d101/agency-logo.png')$q$, '42501'));
 select t.ok('storage: the uploader can read their own file while it is still pending (needed to verify the upload)',
   t.n($q$select 1 from storage.objects where name like '%agency-logo.png'$q$) = 1);
+-- A failed upload must be cleanable: removing the stored object needs permission to read it back
+-- (Supabase checks that), so the uploader has to be able to remove their own PENDING object too.
+insert into public.project_files (project_id, visibility, file_name, size_bytes, content_type, storage_path)
+  values ('00000000-0000-4000-8000-00000000d101', 'client', 'broken.png', 5000, 'image/png',
+          '00000000-0000-4000-8000-00000000b001/00000000-0000-4000-8000-00000000d101/broken-upload.png');
+insert into storage.objects (bucket_id, name)
+  values ('project-files', '00000000-0000-4000-8000-00000000b001/00000000-0000-4000-8000-00000000d101/broken-upload.png');
+select t.ok('storage: the uploader can remove their own pending object (cleaning up a failed upload)',
+  t.changed($q$delete from storage.objects where name like '%/broken-upload.png'$q$) = 1);
 :as_am_work
 select t.ok('storage: nobody else can read a pending file, even a staff member who can see the project',
   t.n($q$select 1 from storage.objects where name like '%agency-logo.png'$q$) = 0);
