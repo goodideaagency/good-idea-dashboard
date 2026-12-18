@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getTeamContext } from '@/lib/team-auth'
+import { finishCycle } from '@/lib/work-cycle'
 
 // Every change here goes through the signed-in person's own session, so the database rules
 // (migrations 0026 and 0027) decide whether it is allowed. These actions only tidy the input
@@ -77,6 +78,27 @@ export async function setInternalStatus(formData: FormData) {
   const status = uuid(formData.get('status_id'))
   if (!id) redirect('/team')
   if (!status) backToProject(id, { error: 'Pick a status.' })
+
+  // Choosing "Complete" on a repeating project finishes the round (history, fresh checklist, next
+  // due date) instead of just changing a label, so it does exactly what the Finish button does.
+  const supabase = await createClient()
+  const [{ data: picked }, { data: repeat }, { data: internal }] = await Promise.all([
+    supabase.from('status_definitions').select('key').eq('id', status).eq('kind', 'internal').maybeSingle(),
+    supabase.from('work_recurrence').select('active').eq('project_id', id).maybeSingle(),
+    supabase.from('project_internal').select('internal_due_date, internal_status_id').eq('project_id', id).maybeSingle(),
+  ])
+  if ((picked as { key: string } | null)?.key === 'complete' && (repeat as { active: boolean } | null)?.active) {
+    if ((internal as { internal_status_id: string } | null)?.internal_status_id === status) backToProject(id, {})
+    const result = await finishCycle(
+      supabase,
+      { projectId: id, taskId: null },
+      (internal as { internal_due_date: string | null } | null)?.internal_due_date ?? null,
+      '',
+      false
+    )
+    if (!result.ok) backToProject(id, { error: result.error })
+    backToProject(id, { saved: (result as { message: string }).message })
+  }
   await updateInternal(id, { internal_status_id: status }, 'Internal status updated.')
 }
 

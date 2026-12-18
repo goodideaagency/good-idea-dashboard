@@ -14,10 +14,12 @@ function navCls(active: boolean) {
 export function TeamSidebar({
   name,
   roleLabel,
+  canTemplates,
   signout,
 }: {
   name: string
   roleLabel: string
+  canTemplates: boolean
   signout: () => void | Promise<void>
 }) {
   const pathname = usePathname()
@@ -40,9 +42,17 @@ export function TeamSidebar({
       >
         Projects
       </Link>
+      <Link href="/team/tasks" className={navCls(pathname.startsWith('/team/tasks'))}>
+        Tasks
+      </Link>
       <Link href="/team/agencies" className={navCls(pathname.startsWith('/team/agencies'))}>
         Agencies
       </Link>
+      {canTemplates && (
+        <Link href="/team/templates" className={navCls(pathname.startsWith('/team/templates'))}>
+          Templates
+        </Link>
+      )}
     </nav>
   )
 

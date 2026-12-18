@@ -149,3 +149,159 @@ export async function getHistory(kind: 'comment' | 'note', id: string): Promise<
   return (data ?? []) as HistoryEntry[]
 }
 
+
+// ---- recurring work, checklists and internal tasks (migration 0030) ----
+
+export type ChecklistItem = {
+  id: string
+  position: number
+  body: string
+  done: boolean
+  done_by_name: string | null
+  done_at: string | null
+}
+
+export type RecurrenceInfo = {
+  cadence_kind: 'weekly' | 'monthly' | 'every_n_days'
+  interval_days: number | null
+  anchor_date: string
+  active: boolean
+}
+
+export type CycleRecord = {
+  id: string
+  cycle_number: number
+  due_date: string | null
+  completed_on: string
+  completed_at: string
+  completed_by_name: string
+  late_days: number
+  checklist: { text: string; done: boolean; done_by: string | null; done_at: string | null }[]
+  report: string | null
+  skipped_dates: string[]
+  skipped_count: number
+}
+
+export type InternalTask = {
+  id: string
+  agency_id: string
+  account_id: string
+  project_id: string | null
+  title: string
+  audience: 'account_manager_up' | 'all_staff'
+  origin: 'manual' | 'audit'
+  origin_service_key: string | null
+  status_id: string
+  due_date: string | null
+  assignee_user_id: string | null
+  created_at: string
+}
+
+export type WorkTarget = { projectId: string } | { taskId: string }
+
+function targetColumn(t: WorkTarget): [string, string] {
+  return 'projectId' in t ? ['project_id', t.projectId] : ['task_id', t.taskId]
+}
+
+export async function listChecklist(t: WorkTarget): Promise<ChecklistItem[]> {
+  const supabase = await createClient()
+  const [col, id] = targetColumn(t)
+  const { data, error } = await supabase
+    .from('checklist_items')
+    .select('id, position, body, done, done_by_name, done_at')
+    .eq(col, id)
+    .order('position')
+    .order('created_at')
+  if (error) {
+    if (error.code === '42501') return []
+    throw new Error(`Could not load the checklist: ${error.message}`)
+  }
+  return (data ?? []) as ChecklistItem[]
+}
+
+export async function getRecurrence(t: WorkTarget): Promise<RecurrenceInfo | null> {
+  const supabase = await createClient()
+  const [col, id] = targetColumn(t)
+  const { data, error } = await supabase
+    .from('work_recurrence')
+    .select('cadence_kind, interval_days, anchor_date, active')
+    .eq(col, id)
+    .maybeSingle()
+  if (error) {
+    if (error.code === '42501') return null
+    throw new Error(`Could not load the repeat settings: ${error.message}`)
+  }
+  return (data as RecurrenceInfo | null) ?? null
+}
+
+export async function listCycles(t: WorkTarget): Promise<CycleRecord[]> {
+  const supabase = await createClient()
+  const [col, id] = targetColumn(t)
+  const { data, error } = await supabase
+    .from('work_cycles')
+    .select('id, cycle_number, due_date, completed_on, completed_at, completed_by_name, late_days, checklist, report, skipped_dates, skipped_count')
+    .eq(col, id)
+    .order('cycle_number', { ascending: false })
+  if (error) {
+    if (error.code === '42501') return []
+    throw new Error(`Could not load the history: ${error.message}`)
+  }
+  return (data ?? []) as CycleRecord[]
+}
+
+const TASK_COLUMNS =
+  'id, agency_id, account_id, project_id, title, audience, origin, origin_service_key, status_id, due_date, assignee_user_id, created_at'
+
+export async function listInternalTasks(): Promise<InternalTask[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('internal_tasks').select(TASK_COLUMNS).order('due_date', { ascending: true, nullsFirst: false })
+  if (error) {
+    if (error.code === '42501') return []
+    throw new Error(`Could not load tasks: ${error.message}`)
+  }
+  return (data ?? []) as InternalTask[]
+}
+
+export async function getInternalTask(id: string): Promise<InternalTask | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('internal_tasks').select(TASK_COLUMNS).eq('id', id).maybeSingle()
+  if (error) {
+    if (error.code === '42501') return null
+    throw new Error(`Could not load the task: ${error.message}`)
+  }
+  return (data as InternalTask | null) ?? null
+}
+
+export type WorkTemplate = {
+  service_key: string
+  kind: 'work' | 'audit'
+  cadence_kind: 'weekly' | 'monthly' | 'every_n_days'
+  interval_days: number | null
+  title: string | null
+  active: boolean
+  items: string[]
+}
+
+export async function listWorkTemplates(): Promise<WorkTemplate[]> {
+  const supabase = await createClient()
+  const [t, i] = await Promise.all([
+    supabase.from('service_work_templates').select('service_key, kind, cadence_kind, interval_days, title, active').order('service_key').order('kind'),
+    supabase.from('service_template_items').select('service_key, kind, position, body').order('position'),
+  ])
+  if (t.error) {
+    if (t.error.code === '42501') return []
+    throw new Error(`Could not load templates: ${t.error.message}`)
+  }
+  const items = (i.data ?? []) as { service_key: string; kind: string; position: number; body: string }[]
+  return ((t.data ?? []) as Omit<WorkTemplate, 'items'>[]).map((row) => ({
+    ...row,
+    items: items.filter((x) => x.service_key === row.service_key && x.kind === row.kind).map((x) => x.body),
+  }))
+}
+
+// Keyed by the internal status the task or project currently has, to find "Complete" and "In Progress".
+export async function listInternalStatusKeys(): Promise<Record<string, string>> {
+  const supabase = await createClient()
+  const { data } = await supabase.from('status_definitions').select('id, key').eq('kind', 'internal')
+  return Object.fromEntries(((data ?? []) as { id: string; key: string }[]).map((s) => [s.id, s.key]))
+}

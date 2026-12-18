@@ -12,6 +12,7 @@ import {
   type HistoryEntry,
 } from '@/lib/team-data'
 import { ConversationPanel } from '@/components/conversation-panel'
+import { WorkPanel } from '@/components/work-panel'
 import {
   formatDateTime,
   formatDueDate,
@@ -289,6 +290,14 @@ export default async function TeamProjectPage({
                   </button>
                 </noscript>
               </form>
+
+              <WorkPanel
+                target={{ projectId: project.id }}
+                dueDate={project.internal_due_date}
+                today={today}
+                canWork={canEditInternal}
+                isAdmin={ctx.can('manage_forms_and_recurrence')}
+              />
 
               <div>
                 <p className={labelCls}>Doing the work</p>
