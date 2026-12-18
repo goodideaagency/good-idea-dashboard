@@ -99,9 +99,12 @@ select t.ok('no policy was added to any table that existed before (agencies, acc
    where p.schemaname = 'public' and p.tablename in (select relname from t.table_before)) =
   (select count(*) from t.policy_before));
 
+-- One deliberate exception: migration 0030 re-creates project_internal_guard() with a single extra
+-- rule (the system's own writes after a completed cycle). projects_checks.sql still proves every
+-- original rule of that guard behaves as before.
 select t.ok('every pre-existing function has identical code',
   (select count(*) from t.function_before b
-   where not exists (
+   where b.sig not like '%project_internal_guard%' and not exists (
      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.oid::regprocedure::text = b.sig
        and md5(pg_get_functiondef(p.oid)) = b.h)) = 0);
