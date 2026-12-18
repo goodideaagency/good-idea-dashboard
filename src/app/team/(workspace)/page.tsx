@@ -190,11 +190,11 @@ export default async function TeamProjectsPage({ searchParams }: { searchParams:
                 <span className="font-sans text-sm font-normal text-gray-500">{g.projects.length}</span>
               </h2>
               <div className="mt-3 overflow-x-auto border border-[#ece7d8]">
-                <table className="w-full min-w-[820px] text-left text-sm">
+                <table className="w-full min-w-[820px] table-fixed text-left text-sm">
                   <thead className="bg-[#f9f6ec] font-mono text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                      <th className="px-3 py-2 font-medium">Project</th>
-                      <th className="px-3 py-2 font-medium">Client</th>
+                      <th className="w-[28%] px-3 py-2 font-medium">Project</th>
+                      <th className="w-[20%] px-3 py-2 font-medium">Client</th>
                       {group !== 'status' && <th className="px-3 py-2 font-medium">Client status</th>}
                       {showInternal && <th className="px-3 py-2 font-medium">Internal</th>}
                       <th className="px-3 py-2 font-medium">Due</th>
