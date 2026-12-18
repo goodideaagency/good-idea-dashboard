@@ -1,8 +1,19 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
-import { getTeamProject, listStaffDirectory, listStatuses } from '@/lib/team-data'
 import {
+  getHistory,
+  getTeamProject,
+  listComments,
+  listNotes,
+  listProjectFiles,
+  listStaffDirectory,
+  listStatuses,
+  type HistoryEntry,
+} from '@/lib/team-data'
+import { ConversationPanel } from '@/components/conversation-panel'
+import {
+  formatDateTime,
   formatDueDate,
   isOverdue,
   pillClass,
@@ -28,17 +39,6 @@ const labelCls = 'block text-xs font-medium uppercase tracking-wide text-gray-50
 const smallBtn =
   'border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-[#f6f1e4]'
 
-function fmt(ts: string) {
-  return new Date(ts).toLocaleString('en-US', {
-    timeZone: 'America/New_York',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
 export default async function TeamProjectPage({
   params,
   searchParams,
@@ -56,10 +56,20 @@ export default async function TeamProjectPage({
   const project = await getTeamProject(projectId)
   if (!project) notFound()
 
-  const [clientStatuses, internalStatuses, staff] = await Promise.all([
+  const [clientStatuses, internalStatuses, staff, comments, notes, files] = await Promise.all([
     listStatuses('client'),
     listStatuses('internal'),
     listStaffDirectory(),
+    listComments(projectId),
+    listNotes(projectId),
+    listProjectFiles(projectId),
+  ])
+
+  // Edit history, only for the items that were edited (staff only; the database refuses anyone else).
+  const history: Record<string, HistoryEntry[]> = {}
+  await Promise.all([
+    ...comments.filter((c) => (c.edit_count ?? 0) > 0).map(async (c) => (history[c.id] = await getHistory('comment', c.id))),
+    ...notes.filter((n) => (n.edit_count ?? 0) > 0).map(async (n) => (history[n.id] = await getHistory('note', n.id))),
   ])
 
   const today = todayInBusinessTime()
@@ -331,9 +341,49 @@ export default async function TeamProjectPage({
         </section>
       </div>
 
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="border border-[#e7e2d3] bg-white p-5">
+          <h2 className="text-base">Client comments</h2>
+          <p className="mt-1 text-xs text-gray-500">
+            The agency sees these and can reply.
+            {project.comments_as_assignee && project.client_assignee_name
+              ? ` Right now every comment from the team is shown to the agency as ${project.client_assignee_name}.`
+              : ''}
+          </p>
+          <ConversationPanel
+            projectId={project.id}
+            kind="comment"
+            items={comments}
+            files={files.filter((f) => f.visibility === 'client')}
+            history={history}
+            isAdmin={ctx.role === 'admin'}
+            canPost={ctx.can('post_client_comment')}
+          />
+        </section>
+
+        {showInternal && (
+          <section className="border border-dashed border-gray-400 bg-[#fbf9f1] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base">Internal notes</h2>
+              <span className="font-mono text-[10px] uppercase tracking-wide text-gray-500">Team only</span>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">Working notes and files the agency never sees.</p>
+            <ConversationPanel
+              projectId={project.id}
+              kind="note"
+              items={notes}
+              files={files.filter((f) => f.visibility === 'internal')}
+              history={history}
+              isAdmin={ctx.role === 'admin'}
+              canPost={ctx.can('edit_internal_work')}
+            />
+          </section>
+        )}
+      </div>
+
       <p className="mt-8 text-xs text-gray-500">
-        Created {fmt(project.created_at)} · Last changed {fmt(project.updated_at)}
-        {project.closed_at ? ` · Closed ${fmt(project.closed_at)}` : ''}
+        Created {formatDateTime(project.created_at)} · Last changed {formatDateTime(project.updated_at)}
+        {project.closed_at ? ` · Closed ${formatDateTime(project.closed_at)}` : ''}
       </p>
     </div>
   )

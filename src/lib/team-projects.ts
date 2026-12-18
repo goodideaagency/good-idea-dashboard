@@ -224,3 +224,16 @@ export function serviceLabel(key: string | null): string {
   const t = key.replace(/[_-]+/g, ' ').trim()
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
+
+// "Dec 18, 2026, 12:34 PM" in Florida time, for "posted at" and "last changed" lines.
+export function formatDateTime(ts: string): string {
+  return new Date(ts).toLocaleString('en-US', {
+    timeZone: 'America/New_York',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
