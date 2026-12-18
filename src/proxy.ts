@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { safeNextPath, safeAdminNextPath } from '@/lib/safe-next'
+import { safeNextPath, safeAdminNextPath, safeTeamNextPath } from '@/lib/safe-next'
 
 // Runs before every matched request. Keeps the Supabase session fresh and
 // bounces logged-out visitors away from protected areas.
@@ -48,7 +48,9 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   // /admin/login must stay reachable while logged out.
   const isAdminPath = path.startsWith('/admin') && path !== '/admin/login'
-  const isProtected = path.startsWith('/dashboard') || isAdminPath
+  // The team workspace (our own staff). /team/login must stay reachable while logged out.
+  const isTeamPath = (path === '/team' || path.startsWith('/team/')) && path !== '/team/login'
+  const isProtected = path.startsWith('/dashboard') || isAdminPath || isTeamPath
 
   // A Server Action call (identified by Next's own `next-action` header, not
   // a normal page navigation) must NOT be redirected from here. A bare
@@ -66,13 +68,17 @@ export async function proxy(request: NextRequest) {
 
   if (!user && isProtected && !isActionRequest) {
     const url = request.nextUrl.clone()
-    url.pathname = isAdminPath ? '/admin/login' : '/login'
+    url.pathname = isAdminPath ? '/admin/login' : isTeamPath ? '/team/login' : '/login'
     // Remember the page they were headed to (a project link from a
     // notification email, an admin button in one of our own emails) so login
     // can send them straight back to it. Each area has its own rule, so a link
     // can only ever bring someone back to the same area it started in.
     const wanted = request.nextUrl.pathname + request.nextUrl.search
-    const headedTo = isAdminPath ? safeAdminNextPath(wanted) : safeNextPath(wanted)
+    const headedTo = isAdminPath
+      ? safeAdminNextPath(wanted)
+      : isTeamPath
+        ? safeTeamNextPath(wanted)
+        : safeNextPath(wanted)
     url.search = ''
     if (headedTo) url.searchParams.set('next', headedTo)
     return NextResponse.redirect(url)

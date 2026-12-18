@@ -56,6 +56,25 @@ describe('logged-out visitors are sent to log in, remembering where they were he
     expect(loc.searchParams.get('next')).toBe('/admin')
   })
 
+  it('a team page goes to the team login with that page as "next"', async () => {
+    const loc = location(await go('/team/projects/3f2c?tab=notes'))
+    expect(loc.pathname).toBe('/team/login')
+    expect(loc.searchParams.get('next')).toBe('/team/projects/3f2c?tab=notes')
+  })
+
+  it('the team home remembers its destination, and the team login stays reachable', async () => {
+    const loc = location(await go('/team'))
+    expect(loc.pathname).toBe('/team/login')
+    expect(loc.searchParams.get('next')).toBe('/team')
+    const res = await go('/team/login')
+    expect(res.status).toBe(200)
+  })
+
+  it('a path that only starts with the letters "team" is not part of the team area', async () => {
+    const res = await go('/teammates')
+    expect(res.status).toBe(200)
+  })
+
   it('an admin page never sends the visitor to the agency login, or the reverse', async () => {
     expect(location(await go('/admin/agencies')).pathname).toBe('/admin/login')
     expect(location(await go('/dashboard')).pathname).toBe('/login')

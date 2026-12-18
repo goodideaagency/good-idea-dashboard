@@ -1,0 +1,205 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { getTeamContext } from '@/lib/team-auth'
+
+// Every change here goes through the signed-in person's own session, so the database rules
+// (migrations 0026 and 0027) decide whether it is allowed. These actions only tidy the input
+// and turn a refusal into a plain message. They never use the server's all-seeing key.
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function uuid(v: FormDataEntryValue | null): string | null {
+  return typeof v === 'string' && UUID.test(v) ? v : null
+}
+
+// '' means "clear it". Anything that is not a real date is treated as a mistake (undefined).
+function dateOrNull(v: FormDataEntryValue | null): string | null | undefined {
+  if (typeof v !== 'string' || v === '') return null
+  if (!DATE.test(v)) return undefined
+  const d = new Date(v + 'T00:00:00Z')
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v ? undefined : v
+}
+
+async function requireStaff() {
+  const ctx = await getTeamContext()
+  if (!ctx) redirect('/team/login')
+  return ctx
+}
+
+function backToProject(projectId: string, opts: { error?: string; saved?: string } = {}): never {
+  const q = new URLSearchParams()
+  if (opts.error) q.set('error', opts.error)
+  if (opts.saved) q.set('saved', opts.saved)
+  revalidatePath('/team', 'layout')
+  redirect(`/team/projects/${projectId}${q.size ? '?' + q : ''}`)
+}
+
+const REFUSED = 'That change is not allowed for your role or access.'
+
+// Run one update on a project row. RLS hides rows you cannot touch (zero rows changed, no
+// error), the guard trigger raises a readable message for fields your role cannot change.
+async function updateProject(projectId: string, patch: Record<string, unknown>, saved: string): Promise<never> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('projects').update(patch).eq('id', projectId).select('id')
+  if (error) backToProject(projectId, { error: error.message })
+  if (!data || data.length === 0) backToProject(projectId, { error: REFUSED })
+  backToProject(projectId, { saved })
+}
+
+async function updateInternal(projectId: string, patch: Record<string, unknown>, saved: string): Promise<never> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('project_internal')
+    .update(patch)
+    .eq('project_id', projectId)
+    .select('project_id')
+  if (error) backToProject(projectId, { error: error.message })
+  if (!data || data.length === 0) backToProject(projectId, { error: REFUSED })
+  backToProject(projectId, { saved })
+}
+
+export async function setClientStatus(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  const status = uuid(formData.get('status_id'))
+  if (!id) redirect('/team')
+  if (!status) backToProject(id, { error: 'Pick a status.' })
+  await updateProject(id, { client_status_id: status }, 'Client status updated.')
+}
+
+export async function setInternalStatus(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  const status = uuid(formData.get('status_id'))
+  if (!id) redirect('/team')
+  if (!status) backToProject(id, { error: 'Pick a status.' })
+  await updateInternal(id, { internal_status_id: status }, 'Internal status updated.')
+}
+
+export async function setClientDueDate(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  const due = dateOrNull(formData.get('due'))
+  if (due === undefined) backToProject(id, { error: 'That is not a valid date.' })
+  await updateProject(id, { client_due_date: due }, 'Client due date updated.')
+}
+
+export async function setInternalDueDate(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  const due = dateOrNull(formData.get('due'))
+  if (due === undefined) backToProject(id, { error: 'That is not a valid date.' })
+  await updateInternal(id, { internal_due_date: due }, 'Internal due date updated.')
+}
+
+export async function setTitle(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  const title = String(formData.get('title') ?? '').trim()
+  if (!title) backToProject(id, { error: 'A project needs a title.' })
+  if (title.length > 200) backToProject(id, { error: 'That title is too long (200 characters at most).' })
+  await updateProject(id, { title }, 'Title updated.')
+}
+
+export async function setClientAssignee(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  const raw = formData.get('assignee_id')
+  const who = raw === '' ? null : uuid(raw)
+  if (raw !== '' && !who) backToProject(id, { error: 'Pick a team member.' })
+  await updateProject(id, { client_assignee: who }, 'Client-facing person updated.')
+}
+
+export async function setCommentsAsAssignee(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  const on = formData.get('on') === 'true'
+  await updateProject(id, { comments_as_assignee: on }, on ? 'Client comments now show the assigned person.' : 'Client comments now show who wrote them.')
+}
+
+export async function addInternalAssignee(formData: FormData) {
+  const ctx = await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  const who = uuid(formData.get('staff_id'))
+  if (!id) redirect('/team')
+  if (!who) backToProject(id, { error: 'Pick a team member.' })
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('project_internal_assignees')
+    .upsert({ project_id: id, staff_user_id: who, assigned_by: ctx.userId }, { onConflict: 'project_id,staff_user_id', ignoreDuplicates: true })
+  if (error) backToProject(id, { error: error.message.includes('row-level security') ? REFUSED : error.message })
+  backToProject(id, { saved: 'Added to the internal work.' })
+}
+
+export async function removeInternalAssignee(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  const who = uuid(formData.get('staff_id'))
+  if (!id) redirect('/team')
+  if (!who) backToProject(id, { error: 'Pick a team member.' })
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('project_internal_assignees')
+    .delete()
+    .eq('project_id', id)
+    .eq('staff_user_id', who)
+    .select('project_id')
+  if (error) backToProject(id, { error: error.message })
+  if (!data || data.length === 0) backToProject(id, { error: REFUSED })
+  backToProject(id, { saved: 'Removed from the internal work.' })
+}
+
+export async function createProject(formData: FormData) {
+  await requireStaff()
+  const accountId = uuid(formData.get('account_id'))
+  const title = String(formData.get('title') ?? '').trim()
+  const service = String(formData.get('service_key') ?? '').trim()
+  const statusId = uuid(formData.get('status_id'))
+  const due = dateOrNull(formData.get('due'))
+  const rawAssignee = formData.get('assignee_id')
+  const assignee = rawAssignee === '' || rawAssignee === null ? null : uuid(rawAssignee)
+
+  const fail = (msg: string): never => redirect('/team/projects/new?error=' + encodeURIComponent(msg))
+  if (!accountId) fail('Pick a client.')
+  if (!title) fail('A project needs a title.')
+  if (title.length > 200) fail('That title is too long (200 characters at most).')
+  if (due === undefined) fail('That is not a valid date.')
+  if (rawAssignee && !assignee) fail('Pick a team member.')
+
+  const supabase = await createClient()
+  // The agency comes from the client itself, looked up through what this person may see.
+  const { data: accounts, error: aErr } = await supabase.rpc('team_visible_accounts')
+  if (aErr) fail(aErr.message)
+  const account = ((accounts ?? []) as { id: string; agency_id: string }[]).find((a) => a.id === accountId)
+  if (!account) fail('You do not have access to that client.')
+
+  const row: Record<string, unknown> = {
+    agency_id: account!.agency_id,
+    account_id: accountId,
+    title,
+    service_key: service || null,
+    client_due_date: due,
+    client_assignee: assignee,
+  }
+  if (statusId) row.client_status_id = statusId
+
+  const { data, error } = await supabase.from('projects').insert(row).select('id').single()
+  if (error || !data) {
+    fail(
+      error?.message.includes('row-level security')
+        ? 'Only an admin or an account manager with manage access to that client can create projects.'
+        : (error?.message ?? 'Could not create the project.')
+    )
+  }
+  revalidatePath('/team', 'layout')
+  redirect(`/team/projects/${data!.id}?saved=${encodeURIComponent('Project created.')}`)
+}

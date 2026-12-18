@@ -8,9 +8,10 @@
 // anything else returns null and the caller falls back to its normal
 // destination.
 //
-// There are two separate rules, one per login, so neither can be used to push
-// a person into the other area: the agency login only ever returns to
-// /dashboard pages, the admin login only to /admin pages.
+// There are three separate rules, one per login, so none can be used to push
+// a person into another area: the agency login only ever returns to
+// /dashboard pages, the admin login only to /admin pages, and the team login
+// only to /team pages.
 
 const BASE = 'https://same-site.invalid'
 const MAX_LENGTH = 500
@@ -52,3 +53,11 @@ export function safeAdminNextPath(raw: unknown): string | null {
   const inAdminLogin = inArea('/admin/login')
   return safeInternalPath(raw, (p) => inAdmin(p) && !inAdminLogin(p))
 }
+
+// Team login: a page inside /team, but never the team login page itself.
+export function safeTeamNextPath(raw: unknown): string | null {
+  const inTeam = inArea('/team')
+  const inTeamLogin = inArea('/team/login')
+  return safeInternalPath(raw, (p) => inTeam(p) && !inTeamLogin(p))
+}
+

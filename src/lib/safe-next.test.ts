@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safeNextPath, safeAdminNextPath } from './safe-next'
+import { safeNextPath, safeAdminNextPath, safeTeamNextPath } from './safe-next'
 
 describe('safeNextPath: allowed destinations', () => {
   it('allows a project page inside the dashboard', () => {
@@ -102,3 +102,35 @@ describe('the two rules never cross over', () => {
     expect(safeAdminNextPath('/dashboard/projects/abc')).toBeNull()
   })
 })
+
+describe('safeTeamNextPath: the team workspace login', () => {
+  it('allows the team home and project pages, keeping the query string', () => {
+    expect(safeTeamNextPath('/team')).toBe('/team')
+    expect(safeTeamNextPath('/team/projects/3f2c')).toBe('/team/projects/3f2c')
+    expect(safeTeamNextPath('/team?group=agency&sort=due')).toBe('/team?group=agency&sort=due')
+  })
+
+  it('never returns to the team login page itself', () => {
+    expect(safeTeamNextPath('/team/login')).toBeNull()
+    expect(safeTeamNextPath('/team/login?error=x')).toBeNull()
+  })
+
+  it('refuses other areas, other sites, and tricks', () => {
+    expect(safeTeamNextPath('/admin')).toBeNull()
+    expect(safeTeamNextPath('/dashboard/projects/abc')).toBeNull()
+    expect(safeTeamNextPath('/teammates')).toBeNull()
+    expect(safeTeamNextPath('//evil.example')).toBeNull()
+    expect(safeTeamNextPath('https://evil.example/team')).toBeNull()
+    expect(safeTeamNextPath('/team/../admin')).toBeNull()
+    expect(safeTeamNextPath('/team\\evil')).toBeNull()
+    expect(safeTeamNextPath('/team/\n/evil')).toBeNull()
+    expect(safeTeamNextPath(null)).toBeNull()
+    expect(safeTeamNextPath(5)).toBeNull()
+  })
+
+  it('the other two rules refuse team pages', () => {
+    expect(safeNextPath('/team')).toBeNull()
+    expect(safeAdminNextPath('/team/projects/abc')).toBeNull()
+  })
+})
+
