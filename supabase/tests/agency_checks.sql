@@ -3,7 +3,7 @@
 --   a001 admin   a002 account manager (MANAGE grant, agency A)   a008 agency login (member of agency A)
 --   agency A has clients A1 (c001) and A2 (c002); agency B has client B1 (c003).
 -- Own fixtures: P201 (agency A, client A1, assigned to a002), P202 (agency B, client B1, no assignee),
--- P203 (agency A, client A2, no assignee, set to Complete).
+-- P203 (agency A, client A2, no assignee, set to Complete), P204 (assigned to an ads manager), P205 (assigned to an admin).
 -- Everything this file creates is removed at the end, so later test files see an untouched world.
 
 \o /dev/null
@@ -15,7 +15,9 @@
 insert into public.projects (id, agency_id, account_id, title, client_assignee) values
   ('00000000-0000-4000-8000-00000000d201', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c001', 'ZZ Agency Project 201', '00000000-0000-4000-8000-00000000a002'),
   ('00000000-0000-4000-8000-00000000d202', '00000000-0000-4000-8000-00000000b002', '00000000-0000-4000-8000-00000000c003', 'ZZ Agency Project 202', null),
-  ('00000000-0000-4000-8000-00000000d203', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c002', 'ZZ Agency Project 203', null);
+  ('00000000-0000-4000-8000-00000000d203', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c002', 'ZZ Agency Project 203', null),
+  ('00000000-0000-4000-8000-00000000d204', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c001', 'ZZ Agency Project 204', '00000000-0000-4000-8000-00000000a005'),
+  ('00000000-0000-4000-8000-00000000d205', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c001', 'ZZ Agency Project 205', '00000000-0000-4000-8000-00000000a001');
 update public.projects set client_status_id = (select id from public.status_definitions where kind = 'client' and key = 'complete')
   where id = '00000000-0000-4000-8000-00000000d203';
 
@@ -30,8 +32,8 @@ select t.ok('anonymous: cannot use the agency project list',
 -- The agency login (member of agency A)
 -- ---------------------------------------------------------------------------------------
 :as_agency
-select t.ok('agency: sees its own two projects and not the other agency''s',
-  t.n($q$select 1 from public.agency_project_list() where title like 'ZZ Agency Project%'$q$) = 2
+select t.ok('agency: sees its own four projects and not the other agency''s',
+  t.n($q$select 1 from public.agency_project_list() where title like 'ZZ Agency Project%'$q$) = 4
   and t.n($q$select 1 from public.agency_project_list() where title = 'ZZ Agency Project 202'$q$) = 0);
 select t.ok('agency: asking for the other agency''s project by id returns nothing',
   t.n($q$select 1 from public.agency_project_list('00000000-0000-4000-8000-00000000d202')$q$) = 0);
@@ -46,6 +48,11 @@ select t.ok('agency: sees a completed project as done',
 select t.ok('agency: sees the assigned person''s name and plain job title',
   (select assignee_name = 'Test AM Manage' and assignee_title = 'Account Manager'
    from public.agency_project_list('00000000-0000-4000-8000-00000000d201')));
+select t.ok('agency: an ads manager is shown with the plain title Ads Manager, an admin as Good Idea Team',
+  (select assignee_name = 'Test Ads Client' and assignee_title = 'Ads Manager'
+   from public.agency_project_list('00000000-0000-4000-8000-00000000d204'))
+  and (select assignee_name = 'Test Admin' and assignee_title = 'Good Idea Team'
+   from public.agency_project_list('00000000-0000-4000-8000-00000000d205')));
 select t.ok('agency: a project with nobody assigned shows no name and no title',
   (select assignee_name is null and assignee_title is null
    from public.agency_project_list('00000000-0000-4000-8000-00000000d203')));
@@ -88,4 +95,5 @@ select t.ok('an old ClickUp task id still cannot be used twice',
 -- Cleaning up what this file created
 -- ---------------------------------------------------------------------------------------
 delete from public.service_requests where service_key = 'ad-idea' and (clickup_task_id is null or clickup_task_id = 'zz-dup');
-delete from public.projects where id in ('00000000-0000-4000-8000-00000000d201', '00000000-0000-4000-8000-00000000d202', '00000000-0000-4000-8000-00000000d203');
+delete from public.projects where id in ('00000000-0000-4000-8000-00000000d201', '00000000-0000-4000-8000-00000000d202', '00000000-0000-4000-8000-00000000d203',
+  '00000000-0000-4000-8000-00000000d204', '00000000-0000-4000-8000-00000000d205');
