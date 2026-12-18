@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { ClickUpStatusPill } from '@/components/clickup-status-pill'
+import { StatusPill } from '@/components/status-pill'
 import { LogoUploader } from '@/components/logo-uploader'
 import { AccountFiles } from '@/components/account-files'
 import { SubmitButton } from '@/components/submit-button'
-import { getTask, listTaskSummariesForAccount } from '@/lib/clickup'
+import { listProjectTasksForAgency } from '@/lib/projects'
+import type { AccountFileRow } from '@/components/account-files'
 import { updateClientProfile, setAccountArchived } from '../actions'
 
 const inputCls =
@@ -16,8 +17,6 @@ type AccountRow = {
   name: string
   website: string | null
   logo_url: string | null
-  clickup_list_id: string | null
-  clickup_profile_task_id: string | null
   archived: boolean
 }
 
@@ -39,29 +38,33 @@ export default async function ClientProfilePage({
   // Row-level security ensures this only returns an account in the user's agency.
   const { data: account } = await supabase
     .from('accounts')
-    .select('id, name, website, logo_url, clickup_list_id, clickup_profile_task_id, archived')
+    .select('id, name, website, logo_url, archived')
     .eq('id', id)
     .maybeSingle<AccountRow>()
 
   if (!account) redirect('/dashboard/clients')
 
-  // Files live as attachments on the Client Profile task in ClickUp -- read
-  // straight from there rather than a local copy. Both ClickUp calls now
-  // throw on a real failure instead of quietly returning empty (see
-  // clickup.ts) -- caught here so a transient hiccup doesn't take down the
-  // whole client profile page, but tracked so the Projects section can say
-  // so instead of looking identical to "this client has no projects."
-  let projectsFailed = false
-  const [projectTasks, profileTask] = await Promise.all([
-    account.clickup_list_id
-      ? listTaskSummariesForAccount(account.clickup_list_id).catch(() => {
-          projectsFailed = true
-          return []
-        })
-      : [],
-    account.clickup_profile_task_id ? getTask(account.clickup_profile_task_id).catch(() => null) : null,
-  ])
-  const files = profileTask?.attachments ?? []
+  // Projects and files both come from the workspace's own tables. Row rules mean only this agency's
+  // own data is ever returned.
+  const loaded = await listProjectTasksForAgency()
+    .then((r) => ({ failed: false, tasks: r.tasks.filter((t) => t.accountId === account.id) }))
+    .catch(() => ({ failed: true, tasks: [] as Awaited<ReturnType<typeof listProjectTasksForAgency>>['tasks'] }))
+  const projectsFailed = loaded.failed
+  const projectTasks = loaded.tasks
+  const { data: fileRows } = await supabase
+    .from('account_files')
+    .select('id, file_name, size_bytes, uploader_name, uploaded_at, uploaded_by')
+    .eq('account_id', account.id)
+    .eq('status', 'ready')
+    .order('uploaded_at', { ascending: false })
+  const files: AccountFileRow[] = (fileRows ?? []).map((f) => ({
+    id: f.id as string,
+    file_name: f.file_name as string,
+    size_bytes: Number(f.size_bytes),
+    uploader_name: f.uploader_name as string,
+    uploaded_at: f.uploaded_at as string,
+    mine: f.uploaded_by === user.id,
+  }))
 
   return (
     <div>
@@ -146,11 +149,7 @@ export default async function ClientProfilePage({
 
         <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">Files</p>
         <div className="mt-4">
-          <AccountFiles
-            accountId={account.id}
-            initialFiles={files}
-            canUpload={Boolean(account.clickup_profile_task_id)}
-          />
+          <AccountFiles accountId={account.id} files={files} />
         </div>
 
         <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">
@@ -172,7 +171,7 @@ export default async function ClientProfilePage({
               >
                 <span className="text-sm font-medium text-gray-900">{t.name}</span>
                 <span className="flex items-center gap-3">
-                  <ClickUpStatusPill status={t.status} color={t.statusColor} />
+                  <StatusPill status={t.statusLabel} color={t.statusColor} />
                   <span className="text-gray-300">›</span>
                 </span>
               </Link>

@@ -1,14 +1,11 @@
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createFolder } from '@/lib/clickup'
 import { upsertSubscriptionFromStripe } from '@/lib/subscriptions'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
-import { envId } from '@/lib/env-ids'
 
 // "Good Idea Clients" ClickUp Space -- every agency's own Folder (and in turn
 // every client List) lives under this one, fixed Space.
-const GOOD_IDEA_CLIENTS_SPACE_ID = envId('90146610086')
 
 export type SignupProvisionResult = { agencyId: string; priceId: string; kind: 'managed' | 'credits' }
 
@@ -50,9 +47,6 @@ export async function provisionSignupAgency(
       .single()
     if (!agency) return null
     agencyId = agency.id
-
-    const folder = await createFolder(GOOD_IDEA_CLIENTS_SPACE_ID, agencyName)
-    if (folder) await admin.from('agencies').update({ clickup_folder_id: folder.id }).eq('id', agencyId)
 
     // Creates the owner's auth user (unconfirmed, invited) so they exist by
     // the time the browser reaches the checkout return page -- that page

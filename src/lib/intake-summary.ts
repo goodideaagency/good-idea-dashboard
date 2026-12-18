@@ -1,7 +1,7 @@
-import type { ClickUpField } from './clickup'
+import type { ServiceField } from './service-forms'
 import type { FieldSection } from './service-catalog'
 
-export function formatValue(f: ClickUpField, value: unknown): string {
+export function formatValue(f: ServiceField, value: unknown): string {
   if (value === undefined || value === null || value === '') return '—'
   if (f.type === 'checkbox') return value ? 'Yes' : 'No'
   if (f.type === 'drop_down') {
@@ -18,7 +18,7 @@ export function formatValue(f: ClickUpField, value: unknown): string {
   return String(value)
 }
 
-function block(fields: ClickUpField[], values: Map<string, unknown>): string {
+function block(fields: ServiceField[], values: Map<string, unknown>): string {
   return fields.map((f) => `**${f.name}:** ${formatValue(f, values.get(f.id))}`).join('\n\n')
 }
 
@@ -28,7 +28,7 @@ function block(fields: ClickUpField[], values: Map<string, unknown>): string {
 // of the task instead of having to scroll ClickUp's cramped, truncated
 // Custom Fields sidebar to piece the answers together.
 export function formatIntakeSummary(
-  fields: ClickUpField[],
+  fields: ServiceField[],
   sections: FieldSection[] | undefined,
   customFields: { id: string; value: unknown }[]
 ): string {
@@ -39,7 +39,7 @@ export function formatIntakeSummary(
       .map((s) => {
         const sectionFields = s.fieldIds
           .map((id) => fields.find((f) => f.id === id))
-          .filter((f): f is ClickUpField => f !== undefined)
+          .filter((f): f is ServiceField => f !== undefined)
         if (sectionFields.length === 0) return ''
         return `## ${s.title}\n\n${block(sectionFields, values)}`
       })

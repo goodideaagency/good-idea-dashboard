@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { ProjectTask } from '@/lib/projects'
-import { ClickUpStatusPill } from './clickup-status-pill'
+import { StatusPill } from './status-pill'
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
@@ -61,7 +61,7 @@ export function CompletedServicesAccordion({ rows }: { rows: ProjectTask[] }) {
                 </td>
                 <td className="px-5 py-3 text-gray-700">{t.accountName}</td>
                 <td className="px-5 py-3">
-                  <ClickUpStatusPill status={t.status} color={t.statusColor} />
+                  <StatusPill status={t.status} color={t.statusColor} />
                 </td>
                 <td className="px-5 py-3 text-gray-700">{assignedTo(t.assignees)}</td>
                 <td className="px-5 py-3 text-gray-700">{t.dueDate ? fmtDate(t.dueDate) : '—'}</td>

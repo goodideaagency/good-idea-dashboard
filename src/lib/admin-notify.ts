@@ -96,8 +96,10 @@ function money(cents: number, currency: string): string {
   }
 }
 
-const clickUpTask = (id?: string | null) =>
-  id ? { label: 'Open the task in ClickUp', url: `https://app.clickup.com/t/${id}` } : undefined
+const projectLink = (id?: string | null) => {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
+  return id ? { label: 'Open the project', url: `${appUrl}/team/projects/${id}` } : undefined
+}
 
 // ---------------------------------------------------------------------------
 // Work a client starts
@@ -111,7 +113,7 @@ export type AdminEvent = {
   accountId: string
   credits?: number // credit projects only
   requestedBy?: string // the agency user's email
-  clickupTaskId?: string | null // the internal task our team works from
+  projectId?: string | null // the project our team works from
 }
 
 export async function notifyAdmins(event: AdminEvent): Promise<void> {
@@ -127,10 +129,10 @@ export async function notifyAdmins(event: AdminEvent): Promise<void> {
       { label: 'Requested by', value: event.requestedBy ?? '' },
     ],
     button: { label: 'View client', path: `/admin/accounts/${event.accountId}` },
-    link: clickUpTask(event.clickupTaskId),
-    // A double-submitted request creates one task pair, so the task id is a
-    // safe "same request" key. Without one, no de-duplication.
-    dedupeKey: event.clickupTaskId ? `${event.kind}:${event.clickupTaskId}` : undefined,
+    link: projectLink(event.projectId),
+    // A double-submitted request creates one project, so its id is a safe "same request" key.
+    // Without one, no de-duplication.
+    dedupeKey: event.projectId ? `${event.kind}:${event.projectId}` : undefined,
   })
 }
 

@@ -65,7 +65,7 @@ const event: AdminEvent = {
   serviceTitle: 'White Label PPC',
   accountId: 'acc-1',
   requestedBy: 'dana@digitac.example',
-  clickupTaskId: 'task-9',
+  projectId: 'task-9',
 }
 
 beforeEach(() => {
@@ -124,7 +124,7 @@ describe('new service and credit project', () => {
       expect(m.html).toContain('Digitac')
       expect(m.html).toContain('dana@digitac.example')
       expect(m.html).toContain('https://platform.example.com/admin/accounts/acc-1')
-      expect(m.html).toContain('https://app.clickup.com/t/task-9')
+      expect(m.html).toContain('/team/projects/task-9')
     }
   })
 
@@ -141,7 +141,7 @@ describe('new service and credit project', () => {
   })
 
   it('escapes a hostile client name in the email body', async () => {
-    await notifyAdmins({ ...event, clientName: '<script>alert(1)</script>', clickupTaskId: 'task-10' })
+    await notifyAdmins({ ...event, clientName: '<script>alert(1)</script>', projectId: 'task-10' })
     for (const m of sent) {
       expect(m.html).not.toContain('<script>')
       expect(m.html).toContain('&lt;script&gt;')

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { listProjectTasksForAgency, listIncompleteForms, type ProjectTask } from '@/lib/projects'
-import { ClickUpStatusPill } from '@/components/clickup-status-pill'
+import { StatusPill } from '@/components/status-pill'
 import { CompletedServicesAccordion } from '@/components/completed-services-accordion'
 import { IncompleteFormsTable } from '@/components/incomplete-forms-table'
 
@@ -51,7 +51,7 @@ function ProjectTable({ title, rows }: { title: string; rows: ProjectTask[] }) {
               </td>
               <td className="px-5 py-3 text-gray-700">{t.accountName}</td>
               <td className="px-5 py-3">
-                <ClickUpStatusPill status={t.status} color={t.statusColor} />
+                <StatusPill status={t.status} color={t.statusColor} />
               </td>
               <td className="px-5 py-3 text-gray-700">{assignedTo(t.assignees)}</td>
               <td className="px-5 py-3 text-gray-700">
@@ -142,7 +142,7 @@ export default async function ProjectsPage() {
                   <p className="mt-1 text-sm text-gray-600">{t.name}</p>
                   <p className="mt-1 text-xs text-gray-500">{assignedTo(t.assignees)}</p>
                   <div className="mt-4">
-                    <ClickUpStatusPill status={t.status} color={t.statusColor} />
+                    <StatusPill status={t.status} color={t.statusColor} />
                   </div>
                 </div>
                 <Link

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getTeamContext } from '@/lib/team-auth'
 import { finishCycle } from '@/lib/work-cycle'
+import { notifyAgency } from '@/lib/project-notify'
 
 // Every change here goes through the signed-in person's own session, so the database rules
 // (migrations 0026 and 0027) decide whether it is allowed. These actions only tidy the input
@@ -43,11 +44,18 @@ const REFUSED = 'That change is not allowed for your role or access.'
 
 // Run one update on a project row. RLS hides rows you cannot touch (zero rows changed, no
 // error), the guard trigger raises a readable message for fields your role cannot change.
-async function updateProject(projectId: string, patch: Record<string, unknown>, saved: string): Promise<never> {
+async function updateProject(
+  projectId: string,
+  patch: Record<string, unknown>,
+  saved: string,
+  afterSaved?: () => Promise<void>
+): Promise<never> {
   const supabase = await createClient()
   const { data, error } = await supabase.from('projects').update(patch).eq('id', projectId).select('id')
   if (error) backToProject(projectId, { error: error.message })
   if (!data || data.length === 0) backToProject(projectId, { error: REFUSED })
+  // Only after the change really happened: tell the agency (never blocks or undoes the change).
+  if (afterSaved) await afterSaved()
   backToProject(projectId, { saved })
 }
 
@@ -64,12 +72,16 @@ async function updateInternal(projectId: string, patch: Record<string, unknown>,
 }
 
 export async function setClientStatus(formData: FormData) {
-  await requireStaff()
+  const ctx = await requireStaff()
   const id = uuid(formData.get('project_id'))
   const status = uuid(formData.get('status_id'))
   if (!id) redirect('/team')
   if (!status) backToProject(id, { error: 'Pick a status.' })
-  await updateProject(id, { client_status_id: status }, 'Client status updated.')
+  const supabase = await createClient()
+  const { data: picked } = await supabase.from('status_definitions').select('label').eq('id', status).eq('kind', 'client').maybeSingle()
+  await updateProject(id, { client_status_id: status }, 'Client status updated.', async () => {
+    if (picked?.label) await notifyAgency(id, { kind: 'status', actor: ctx.displayName, statusLabel: picked.label as string })
+  })
 }
 
 export async function setInternalStatus(formData: FormData) {
@@ -103,12 +115,14 @@ export async function setInternalStatus(formData: FormData) {
 }
 
 export async function setClientDueDate(formData: FormData) {
-  await requireStaff()
+  const ctx = await requireStaff()
   const id = uuid(formData.get('project_id'))
   if (!id) redirect('/team')
   const due = dateOrNull(formData.get('due'))
   if (due === undefined) backToProject(id, { error: 'That is not a valid date.' })
-  await updateProject(id, { client_due_date: due }, 'Client due date updated.')
+  await updateProject(id, { client_due_date: due }, 'Client due date updated.', async () => {
+    await notifyAgency(id, { kind: 'due_date', actor: ctx.displayName, dueDate: due })
+  })
 }
 
 export async function setInternalDueDate(formData: FormData) {

@@ -263,8 +263,8 @@ const PPC_SECTIONS: FieldSection[] = [
   {
     title: 'Client Info',
     fieldIds: [
-      '991c0ad2-2c3a-49cf-b0ce-0b659e58fa12', // Your Name
-      '90ed1917-d502-4a88-a2a3-3b6db82986a7', // The name of your Client Company
+      // "Your Name" and "The name of your Client Company" are left out on purpose: ClickUp never
+      // returned them for this form's list, so the live form has never shown them.
       '218cf45d-7ec2-4984-af38-4d595f5583d2', // Who is the contact person for this account?
       'e45f193c-26f1-4b40-b687-d8eb9420febf', // Email address for lead notifications
     ],

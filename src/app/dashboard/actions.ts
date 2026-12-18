@@ -6,7 +6,6 @@ import type Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripe } from '@/lib/stripe'
-import { provisionClientProfile } from '@/lib/client-profile'
 import { ensureAgencyStripeCustomer } from '@/lib/subscriptions'
 import { getActiveCreditSubscription } from '@/lib/credits'
 import { IMPERSONATION_COOKIE } from '@/lib/impersonation'
@@ -97,7 +96,7 @@ export async function addServiceAndCheckout(formData: FormData) {
   // 1. Ensure this agency has exactly ONE Stripe customer.
   const { data: agency } = await admin
     .from('agencies')
-    .select('id, name, stripe_customer_id, clickup_folder_id, clickup_profiles_list_id')
+    .select('id, name, stripe_customer_id')
     .eq('id', membership.agency_id)
     .single()
   if (!agency) redirect('/dashboard')
@@ -134,8 +133,7 @@ export async function addServiceAndCheckout(formData: FormData) {
       // Idempotency: this runs BEFORE Stripe Checkout, so unlike the
       // post-payment onboarding flow there's no already-claimed
       // subscription to check against yet -- a double-click or resubmit
-      // here would otherwise create a second empty account + ClickUp List
-      // every single time. Reuse a very recently created account with the
+      // here would otherwise create a second empty account every single time. Reuse a very recently created account with the
       // same name for this agency instead of creating another one.
       const { data: recent } = await admin
         .from('accounts')
@@ -166,8 +164,6 @@ export async function addServiceAndCheckout(formData: FormData) {
         accountId = account.id
         accountName = name
         returnTo = `/dashboard/accounts/${accountId}`
-
-        await provisionClientProfile(admin, agency, { id: account.id, name }, website)
       }
     }
   }

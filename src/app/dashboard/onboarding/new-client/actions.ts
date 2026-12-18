@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripe } from '@/lib/stripe'
-import { provisionClientProfile } from '@/lib/client-profile'
 
 // Creates the first client account for a just-signed-up managed-service
 // agency (business info was deliberately deferred until after payment --
@@ -40,7 +39,7 @@ export async function completeNewClientSetup(formData: FormData) {
   const admin = createAdminClient()
   const { data: agency } = await admin
     .from('agencies')
-    .select('id, clickup_folder_id, clickup_profiles_list_id')
+    .select('id')
     .eq('id', membership.agency_id)
     .maybeSingle()
   if (!agency) redirect('/dashboard')
@@ -76,8 +75,6 @@ export async function completeNewClientSetup(formData: FormData) {
         encodeURIComponent('Could not create the account. Please try again.')
     )
   }
-
-  await provisionClientProfile(admin, agency, { id: account!.id, name: account!.name }, website)
 
   if (sub) {
     await admin.from('subscriptions').update({ account_id: account!.id }).eq('id', sub.id)

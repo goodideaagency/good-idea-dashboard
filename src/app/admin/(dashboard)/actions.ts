@@ -9,7 +9,6 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/admin-auth'
 import { stripe } from '@/lib/stripe'
 import { IMPERSONATION_COOKIE } from '@/lib/impersonation'
-import { createList } from '@/lib/clickup'
 import { upsertSubscriptionFromStripe } from '@/lib/subscriptions'
 import { grantAgencyCredits, NEVER_EXPIRES_DAYS } from '@/lib/credits'
 
@@ -248,8 +247,7 @@ export async function backfillSubscriptionMetadata() {
 // Attaches a Stripe subscription that was created OUTSIDE our checkout flow
 // (e.g. a client added a service directly in the Stripe customer portal) to
 // an account on this agency -- either an existing one, or a brand-new one
-// created from name/website, auto-provisioned a ClickUp List the same way a
-// normal checkout would. Tags the subscription/customer with our usual
+// created from name/website. Tags the subscription/customer with our usual
 // account_id/agency_id metadata so it behaves identically to one that went
 // through the platform from the start (renewal/cancellation webhooks,
 // admin views, etc. all key off that metadata).
@@ -270,7 +268,7 @@ export async function attachExternalSubscription(formData: FormData) {
   const admin = createAdminClient()
   const { data: agency } = await admin
     .from('agencies')
-    .select('id, name, clickup_folder_id')
+    .select('id, name')
     .eq('id', agencyId)
     .maybeSingle()
   if (!agency) redirect('/admin')
@@ -296,11 +294,6 @@ export async function attachExternalSubscription(formData: FormData) {
     if (!account) redirect(`/admin/agencies/${agencyId}?error=` + encodeURIComponent('Could not create account.'))
     accountId = account!.id
     accountName = account!.name
-
-    if (agency.clickup_folder_id) {
-      const list = await createList(agency.clickup_folder_id, accountName)
-      if (list) await admin.from('accounts').update({ clickup_list_id: list.id }).eq('id', accountId)
-    }
   }
 
   const metadata = {

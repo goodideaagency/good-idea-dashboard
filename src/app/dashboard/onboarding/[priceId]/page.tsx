@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getListFields } from '@/lib/clickup'
+import { getServiceFields } from '@/lib/service-forms'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
 import { getFormDraft } from '@/lib/form-drafts'
 import { ServiceFormFields } from '@/components/service-form-fields'
@@ -41,13 +41,8 @@ export default async function ManagedServiceOnboardingPage({
   if (!account) redirect('/dashboard')
 
   const draftContext = { price_id: priceId }
-  const [allFields, draft] = await Promise.all([
-    getListFields(service.internalListId),
-    getFormDraft({ userId: user.id, kind: 'managed_service_intake', context: draftContext }),
-  ])
-  const fields = service.fieldIds
-    .map((id) => allFields.find((f) => f.id === id))
-    .filter((f) => f !== undefined)
+  const draft = await getFormDraft({ userId: user.id, kind: 'managed_service_intake', context: draftContext })
+  const fields = getServiceFields(service.fieldIds)
 
   return (
     <div>

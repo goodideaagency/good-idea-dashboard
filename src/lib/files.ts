@@ -67,6 +67,11 @@ export function buildStoragePath(agencyId: string, projectId: string, fileId: st
   return `${agencyId}/${projectId}/${fileId}-${safeFileName(name)}`
 }
 
+// A client's own files (brand kit, logos) sit in <agency>/accounts/<client>/. The database requires it.
+export function buildAccountStoragePath(agencyId: string, accountId: string, fileId: string, name: string): string {
+  return `${agencyId}/accounts/${accountId}/${fileId}-${safeFileName(name)}`
+}
+
 export type UploadCheck =
   | { ok: true; contentType: string; fileName: string }
   | { ok: false; error: string }

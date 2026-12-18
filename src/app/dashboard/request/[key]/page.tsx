@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getListFields } from '@/lib/clickup'
+import { getServiceFields } from '@/lib/service-forms'
 import { getServiceByKey } from '@/lib/service-catalog'
 import { getAgencyCreditBalance } from '@/lib/credits'
 import { getFormDraft } from '@/lib/form-drafts'
@@ -41,17 +41,14 @@ export default async function RequestServiceFormPage({
     .maybeSingle()
 
   const draftContext = { service_key: key }
-  const [{ data: accounts }, allFields, balance, draft] = await Promise.all([
-    supabase.from('accounts').select('id, name, clickup_list_id').eq('archived', false).order('name'),
-    getListFields(service.internalListId),
+  const [{ data: accounts }, balance, draft] = await Promise.all([
+    supabase.from('accounts').select('id, name').eq('archived', false).order('name'),
     membership?.agency_id ? getAgencyCreditBalance(membership.agency_id as string) : Promise.resolve(0),
     getFormDraft({ userId: user.id, kind: 'service_request', context: draftContext }),
   ])
   const profiles = accounts ?? []
-  // Only this service's allow-listed fields -- see service-catalog.ts for why.
-  const fields = service.fieldIds
-    .map((id) => allFields.find((f) => f.id === id))
-    .filter((f) => f !== undefined)
+  // This service's questions, from our own code (see service-forms.ts).
+  const fields = getServiceFields(service.fieldIds)
   // Services without dedicated intake questions fall back to a plain
   // description + file upload instead of a blank form.
   const genericIntake = service.fieldIds.length === 0

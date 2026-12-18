@@ -19,6 +19,8 @@ export function ConversationPanel({
   history,
   isAdmin,
   canPost,
+  area = 'team',
+  readOnlyNote = 'Your role cannot post here.',
 }: {
   projectId: string
   kind: 'comment' | 'note'
@@ -27,6 +29,10 @@ export function ConversationPanel({
   history: Record<string, HistoryEntry[]>
   isAdmin: boolean
   canPost: boolean
+  // Who is looking. The agency sees the same conversation without the team-only parts.
+  area?: 'team' | 'agency'
+  // What to say instead of the composer when posting is closed.
+  readOnlyNote?: string
 }) {
   const noun = kind === 'comment' ? 'comment' : 'note'
   const visible = items.length
@@ -79,6 +85,7 @@ export function ConversationPanel({
                         {!it.deleted && (isAdmin || it.is_mine) && (
                           <form action={deleteFile}>
                             <input type="hidden" name="project_id" value={projectId} />
+                            <input type="hidden" name="area" value={area} />
                             <input type="hidden" name="file_id" value={f.id} />
                             <button type="submit" className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-900" title="Remove this file">
                               remove
@@ -97,6 +104,7 @@ export function ConversationPanel({
                         <summary className="cursor-pointer text-gray-600 underline underline-offset-2">Edit</summary>
                         <form action={editItem} className="mt-2 w-full min-w-[260px]">
                           <input type="hidden" name="project_id" value={projectId} />
+                          <input type="hidden" name="area" value={area} />
                           <input type="hidden" name="kind" value={kind} />
                           <input type="hidden" name="id" value={it.id} />
                           <textarea
@@ -118,11 +126,17 @@ export function ConversationPanel({
                         <summary className="cursor-pointer text-gray-600 underline underline-offset-2">Delete</summary>
                         <form action={deleteItem} className="mt-2">
                           <input type="hidden" name="project_id" value={projectId} />
+                          <input type="hidden" name="area" value={area} />
                           <input type="hidden" name="kind" value={kind} />
                           <input type="hidden" name="id" value={it.id} />
                           <p className="text-gray-700">
                             Delete this {noun}?{' '}
-                            {kind === 'comment' ? 'The agency will no longer see it.' : ''} The team keeps a record.
+                            {area === 'agency'
+                              ? 'It will disappear from this page.'
+                              : kind === 'comment'
+                                ? 'The agency will no longer see it.'
+                                : ''}{' '}
+                            The team keeps a record.
                           </p>
                           <button type="submit" className={`${smallBtn} mt-2 border-red-300 text-red-800`}>
                             Yes, delete it
@@ -161,11 +175,17 @@ export function ConversationPanel({
         <ConversationComposer
           projectId={projectId}
           kind={kind}
-          placeholder={kind === 'comment' ? 'Write a comment the agency will see…' : 'Write an internal note. Agencies never see this…'}
+          placeholder={
+            kind === 'comment'
+              ? area === 'agency'
+                ? 'Write a comment for the team…'
+                : 'Write a comment the agency will see…'
+              : 'Write an internal note. Agencies never see this…'
+          }
           buttonLabel={kind === 'comment' ? 'Post comment' : 'Add note'}
         />
       ) : (
-        <p className="mt-4 text-xs text-gray-500">Your role cannot post here.</p>
+        <p className="mt-4 text-xs text-gray-500">{readOnlyNote}</p>
       )}
     </div>
   )

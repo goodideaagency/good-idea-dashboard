@@ -6,7 +6,7 @@ function fmtDate(iso: string) {
 }
 
 // Synthetic statuses (not a real ClickUp status/color), so a plain pill
-// rather than ClickUpStatusPill.
+// rather than StatusPill.
 function StatusPill({ status }: { status: IncompleteForm['status'] }) {
   const label = status === 'draft' ? 'Draft' : 'Not started'
   const cls = status === 'draft' ? 'bg-[#f0ecdf] text-gray-700' : 'bg-amber-100 text-amber-800'

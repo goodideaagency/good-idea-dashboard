@@ -5,8 +5,7 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { setClientProfileStatus, listTaskSummariesForAccount } from '@/lib/clickup'
-import { provisionClientProfile } from '@/lib/client-profile'
+import { listProjectTasksForAgency } from '@/lib/projects'
 import { getCreditsPriceIds } from '@/lib/subscriptions'
 import { notifyNewClient } from '@/lib/admin-notify'
 
@@ -58,7 +57,7 @@ export async function createClientProfile(formData: FormData) {
   const admin = createAdminClient()
   const { data: agency } = await admin
     .from('agencies')
-    .select('id, name, clickup_folder_id, clickup_profiles_list_id')
+    .select('id, name')
     .eq('id', membership.agency_id)
     .single()
   if (!agency) redirect('/dashboard/clients')
@@ -85,8 +84,6 @@ export async function createClientProfile(formData: FormData) {
     .select('id')
     .single()
   if (!account) redirect('/dashboard/clients')
-
-  await provisionClientProfile(admin, agency, { id: account.id, name }, website)
 
   // Tell our team a client was added. (Not sent for the very first client set
   // up during signup: that one is followed straight away by the new-agency and
@@ -133,13 +130,9 @@ export async function updateClientProfile(formData: FormData) {
   revalidatePath('/dashboard/clients')
 }
 
-// Archiving only flips a Supabase flag -- the client's ClickUp List, tasks,
-// and files all stay exactly where they are, so restoring un-hides
-// everything again instantly. The one ClickUp-visible trace is the Client
-// Status field on their Client Profile reference task, kept in sync here so
-// the team can see active/archived without leaving ClickUp. Archived
-// clients still work fine on direct links; they're only hidden from the
-// main My Clients list and from the account picker when starting new work.
+// Archiving only flips a flag -- the client's projects and files all stay exactly where they are, so
+// restoring un-hides everything again instantly. Archived clients still work fine on direct links;
+// they're only hidden from the main My Clients list and from the account picker when starting new work.
 //
 // Archiving itself is blocked (not just warned) while the client still has
 // an active managed plan or an open (not-yet-complete) credit-funded
@@ -162,7 +155,7 @@ export async function setAccountArchived(formData: FormData) {
 
   const { data: owned } = await supabase
     .from('accounts')
-    .select('id, agency_id, clickup_profile_task_id, clickup_list_id, subscriptions(status, stripe_price_id, product_name)')
+    .select('id, agency_id, subscriptions(status, stripe_price_id, product_name)')
     .eq('id', accountId)
     .maybeSingle()
   if (!owned) redirect('/dashboard/clients')
@@ -189,30 +182,18 @@ export async function setAccountArchived(formData: FormData) {
       }
     }
 
-    const { data: openRequests } = await admin
-      .from('service_requests')
-      .select('clickup_client_task_id')
-      .eq('account_id', accountId)
-    const openTaskIds = new Set(
-      (openRequests ?? []).map((r) => r.clickup_client_task_id).filter((v): v is string => !!v)
-    )
-    if (openTaskIds.size > 0 && owned.clickup_list_id) {
-      const tasks = await listTaskSummariesForAccount(owned.clickup_list_id).catch(() => [])
-      const stillOpen = tasks.find((t) => openTaskIds.has(t.id) && t.status !== 'complete')
-      if (stillOpen) {
-        redirect(
-          `/dashboard/clients/${accountId}?error=` +
-            encodeURIComponent(`Can't archive -- "${stillOpen.name}" is still ${stillOpen.status}. Wait until it's complete.`)
-        )
-      }
+    // A credit-funded service (it carries a credit cost) that is not complete yet.
+    const projects = await listProjectTasksForAgency().catch(() => ({ tasks: [] }))
+    const stillOpen = projects.tasks.find((t) => t.accountId === accountId && t.creditCost !== null && !t.statusDone)
+    if (stillOpen) {
+      redirect(
+        `/dashboard/clients/${accountId}?error=` +
+          encodeURIComponent(`Can't archive -- "${stillOpen.name}" is still ${stillOpen.statusLabel}. Wait until it's complete.`)
+      )
     }
   }
 
   await admin.from('accounts').update({ archived }).eq('id', accountId)
-
-  if (owned.clickup_profile_task_id) {
-    await setClientProfileStatus(owned.clickup_profile_task_id, archived)
-  }
 
   revalidatePath(`/dashboard/clients/${accountId}`)
   revalidatePath('/dashboard/clients')

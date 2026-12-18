@@ -1,4 +1,4 @@
-import type { ClickUpField } from '@/lib/clickup'
+import type { ServiceField } from '@/lib/service-forms'
 import type { FieldSection } from '@/lib/service-catalog'
 
 const inputCls =
@@ -12,7 +12,7 @@ const inputCls =
 // `draftValue` pre-fills from a previously autosaved draft (see
 // lib/form-drafts.ts) -- always the plain string(s) formDataToPlainObject
 // stored, so it matches whatever the browser itself would have sent.
-function FieldInput({ f, draftValue, optional }: { f: ClickUpField; draftValue?: unknown; optional?: boolean }) {
+function FieldInput({ f, draftValue, optional }: { f: ServiceField; draftValue?: unknown; optional?: boolean }) {
   if (f.type === 'checkbox') {
     return (
       <input
@@ -115,7 +115,7 @@ function FieldInput({ f, draftValue, optional }: { f: ClickUpField; draftValue?:
 // rather than the single-control pattern the other types use. Left optional
 // like single checkboxes, since HTML has no way to require "at least one of
 // these checked."
-function LabelsField({ f, draftValue }: { f: ClickUpField; draftValue?: unknown }) {
+function LabelsField({ f, draftValue }: { f: ServiceField; draftValue?: unknown }) {
   const checkedIds = Array.isArray(draftValue) ? draftValue : draftValue ? [draftValue] : []
   return (
     <fieldset>
@@ -138,7 +138,7 @@ function LabelsField({ f, draftValue }: { f: ClickUpField; draftValue?: unknown 
   )
 }
 
-function Field({ f, draftValue, optional }: { f: ClickUpField; draftValue?: unknown; optional?: boolean }) {
+function Field({ f, draftValue, optional }: { f: ServiceField; draftValue?: unknown; optional?: boolean }) {
   if (f.type === 'labels') return <LabelsField f={f} draftValue={draftValue} />
   return (
     <div>
@@ -162,7 +162,7 @@ export function ServiceFormFields({
   defaultValues,
   optionalFieldIds,
 }: {
-  fields: ClickUpField[]
+  fields: ServiceField[]
   sections?: FieldSection[]
   // Fields allowed to be left blank (everything else is required).
   optionalFieldIds?: string[]
@@ -185,7 +185,7 @@ export function ServiceFormFields({
       {sections.map((section) => {
         const sectionFields = section.fieldIds
           .map((id) => fields.find((f) => f.id === id))
-          .filter((f): f is ClickUpField => f !== undefined)
+          .filter((f): f is ServiceField => f !== undefined)
         if (sectionFields.length === 0) return null
         return (
           <div key={section.title}>

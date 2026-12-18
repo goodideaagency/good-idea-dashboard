@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getTeamContext } from '@/lib/team-auth'
+import { notifyAgency } from '@/lib/project-notify'
 import { maskSensitive, MASK_WARNING } from '@/lib/sensitive'
 import { MAX_BODY_CHARS } from '@/lib/rich-text'
 import { buildStoragePath, validateUpload } from '@/lib/files'
@@ -32,9 +32,28 @@ function plainError(message: string | undefined): string {
   return message
 }
 
+// Anyone signed in may TRY; the database rules (migration 0028) decide who may really read, post, edit
+// or delete. Team members and the agency's own logins use the same comment and file code, so an
+// agency login posts as an agency author and can never reach internal notes (no rule allows it).
 async function signedIn() {
-  const ctx = await getTeamContext()
-  return ctx
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  return user ? { userId: user.id } : null
+}
+
+// Which side of the app a form came from. Only these two values are accepted, so a form can never
+// send someone to an arbitrary address.
+type Area = 'team' | 'agency'
+const areaOf = (v: unknown): Area => (v === 'agency' ? 'agency' : 'team')
+const projectUrl = (area: Area, projectId: string) =>
+  area === 'agency' ? `/dashboard/projects/${projectId}` : `/team/projects/${projectId}`
+const homeUrl = (area: Area) => (area === 'agency' ? '/dashboard/projects' : '/team')
+const loginUrl = (area: Area) => (area === 'agency' ? '/login' : '/team/login')
+function revalidateAll() {
+  revalidatePath('/team', 'layout')
+  revalidatePath('/dashboard', 'layout')
 }
 
 function cleanBody(raw: unknown): { ok: true; body: string; masked: number } | Fail {
@@ -64,53 +83,61 @@ export async function postItem(input: {
   const { data, error } = await supabase
     .from(table(input.kind))
     .insert({ project_id: input.projectId, author_user_id: ctx.userId, body: cleaned.body })
-    .select('id')
+    .select(input.kind === 'comment' ? 'id, author_kind, author_name' : 'id')
     .single()
   if (error || !data) return { ok: false, error: plainError(error?.message) }
 
-  revalidatePath('/team', 'layout')
-  return { ok: true, id: data.id as string, warning: cleaned.masked > 0 ? MASK_WARNING : undefined }
+  // A team member's comment on the client side tells the agency (batched, so a burst is one email).
+  const row = data as unknown as { id: string; author_kind?: string; author_name?: string }
+  if (input.kind === 'comment' && row.author_kind === 'staff') {
+    await notifyAgency(input.projectId, { kind: 'comment', actor: row.author_name ?? 'The Good Idea team', text: cleaned.body })
+  }
+
+  revalidateAll()
+  return { ok: true, id: row.id, warning: cleaned.masked > 0 ? MASK_WARNING : undefined }
 }
 
 // ---------------------------------------------------------------------------------------
 // Editing and deleting (plain forms, so they work without JavaScript).
 // ---------------------------------------------------------------------------------------
-function backTo(projectId: string, opts: { error?: string; saved?: string }): never {
+function backTo(area: Area, projectId: string, opts: { error?: string; saved?: string }): never {
   const q = new URLSearchParams()
   if (opts.error) q.set('error', opts.error)
   if (opts.saved) q.set('saved', opts.saved)
-  revalidatePath('/team', 'layout')
-  redirect(`/team/projects/${projectId}${q.size ? '?' + q : ''}`)
+  revalidateAll()
+  redirect(`${projectUrl(area, projectId)}${q.size ? '?' + q : ''}`)
 }
 
 export async function editItem(formData: FormData) {
+  const area = areaOf(formData.get('area'))
   const ctx = await signedIn()
-  if (!ctx) redirect('/team/login')
+  if (!ctx) redirect(loginUrl(area))
   const projectId = formData.get('project_id')
   const kind = formData.get('kind')
   const id = formData.get('id')
-  if (!isUuid(projectId)) redirect('/team')
-  if (!isKind(kind) || !isUuid(id)) backTo(projectId, { error: 'That item could not be found.' })
+  if (!isUuid(projectId)) redirect(homeUrl(area))
+  if (!isKind(kind) || !isUuid(id)) backTo(area, projectId, { error: 'That item could not be found.' })
   const cleaned = cleanBody(formData.get('body'))
-  if (!cleaned.ok) backTo(projectId, { error: cleaned.error })
+  if (!cleaned.ok) backTo(area, projectId, { error: cleaned.error })
 
   const supabase = await createClient()
   const { data, error } = await supabase.from(table(kind)).update({ body: cleaned.body }).eq('id', id).select('id')
-  if (error) backTo(projectId, { error: plainError(error.message) })
-  if (!data || data.length === 0) backTo(projectId, { error: REFUSED })
-  backTo(projectId, {
+  if (error) backTo(area, projectId, { error: plainError(error.message) })
+  if (!data || data.length === 0) backTo(area, projectId, { error: REFUSED })
+  backTo(area, projectId, {
     saved: cleaned.masked > 0 ? `Saved. ${MASK_WARNING}` : kind === 'comment' ? 'Comment updated.' : 'Note updated.',
   })
 }
 
 export async function deleteItem(formData: FormData) {
+  const area = areaOf(formData.get('area'))
   const ctx = await signedIn()
-  if (!ctx) redirect('/team/login')
+  if (!ctx) redirect(loginUrl(area))
   const projectId = formData.get('project_id')
   const kind = formData.get('kind')
   const id = formData.get('id')
-  if (!isUuid(projectId)) redirect('/team')
-  if (!isKind(kind) || !isUuid(id)) backTo(projectId, { error: 'That item could not be found.' })
+  if (!isUuid(projectId)) redirect(homeUrl(area))
+  if (!isKind(kind) || !isUuid(id)) backTo(area, projectId, { error: 'That item could not be found.' })
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -118,9 +145,9 @@ export async function deleteItem(formData: FormData) {
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
     .select('id')
-  if (error) backTo(projectId, { error: plainError(error.message) })
-  if (!data || data.length === 0) backTo(projectId, { error: REFUSED })
-  backTo(projectId, { saved: kind === 'comment' ? 'Comment deleted.' : 'Note deleted.' })
+  if (error) backTo(area, projectId, { error: plainError(error.message) })
+  if (!data || data.length === 0) backTo(area, projectId, { error: REFUSED })
+  backTo(area, projectId, { saved: kind === 'comment' ? 'Comment deleted.' : 'Note deleted.' })
 }
 
 // ---------------------------------------------------------------------------------------
@@ -196,7 +223,7 @@ export async function confirmUpload(input: { fileId: string }): Promise<{ ok: tr
 
   const { data, error } = await supabase.from('project_files').update({ status: 'ready' }).eq('id', input.fileId).select('id')
   if (error || !data || data.length === 0) return { ok: false, error: plainError(error?.message) }
-  revalidatePath('/team', 'layout')
+  revalidateAll()
   return { ok: true }
 }
 
@@ -221,21 +248,22 @@ export async function getFileUrl(input: { fileId: string }): Promise<{ ok: true;
 }
 
 export async function deleteFile(formData: FormData) {
+  const area = areaOf(formData.get('area'))
   const ctx = await signedIn()
-  if (!ctx) redirect('/team/login')
+  if (!ctx) redirect(loginUrl(area))
   const projectId = formData.get('project_id')
   const fileId = formData.get('file_id')
-  if (!isUuid(projectId)) redirect('/team')
-  if (!isUuid(fileId)) backTo(projectId, { error: 'That file could not be found.' })
+  if (!isUuid(projectId)) redirect(homeUrl(area))
+  if (!isUuid(fileId)) backTo(area, projectId, { error: 'That file could not be found.' })
 
   const supabase = await createClient()
   const { data: row } = await supabase.from('project_files').select('storage_path').eq('id', fileId).maybeSingle()
-  if (!row) backTo(projectId, { error: REFUSED })
+  if (!row) backTo(area, projectId, { error: REFUSED })
   // Object first, then the row. Both are checked by the database against who uploaded it.
   const { error: removeError } = await supabase.storage.from(BUCKET).remove([row.storage_path as string])
-  if (removeError) backTo(projectId, { error: plainError(removeError.message) })
+  if (removeError) backTo(area, projectId, { error: plainError(removeError.message) })
   const { data, error } = await supabase.from('project_files').delete().eq('id', fileId).select('id')
-  if (error) backTo(projectId, { error: plainError(error.message) })
-  if (!data || data.length === 0) backTo(projectId, { error: REFUSED })
-  backTo(projectId, { saved: 'File removed.' })
+  if (error) backTo(area, projectId, { error: plainError(error.message) })
+  if (!data || data.length === 0) backTo(area, projectId, { error: REFUSED })
+  backTo(area, projectId, { saved: 'File removed.' })
 }

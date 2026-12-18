@@ -93,6 +93,11 @@ select t.ok('admin: sees every client''s files',
 select t.ok('account manager with an agency grant: sees agency A''s files, not agency B''s',
   t.n($q$select 1 from public.account_files where id = '00000000-0000-4000-8000-00000000f301'$q$) = 1
   and t.n($q$select 1 from public.account_files where id = '00000000-0000-4000-8000-00000000f302'$q$) = 0);
+:as_am_mgr
+select t.ok('account manager with an agency grant: cannot file a client of ANOTHER agency under their own agency',
+  t.fails($q$insert into public.account_files (agency_id, account_id, file_name, size_bytes, content_type, storage_path, uploader_name)
+     values ('00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c003', 'x.pdf', 10, 'application/pdf',
+             '00000000-0000-4000-8000-00000000b002/accounts/00000000-0000-4000-8000-00000000c003/mismatch.pdf', 'x')$q$, '23514'));
 :as_ads_c
 select t.ok('ads manager with a grant on client A1: sees A1''s files, and the stored copy',
   t.n($q$select 1 from public.account_files where account_id = '00000000-0000-4000-8000-00000000c001'$q$) = 2
