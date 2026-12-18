@@ -151,7 +151,11 @@ select t.ok('the audit task is account-manager-only, monthly, titled from the te
 select t.ok('another agency''s client gets its own audit task',
   (select count(*) from public.internal_tasks where origin = 'audit' and origin_service_key = 'zz_managed') = 2);
 
-create table t.task_ids as select account_id, id from public.internal_tasks where origin = 'audit';
+-- Only the audit tasks of the fake test clients. Staging also holds real seeded audit tasks, which these
+-- tests must never touch or count.
+create table t.task_ids as select account_id, id from public.internal_tasks
+  where origin = 'audit'
+    and account_id in ('00000000-0000-4000-8000-00000000c001', '00000000-0000-4000-8000-00000000c002', '00000000-0000-4000-8000-00000000c003');
 grant select on t.task_ids to anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------
