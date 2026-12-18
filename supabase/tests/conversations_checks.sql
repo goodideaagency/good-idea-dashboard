@@ -141,6 +141,12 @@ select t.ok('storage: ...but not to a path nobody reserved',
 select t.ok('storage: ...and not into another bucket',
   t.fails($q$insert into storage.objects (bucket_id, name) values ('avatars',
     '00000000-0000-4000-8000-00000000b001/00000000-0000-4000-8000-00000000d101/agency-logo.png')$q$, '42501'));
+select t.ok('storage: the uploader can read their own file while it is still pending (needed to verify the upload)',
+  t.n($q$select 1 from storage.objects where name like '%agency-logo.png'$q$) = 1);
+:as_am_work
+select t.ok('storage: nobody else can read a pending file, even a staff member who can see the project',
+  t.n($q$select 1 from storage.objects where name like '%agency-logo.png'$q$) = 0);
+:as_agency
 update public.project_files set status = 'ready' where storage_path like '%agency-logo.png';
 select t.ok('agency: can confirm its own upload, making the file ready',
   (select status = 'ready' from public.project_files where storage_path like '%agency-logo.png'));
@@ -366,6 +372,8 @@ select t.ok('files: two files cannot share one storage path',
 
 insert into storage.objects (bucket_id, name)
   values ('project-files', '00000000-0000-4000-8000-00000000b001/00000000-0000-4000-8000-00000000d101/plan.pdf');
+select t.ok('storage: staff uploader can read their own pending file',
+  t.n($q$select 1 from storage.objects where name like '%/plan.pdf'$q$) = 1);
 update public.project_files set status = 'ready' where storage_path like '%/plan.pdf';
 select t.ok('staff: can upload to the reserved path and confirm it',
   (select status = 'ready' from public.project_files where storage_path like '%/plan.pdf'));
