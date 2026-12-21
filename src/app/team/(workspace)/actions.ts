@@ -97,7 +97,7 @@ export async function setInternalStatus(formData: FormData) {
   const [{ data: picked }, { data: repeat }, { data: internal }] = await Promise.all([
     supabase.from('status_definitions').select('key').eq('id', status).eq('kind', 'internal').maybeSingle(),
     supabase.from('work_recurrence').select('active').eq('project_id', id).maybeSingle(),
-    supabase.from('project_internal').select('internal_due_date, internal_status_id').eq('project_id', id).maybeSingle(),
+    supabase.from('project_internal').select('internal_due_date, internal_status_id, sync_status').eq('project_id', id).maybeSingle(),
   ])
   if ((picked as { key: string } | null)?.key === 'complete' && (repeat as { active: boolean } | null)?.active) {
     if ((internal as { internal_status_id: string } | null)?.internal_status_id === status) backToProject(id, {})
@@ -111,7 +111,46 @@ export async function setInternalStatus(formData: FormData) {
     if (!result.ok) backToProject(id, { error: result.error })
     backToProject(id, { saved: (result as { message: string }).message })
   }
-  await updateInternal(id, { internal_status_id: status }, 'Internal status updated.')
+
+  const { data: changed, error: upErr } = await supabase
+    .from('project_internal')
+    .update({ internal_status_id: status })
+    .eq('project_id', id)
+    .select('project_id')
+  if (upErr) backToProject(id, { error: upErr.message })
+  if (!changed || changed.length === 0) backToProject(id, { error: REFUSED })
+
+  // Sync status (decision 0012): when it is switched on, the client status follows the internal
+  // one. Scheduled and Complete never carry over, and an Ongoing service stays Ongoing.
+  const key = (picked as { key: string } | null)?.key
+  let message = 'Internal status updated.'
+  if (key && (internal as { sync_status: boolean } | null)?.sync_status && ['scoping', 'to_do', 'in_progress', 'reviewing'].includes(key)) {
+    const [{ data: current }, { data: target }] = await Promise.all([
+      supabase.from('projects').select('client_status_id').eq('id', id).maybeSingle(),
+      supabase.from('status_definitions').select('id, label').eq('kind', 'client').eq('key', key).maybeSingle(),
+    ])
+    const { data: currentDef } = current
+      ? await supabase.from('status_definitions').select('key').eq('id', (current as { client_status_id: string }).client_status_id).maybeSingle()
+      : { data: null }
+    const currentKey = (currentDef as { key: string } | null)?.key
+    if (target && currentKey && currentKey !== 'ongoing' && currentKey !== 'complete' && currentKey !== key) {
+      const { data: moved } = await supabase.from('projects').update({ client_status_id: (target as { id: string }).id }).eq('id', id).select('id')
+      if (moved && moved.length > 0) {
+        message = 'Internal status updated, and the client status followed (Sync status is on).'
+        await notifyAgency(id, { kind: 'status', actor: (await requireStaff()).displayName, statusLabel: (target as { label: string }).label })
+      }
+    }
+  }
+  backToProject(id, { saved: message })
+}
+
+export async function setSyncStatus(formData: FormData) {
+  const ctx = await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  if (!ctx.can('assign_and_set_due')) backToProject(id, { error: REFUSED })
+  const on = formData.get('sync') === 'on'
+  await updateInternal(id, { sync_status: on }, on ? 'Sync status is on.' : 'Sync status is off.')
 }
 
 export async function setClientDueDate(formData: FormData) {

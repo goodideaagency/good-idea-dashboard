@@ -482,8 +482,8 @@ select t.ok('S1: an ads manager completes a cycle that is 3 days late; the sched
 :as_owner
 select t.ok('S1: the next due date is the NEXT SCHEDULED date (today + 4), not "completion day + a week"',
   (select internal_due_date = t.today() + 4 from public.project_internal where project_id = '00000000-0000-4000-8000-00000000d206'));
-select t.ok('S1: the internal status went back from Complete to In Progress',
-  (select s.key = 'in_progress' from public.project_internal pi join public.status_definitions s on s.id = pi.internal_status_id where pi.project_id = '00000000-0000-4000-8000-00000000d206'));
+select t.ok('S1: the internal status went from Complete to Scheduled (migration 0034: the round is finished until it wakes up)',
+  (select s.key = 'scheduled' from public.project_internal pi join public.status_definitions s on s.id = pi.internal_status_id where pi.project_id = '00000000-0000-4000-8000-00000000d206'));
 select t.ok('S1: the cycle was recorded with who, when, lateness and the trimmed report',
   (select cycle_number = 1 and due_date = t.today() - 3 and completed_on = t.today() and late_days = 3
           and completed_by = '00000000-0000-4000-8000-00000000a005' and completed_by_name = 'Test Ads Client'
@@ -556,9 +556,9 @@ select t.ok('S7: an account manager completes the monthly audit; next due is the
    from public.internal_tasks tk,
         lateral (select public.complete_work_cycle(null, tk.id, tk.due_date, 'Audit done') as r) x
    where tk.id = (select id from t.task_ids where account_id = '00000000-0000-4000-8000-00000000c001')));
-select t.ok('S7: the audit checklist was rebuilt from the audit template and the status is In Progress',
+select t.ok('S7: the audit checklist was rebuilt from the audit template and the status is Scheduled',
   (select count(*) = 2 and not bool_or(done) from public.checklist_items where task_id = (select id from t.task_ids where account_id = '00000000-0000-4000-8000-00000000c001'))
-  and (select s.key = 'in_progress' from public.internal_tasks tk join public.status_definitions s on s.id = tk.status_id
+  and (select s.key = 'scheduled' from public.internal_tasks tk join public.status_definitions s on s.id = tk.status_id
        where tk.id = (select id from t.task_ids where account_id = '00000000-0000-4000-8000-00000000c001')));
 
 -- S10: absurdly late: the loop is capped and still finishes

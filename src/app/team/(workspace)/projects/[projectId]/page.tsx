@@ -21,7 +21,7 @@ import {
   serviceLabel,
   todayInBusinessTime,
 } from '@/lib/team-projects'
-import { AutoSubmitDate, AutoSubmitSelect } from '@/components/auto-submit'
+import { AutoSubmitCheckbox, AutoSubmitDate, AutoSubmitSelect } from '@/components/auto-submit'
 import {
   addInternalAssignee,
   removeInternalAssignee,
@@ -31,6 +31,7 @@ import {
   setCommentsAsAssignee,
   setInternalDueDate,
   setInternalStatus,
+  setSyncStatus,
   setTitle,
 } from '../../actions'
 
@@ -88,20 +89,27 @@ export default async function TeamProjectPage({
     <div>
       <p className="text-sm text-gray-500">
         <Link href="/team" className="underline underline-offset-2">
-          Projects
+          Work
         </Link>
         {' / '}
-        <Link href={`/team?agency=${project.agency_id}`} className="underline underline-offset-2">
+        <Link href={`/team/agencies/${project.agency_id}`} className="underline underline-offset-2">
           {project.agency_name}
         </Link>
         {' / '}
-        {project.account_name}
+        <Link href={`/team/agencies/${project.agency_id}?account=${project.account_id}`} className="underline underline-offset-2">
+          {project.account_name}
+        </Link>
       </p>
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl">{project.title}</h1>
           {project.service_key && <p className="mt-1 text-sm text-gray-500">{serviceLabel(project.service_key)}</p>}
+          {project.requested_by_name && (
+            <p className="mt-1 text-sm text-gray-500">
+              Requested by <span className="font-medium text-gray-800">{project.requested_by_name}</span>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className={`inline-block rounded-full px-3 py-1 font-mono text-xs uppercase tracking-wide ${pillClass(project.client_status_color)}`}>
@@ -266,6 +274,21 @@ export default async function TeamProjectPage({
                   </button>
                 </noscript>
               </form>
+
+              {ctx.role !== 'ads_manager' && (
+                <form action={setSyncStatus} className="-mt-2">
+                  <input type="hidden" name="project_id" value={project.id} />
+                  <AutoSubmitCheckbox
+                    name="sync"
+                    defaultChecked={project.internal_sync_status}
+                    disabled={!canManage}
+                    label="Sync status"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    When on, changing the internal status also moves the client status. An Ongoing service stays Ongoing.
+                  </p>
+                </form>
+              )}
 
               <form action={setInternalDueDate}>
                 <input type="hidden" name="project_id" value={project.id} />

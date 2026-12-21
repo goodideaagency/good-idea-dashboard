@@ -22,9 +22,9 @@ insert into public.projects (id, agency_id, account_id, title) values
   ('00000000-0000-4000-8000-00000000d002', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c002', 'ZZ Project 2'),
   ('00000000-0000-4000-8000-00000000d003', '00000000-0000-4000-8000-00000000b002', '00000000-0000-4000-8000-00000000c003', 'ZZ Project 3');
 
-select t.ok('statuses were seeded: 6 client and 3 internal',
+select t.ok('statuses were seeded: 6 client and 6 internal (migration 0034 added Scoping, Scheduled and Reviewing)',
   (select count(*) from public.status_definitions where kind = 'client') = 6
-  and (select count(*) from public.status_definitions where kind = 'internal') = 3);
+  and (select count(*) from public.status_definitions where kind = 'internal') = 6);
 select t.ok('a new project starts at client status To Do',
   (select count(*) from public.projects p join public.status_definitions s on s.id = p.client_status_id
    where p.id in ('00000000-0000-4000-8000-00000000d001','00000000-0000-4000-8000-00000000d002','00000000-0000-4000-8000-00000000d003')
@@ -196,11 +196,20 @@ select t.ok('ads manager: can see the internal side and the assignees of what th
 select t.ok('ads manager: can change the internal status',
   t.changed($q$update public.project_internal set internal_status_id = (select id from public.status_definitions where kind='internal' and key='complete')
     where project_id = '00000000-0000-4000-8000-00000000d001'$q$) = 1);
-select t.ok('ads manager: can change the client status (MVP setting)',
+select t.ok('ads manager: can change the client status (MVP setting), but not to Complete (migration 0034)',
+  t.changed($q$update public.projects set client_status_id = (select id from public.status_definitions where kind='client' and key='reviewing')
+    where id = '00000000-0000-4000-8000-00000000d001'$q$) = 1
+  and t.fails($q$update public.projects set client_status_id = (select id from public.status_definitions where kind='client' and key='complete')
+    where id = '00000000-0000-4000-8000-00000000d001'$q$, '42501'));
+-- An account manager closes the project for the agency (an ads manager cannot), then the ads manager
+-- carries on as before for the checks that follow.
+:as_am_mgr
+select t.ok('account manager: can close the project (client Complete)',
   t.changed($q$update public.projects set client_status_id = (select id from public.status_definitions where kind='client' and key='complete')
     where id = '00000000-0000-4000-8000-00000000d001'$q$) = 1);
-select t.ok('ads manager: finishing it stamped closed_at on the project',
+select t.ok('account manager: closing it stamped closed_at on the project',
   (select closed_at is not null from public.projects where id = '00000000-0000-4000-8000-00000000d001'));
+:as_ads_0
 select t.ok('ads manager: cannot set the internal due date',
   t.fails($q$update public.project_internal set internal_due_date = current_date where project_id = '00000000-0000-4000-8000-00000000d001'$q$, '42501'));
 select t.ok('ads manager: cannot change the title or the cost',

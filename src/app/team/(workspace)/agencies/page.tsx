@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
 import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
+import { internalKey } from '@/lib/work-board'
 
+// Agencies: every agency this person can see, with how much open work each has.
 export default async function TeamAgenciesPage() {
   const ctx = await getTeamContext()
   if (!ctx) redirect('/team/login')
@@ -18,52 +20,39 @@ export default async function TeamAgenciesPage() {
     return {
       agency: a,
       clients: accounts.filter((c) => c.agency_id === a.id && !c.archived).length,
-      open: mine.filter((p) => !p.client_status_done).length,
+      open: mine.filter((p) => !p.client_status_done && internalKey(p) !== 'complete').length,
       total: mine.length,
     }
   })
 
   return (
     <div>
-      <h1 className="text-2xl">Agencies</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        Only the agencies you have been given access to. Click one to see all of its projects by status.
-      </p>
+      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Agencies</h1>
+      <p className="mt-1 text-sm text-gray-500">Only the agencies you have been given access to.</p>
 
       {rows.length === 0 ? (
-        <p className="mt-10 text-sm text-gray-500">
-          You do not have access to any agencies yet. An admin can give you access.
-        </p>
+        <p className="mt-10 text-sm text-gray-500">You do not have access to any agencies yet. An admin can give you access.</p>
       ) : (
-        <div className="mt-6 overflow-x-auto border border-[#ece7d8]">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="bg-[#f9f6ec] font-mono text-[11px] uppercase tracking-wide text-gray-500">
-              <tr>
-                <th className="px-3 py-2 font-medium">Agency</th>
-                <th className="px-3 py-2 font-medium">Clients</th>
-                <th className="px-3 py-2 font-medium">Open projects</th>
-                <th className="px-3 py-2 font-medium">All projects</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ agency, clients, open, total }) => (
-                <tr key={agency.id} className="border-t border-[#ece7d8] hover:bg-[#fbf9f1]">
-                  <td className="px-3 py-3">
-                    <Link
-                      href={`/team?agency=${agency.id}`}
-                      className="font-medium text-gray-900 underline-offset-2 hover:underline"
-                    >
-                      {agency.name}
-                    </Link>
-                    {agency.archived && <span className="ml-2 text-xs text-gray-500">(archived)</span>}
-                  </td>
-                  <td className="px-3 py-3">{clients}</td>
-                  <td className="px-3 py-3">{open}</td>
-                  <td className="px-3 py-3">{total}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-6">
+          <div className="grid grid-cols-[minmax(0,2fr)_120px_140px_120px] gap-4 px-4 py-2 font-mono text-[11px] uppercase tracking-[.025em] text-gray-500">
+            <span>Agency</span><span>Clients</span><span>Open projects</span><span>All projects</span>
+          </div>
+          <ul>
+            {rows.map(({ agency, clients, open, total }) => (
+              <li
+                key={agency.id}
+                className="relative grid min-h-14 grid-cols-[minmax(0,2fr)_120px_140px_120px] items-center gap-4 rounded-md border-t border-[#f0ece0] px-4 text-sm hover:bg-[#fcfaf6] hover:ring-1 hover:ring-inset hover:ring-[#e7e2d3]"
+              >
+                <Link href={`/team/agencies/${agency.id}`} className="py-3 font-medium text-gray-900 after:absolute after:inset-0">
+                  {agency.name}
+                  {agency.archived && <span className="ml-2 text-xs font-normal text-gray-500">(archived)</span>}
+                </Link>
+                <span>{clients}</span>
+                <span>{open}</span>
+                <span>{total}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

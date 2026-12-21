@@ -36,6 +36,8 @@ function project(over: Partial<TeamProject> = {}): TeamProject {
     client_assignee_name: null,
     comments_as_assignee: false,
     credit_cost: null,
+    internal_sync_status: false,
+    requested_by_name: null,
     internal_status_id: 'i-todo',
     internal_status_key: 'to_do',
     internal_status_label: 'To Do',

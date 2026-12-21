@@ -51,3 +51,31 @@ export function AutoSubmitDate({
     />
   )
 }
+
+// A checkbox that saves as soon as it is ticked or cleared. The form it sits in carries a
+// `sync`-style field: ticked sends "on", cleared sends nothing.
+export function AutoSubmitCheckbox({
+  name,
+  defaultChecked,
+  disabled,
+  label,
+}: {
+  name: string
+  defaultChecked: boolean
+  disabled?: boolean
+  label: string
+}) {
+  return (
+    <label className={`flex items-center gap-2 text-sm ${disabled ? 'text-gray-400' : 'text-gray-800'}`}>
+      <input
+        type="checkbox"
+        name={name}
+        defaultChecked={defaultChecked}
+        disabled={disabled}
+        onChange={(e) => e.currentTarget.form?.requestSubmit()}
+        className="h-4 w-4 accent-[#1a1a1a]"
+      />
+      {label}
+    </label>
+  )
+}

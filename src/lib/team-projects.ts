@@ -35,6 +35,9 @@ export type TeamProject = {
   created_at: string
   updated_at: string
   closed_at: string | null
+  // Added by migration 0034.
+  internal_sync_status: boolean
+  requested_by_name: string | null
 }
 
 export type StatusDef = {

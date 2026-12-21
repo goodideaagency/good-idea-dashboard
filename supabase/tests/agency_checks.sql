@@ -39,8 +39,8 @@ select t.ok('agency: asking for the other agency''s project by id returns nothin
   t.n($q$select 1 from public.agency_project_list('00000000-0000-4000-8000-00000000d202')$q$) = 0);
 select t.ok('agency: asking for its own project by id returns exactly that one',
   t.n($q$select 1 from public.agency_project_list('00000000-0000-4000-8000-00000000d201')$q$) = 1);
-select t.ok('agency: a new project starts at the client status To Do',
-  (select status_key = 'to_do' and status_label = 'To Do' and not status_done
+select t.ok('agency: a new project starts at the client status Queue (shown as Queue since migration 0034)',
+  (select status_key = 'to_do' and status_label = 'Queue' and not status_done
    from public.agency_project_list('00000000-0000-4000-8000-00000000d201')));
 select t.ok('agency: sees a completed project as done',
   (select status_key = 'complete' and status_done

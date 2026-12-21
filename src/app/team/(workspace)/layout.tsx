@@ -10,7 +10,7 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
 
   return (
     <div className="min-h-screen lg:flex">
-      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} canTemplates={ctx.can('manage_forms_and_recurrence')} signout={teamSignout} />
+      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} signout={teamSignout} />
       <main className="min-w-0 flex-1 bg-white">
         <div className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">{children}</div>
       </main>
