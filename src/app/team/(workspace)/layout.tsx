@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { getTeamContext, ROLE_LABEL } from '@/lib/team-auth'
 import { TeamSidebar } from '@/components/team-sidebar'
+import { TeamMain } from '@/components/team-main'
+import { listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
 import { teamSignout } from '../login/actions'
 
 // Everything under /team (except the login page) needs a signed-in, active team member.
@@ -8,12 +10,20 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
   const ctx = await getTeamContext()
   if (!ctx) redirect('/team/login')
 
+  // The Agencies tree in the side menu: only agencies and clients this person may see.
+  const [agencies, accounts] = await Promise.all([listVisibleAgencies(), listVisibleAccounts()])
+  const tree = agencies
+    .filter((a) => !a.archived)
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      accounts: accounts.filter((c) => c.agency_id === a.id && !c.archived).map((c) => ({ id: c.id, name: c.name })),
+    }))
+
   return (
     <div className="min-h-screen lg:flex">
-      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} signout={teamSignout} />
-      <main className="min-w-0 flex-1 bg-white">
-        <div className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">{children}</div>
-      </main>
+      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} agencies={tree} signout={teamSignout} />
+      <TeamMain>{children}</TeamMain>
     </div>
   )
 }

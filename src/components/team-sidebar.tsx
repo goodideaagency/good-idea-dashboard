@@ -5,22 +5,29 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Logo } from './logo'
 
-// The team workspace's side menu. Role-aware: what a person sees here matches the approved design
-// (docs/projects/clickup-replacement/design). Pages that are not built yet show as "Soon" instead
-// of linking to nowhere, so the menu already shows the finished shape.
+// The team workspace's side menu, built to the approved design
+// (docs/projects/clickup-replacement/design): Work, Audits (account managers and above), the
+// Agencies tree (agency, then its clients), Notifications and, for admins, the Admin group.
+// Pages that are not built yet show as "Soon" instead of linking to nowhere.
 
-function navCls(active: boolean) {
-  return `flex items-center justify-between px-3 py-2 text-sm font-medium ${
-    active ? 'bg-[#ece7d8] text-gray-900' : 'text-gray-700 hover:bg-[#f6f1e4]'
-  }`
+export type NavAgency = { id: string; name: string; accounts: { id: string; name: string }[] }
+
+const ITEM = 'flex items-center justify-between px-3 py-2 text-sm font-medium text-gray-700 select-none'
+const on = (active: boolean) => (active ? 'bg-[#ece7d8] text-gray-900' : 'hover:bg-[#f6f1e4]')
+// The site-wide rule makes every button mono and uppercase; menu buttons here are plain text.
+const PLAIN = { fontFamily: 'inherit', textTransform: 'none', letterSpacing: 'normal' } as const
+
+function Chev({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`flex-none text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
 }
 
 function Soon({ label, sub }: { label: string; sub?: boolean }) {
   return (
-    <span
-      className={`flex cursor-default items-center justify-between px-3 py-2 text-sm text-gray-400 ${sub ? 'pl-6' : 'font-medium'}`}
-      title="Not built yet"
-    >
+    <span className={`${ITEM} cursor-default text-gray-400 ${sub ? 'pl-7 font-normal' : ''}`} title="Not built yet">
       {label}
       <span className="font-mono text-[9px] uppercase tracking-wide">Soon</span>
     </span>
@@ -42,17 +49,22 @@ export function TeamSidebar({
   name,
   roleLabel,
   role,
+  agencies,
   signout,
 }: {
   name: string
   roleLabel: string
   role: 'admin' | 'account_manager' | 'ads_manager'
+  agencies: NavAgency[]
   signout: () => void | Promise<void>
 }) {
   const pathname = usePathname()
   const initial = name.trim().charAt(0).toUpperCase() || '?'
   const [open, setOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(pathname.startsWith('/team/templates'))
+  const [agenciesOpen, setAgenciesOpen] = useState(pathname.startsWith('/team/agencies'))
+  // An agency is open when you are on its page, unless you closed it; true/false here records a click.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
 
   // Close the drawer whenever navigation happens (mobile only), the React-recommended pattern.
   const [prevPathname, setPrevPathname] = useState(pathname)
@@ -62,63 +74,85 @@ export function TeamSidebar({
   }
 
   const nav = (
-    <nav className="mt-6 space-y-1">
-      <Link href="/team" className={navCls(pathname === '/team' || pathname.startsWith('/team/projects'))}>
+    <nav className="mt-8 grid gap-1">
+      <Link href="/team" className={`${ITEM} ${on(pathname === '/team' || pathname.startsWith('/team/projects'))}`}>
         Work
       </Link>
-      <Link href="/team/agencies" className={navCls(pathname.startsWith('/team/agencies'))}>
-        Agencies
-      </Link>
       {role !== 'ads_manager' && <Soon label="Audits" />}
-      <Soon label="Notifications" />
-      {role === 'admin' && (
-        <div>
-          <button
-            type="button"
-            onClick={() => setAdminOpen((o) => !o)}
-            aria-expanded={adminOpen}
-            style={{ fontFamily: 'inherit', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.875rem' }}
-            className={`${navCls(false)} w-full font-sans normal-case tracking-normal`}
-          >
-            Admin
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden className={adminOpen ? 'rotate-90' : ''}>
-              <path d="M9 6l6 6-6 6" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          {adminOpen && (
-            <div className="mt-1 space-y-1">
-              {ADMIN_ITEMS.map((it) =>
-                it.href ? (
-                  <Link key={it.label} href={it.href} className={`${navCls(pathname.startsWith(it.href))} pl-6`}>
-                    {it.label}
+
+      <button type="button" onClick={() => setAgenciesOpen((o) => !o)} aria-expanded={agenciesOpen} className={`${ITEM} w-full ${on(pathname === '/team/agencies')}`} style={PLAIN}>
+        <span>Agencies</span>
+        <Chev open={agenciesOpen} />
+      </button>
+      {agenciesOpen &&
+        agencies.map((a) => {
+          const isOpen = toggled[a.id] ?? pathname.includes(a.id)
+          return (
+            <div key={a.id} className="grid gap-1">
+              <div className={`${ITEM} pl-7 font-normal ${on(pathname === `/team/agencies/${a.id}`)}`}>
+                <Link href={`/team/agencies/${a.id}`} className="min-w-0 flex-1 truncate">
+                  {a.name}
+                </Link>
+                {a.accounts.length > 0 && (
+                  <button type="button" aria-label={`${isOpen ? 'Hide' : 'Show'} ${a.name} clients`} aria-expanded={isOpen} onClick={() => setToggled((s) => ({ ...s, [a.id]: !isOpen }))} style={PLAIN} className="-mr-2 flex-none p-2">
+                    <Chev open={isOpen} />
+                  </button>
+                )}
+              </div>
+              {isOpen &&
+                a.accounts.map((c) => (
+                  <Link key={c.id} href={`/team/agencies/${a.id}?account=${c.id}`} className="flex items-center justify-between truncate px-3 py-2 pl-11 text-[13px] font-normal text-gray-500 hover:bg-[#f6f1e4] hover:text-gray-900">
+                    <span className="truncate">{c.name}</span>
                   </Link>
-                ) : (
-                  <Soon key={it.label} label={it.label} sub />
-                )
-              )}
+                ))}
             </div>
-          )}
-        </div>
+          )
+        })}
+
+      <Soon label="Notifications" />
+
+      {role === 'admin' && (
+        <>
+          <button type="button" onClick={() => setAdminOpen((o) => !o)} aria-expanded={adminOpen} style={PLAIN} className={`${ITEM} w-full ${on(false)}`}>
+            <span>Admin</span>
+            <Chev open={adminOpen} />
+          </button>
+          {adminOpen &&
+            ADMIN_ITEMS.map((it) =>
+              it.href ? (
+                <Link key={it.label} href={it.href} className={`${ITEM} pl-7 font-normal ${on(pathname.startsWith(it.href))}`}>
+                  {it.label}
+                </Link>
+              ) : (
+                <Soon key={it.label} label={it.label} sub />
+              )
+            )}
+        </>
       )}
     </nav>
   )
 
   const footer = (
-    <div className="border-t border-[#ece7d8] pt-4">
+    <div className="mt-auto border-t border-[#ece7d8] pt-4">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center bg-[#f7cf4a] font-mono text-sm font-semibold">
-          {initial}
-        </span>
+        <span className="flex h-8 w-8 flex-none items-center justify-center bg-[#f7cf4a] font-mono text-xs font-semibold text-black">{initial}</span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-gray-900">{name}</p>
-          <p className="truncate font-mono text-[10px] uppercase tracking-wide text-gray-500">{roleLabel}</p>
+          <p className="truncate font-mono text-xs font-medium uppercase tracking-[.025em] text-gray-900">{name}</p>
+          <p className="truncate font-mono text-[11px] uppercase text-gray-500">{roleLabel}</p>
         </div>
       </div>
-      <form action={signout} className="mt-3">
-        <button type="submit" className="text-xs text-gray-600 underline underline-offset-2 hover:text-gray-900">
+      <form action={signout}>
+        <button type="submit" style={PLAIN} className="mt-3 inline-block text-xs text-gray-600 underline underline-offset-2 hover:text-gray-900">
           Sign out
         </button>
       </form>
+    </div>
+  )
+
+  const brand = (
+    <div className="flex items-center gap-2.5 px-2">
+      <Logo height={24} />
+      <span className="rounded-full border border-[#e7e2d3] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[.05em] text-gray-500">Team</span>
     </div>
   )
 
@@ -126,40 +160,22 @@ export function TeamSidebar({
     <>
       {/* Mobile top bar */}
       <div className="flex items-center justify-between border-b border-[#ece7d8] bg-[#f9f5f1] px-4 py-3 lg:hidden">
-        <div className="flex items-center gap-2">
-          <Logo height={20} />
-          <span className="rounded-full border border-[#e7e2d3] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-gray-500">
-            Team
-          </span>
-        </div>
-        <button
-          type="button"
-          aria-label="Open menu"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="px-2 py-1 text-sm text-gray-700"
-        >
+        {brand}
+        <button type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} style={PLAIN} className="px-2 py-1 text-sm text-gray-700">
           Menu
         </button>
       </div>
       {open && (
-        <div className="border-b border-[#ece7d8] bg-[#f9f5f1] px-4 pb-4 lg:hidden">
+        <div className="flex flex-col border-b border-[#ece7d8] bg-[#f9f5f1] px-4 pb-4 lg:hidden">
           {nav}
           <div className="mt-4">{footer}</div>
         </div>
       )}
 
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#ece7d8] bg-[#f9f5f1] p-4 lg:flex lg:min-h-screen">
-        <div>
-          <div className="flex items-center gap-2 px-1 pt-2">
-            <Logo height={22} />
-            <span className="rounded-full border border-[#e7e2d3] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-gray-500">
-              Team
-            </span>
-          </div>
-          {nav}
-        </div>
+      {/* Desktop sidebar: stays put while the page scrolls */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-[#ece7d8] bg-[#f9f5f1] px-4 py-6 lg:flex">
+        {brand}
+        {nav}
         {footer}
       </aside>
     </>

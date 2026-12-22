@@ -1,0 +1,185 @@
+/* Hand-written additions to pp.generated.css (which is copied from the approved mockup).
+   Only things the real app needs that a static mockup did not: the page root, a reset for the
+   site-wide uppercase button rule, form-based menu options, and a few small states. */
+
+.pp {
+  --pp-p: 0;
+  --pp-hh: 105px;
+  background: #fff;
+  color: #292929;
+  font-family: var(--font-hanken), Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  /* The header shrinks as you scroll, which shortens the page. Always leave enough room to scroll
+     so shrinking it can never push the page back up and make it flicker. */
+  min-height: calc(100vh + 140px);
+}
+
+/* The site-wide rule makes every button mono and uppercase. Only the three mono button styles of
+   this page (dark, outline, yellow) and Send keep that. */
+.pp button:not(.pp-btn-d):not(.pp-btn-s):not(.pp-btn-y):not(.pp-sendbtn) {
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--font-hanken), Arial, Helvetica, sans-serif;
+}
+.pp input, .pp textarea, .pp select { font-family: var(--font-hanken), Arial, Helvetica, sans-serif; }
+.pp button { border-radius: 0; }
+.pp .pp-btn-d, .pp .pp-btn-s, .pp .pp-btn-y, .pp .pp-qchip, .pp .pp-icb, .pp .pp-tbtn, .pp .pp-sendbtn { border-radius: 4px; }
+.pp button:disabled { cursor: default; }
+
+/* the solid and light pills the mockup does not define */
+.pp-pill.pp-red { background: #d9453b; }
+.pp-pill.pp-l.pp-red { color: #c23b2e; background: #fdecea; box-shadow: inset 0 0 0 1px #f6cdc8; }
+
+/* menu options are real form buttons so they work through server actions */
+.pp-smenu form { margin: 0; }
+.pp-optbtn { display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; }
+.pp-optbtn.pp-o { padding: 7px 10px; }
+.pp-optbtn:disabled { cursor: not-allowed; opacity: .6; }
+.pp-smenu .pp-o.pp-po { display: flex; align-items: center; gap: 10px; min-width: 240px; }
+.pp-smenu .pp-o.pp-pillopt { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pp-smenu .pp-o .pp-ck2 { color: #111827; flex: none; margin-left: auto; }
+.pp-trig { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.pp-trig:disabled { cursor: default; }
+.pp-ssel .pp-trig svg { color: #9ca3af; flex: none; }
+.pp-owners { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pp-owners .pp-one { display: inline-flex; align-items: center; gap: 8px; }
+.pp-dashav { width: 28px; height: 28px; border-radius: 50%; border: 1px dashed #cfc8b4; flex: none; }
+.pp-ssel.pp-locked .pp-trig { cursor: not-allowed; }
+
+/* a date that is plain text until clicked (an invisible real date box sits on top of it) */
+.pp-datef { position: relative; display: inline-flex; align-items: center; }
+.pp-datef input[type='date'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pp-datef.pp-edit:hover .pp-dv, .pp-datef.pp-edit:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+
+/* the check shape for the sync box */
+.pp-sync .pp-bx svg { display: block; }
+.pp-syncform { display: inline-flex; margin: 0; }
+
+/* header values that are not buttons */
+.pp-head .pp-v { min-height: 28px; }
+
+/* quick row */
+.pp-quickrow form { margin: 0; }
+
+/* the repeat popover, when it is not in a menu */
+.pp-rec { background: none; border: 0; padding: 0; }
+.pp-rp form { margin: 0; }
+.pp-rp .pp-ddm .pp-o { width: 100%; background: none; border: 0; text-align: left; }
+.pp-rp .pp-foot .pp-btn-y { border-radius: 4px; }
+
+/* details rows with a form */
+.pp-fr form { margin: 0; display: flex; align-items: center; gap: 8px; width: 100%; }
+.pp-fr input[type='text'] { flex: 1; min-width: 0; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; padding: 6px 10px; font: 14px var(--font-hanken), Arial, sans-serif; color: #111827; outline: none; }
+.pp-fr input[type='text']:focus { border-color: #1a1a1a; }
+
+/* checklist rows made of two small forms (tick, remove) */
+.pp-ck.pp-ckx { gap: 0; cursor: default; }
+.pp-ckx form { margin: 0; }
+.pp-ckx .pp-tickf { flex: 1; min-width: 0; }
+.pp-ckb { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; border: 0; background: none; padding: 0; text-align: left; color: inherit; cursor: pointer; font: inherit; }
+.pp-ckb:disabled { cursor: default; }
+.pp-ckx .pp-rm { border: 0; background: none; padding: 4px 8px; font-size: 18px; line-height: 1; color: #9ca3af; cursor: pointer; visibility: hidden; border-radius: 4px; }
+.pp-ckx:hover .pp-rm, .pp-ckx:focus-within .pp-rm { visibility: visible; }
+.pp-ckx .pp-rm:hover { color: #111827; background: #f4f0e6; }
+.pp-ck.pp-addrow { cursor: text; gap: 12px; }
+.pp-ck.pp-addrow .pp-box { border-style: dashed; }
+.pp-addin { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0; font: 14px var(--font-hanken), Arial, sans-serif; color: #111827; min-height: 38px; }
+.pp-addin::placeholder { color: #9ca3af; }
+.pp-audit .pp-ck.pp-addrow { border-top-color: #d6e4fb; }
+.pp-rounds .pp-row .pp-rep { display: block; }
+.pp-rounds .pp-rrow { padding: 8px 0 0 22px; color: #6b7280; }
+.pp-rounds .pp-rrow .pp-top { display: flex; justify-content: space-between; }
+.pp-rounds .pp-rrow .pp-rep { margin-top: 2px; font-size: 13px; color: #4b5563; white-space: pre-wrap; }
+.pp-aufoot form, .pp-ausch form { margin: 0; }
+.pp-audit .pp-aumeta .pp-it2 { white-space: nowrap; }
+.pp-audit .pp-ausch .pp-btn-s { background: #fff; }
+
+/* the comment pane: the list scrolls, the writing box stays at the bottom */
+.pp-conv .pp-list { overflow-y: auto; }
+.pp-conv form { margin: 0; }
+.pp-msg .pp-mc { min-width: 0; flex: 1; }
+.pp-msg .pp-body { overflow-wrap: anywhere; }
+.pp-msg .pp-body > div { color: #4b5563; font-size: 14px; line-height: 20px; }
+.pp-msg .pp-body > div > * + * { margin-top: 8px; }
+.pp-msg .pp-body a { color: #1d5fc4; }
+.pp-msg .pp-deleted { margin: 2px 0 0; font-style: italic; color: #9ca3af; }
+.pp-msg .pp-gone { opacity: .5; }
+.pp-msg .pp-att .pp-chipf { display: inline-flex; align-items: center; gap: 6px; }
+.pp-macts { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; font-size: 12px; opacity: 0; transition: opacity .12s; }
+.pp-msg:hover .pp-macts, .pp-macts:focus-within, .pp-macts:has(details[open]) { opacity: 1; }
+.pp-macts summary { cursor: pointer; color: #6b7280; list-style: none; text-decoration: underline; text-underline-offset: 2px; }
+.pp-macts summary::-webkit-details-marker { display: none; }
+.pp-macts summary:hover { color: #111827; }
+.pp-macts details > form { margin-top: 8px; min-width: 240px; }
+.pp-macts textarea { width: 100%; border: 1px solid #e7e2d3; border-radius: 4px; padding: 8px 10px; font: 14px var(--font-hanken), Arial, sans-serif; color: #111827; outline: none; }
+.pp-macts textarea:focus { border-color: #1a1a1a; }
+.pp-macts .pp-btn-s { margin-top: 8px; }
+.pp-macts .pp-hist { margin: 8px 0 0; padding: 0 0 0 12px; list-style: none; border-left: 1px solid #e7e2d3; }
+.pp-macts .pp-hist li + li { margin-top: 8px; }
+.pp-macts .pp-hist .pp-hb { margin-top: 2px; background: #fbf9f1; padding: 4px 8px; color: #4b5563; }
+.pp-macts .pp-rmfile { border: 0; background: none; padding: 0; color: #9ca3af; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font-size: 12px; margin-left: 4px; }
+.pp-macts .pp-danger { color: #b91c1c; border-color: #f6cdc8; }
+
+/* the message editor, built on a plain text box */
+.pp-editor textarea.pp-ed { display: block; width: 100%; border: 0; resize: none; background: transparent; font: 14px/20px var(--font-hanken), Arial, sans-serif; color: #111827; outline: none; overflow-y: auto; }
+.pp-editor textarea.pp-ed::placeholder { color: #9ca3af; }
+.pp-editor .pp-chips .pp-chip button { border-radius: 3px; }
+.pp-editor .pp-chip .pp-cth { width: 22px; height: 22px; }
+.pp-tb label.pp-tbtn { cursor: pointer; }
+.pp-tb input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.pp-editor .pp-notes { padding: 0 24px 10px; }
+.pp-editor .pp-notes p { margin: 6px 0 0; padding: 6px 10px; font-size: 12px; }
+.pp-editor .pp-notes .pp-warn { background: #fffbeb; color: #78350f; }
+.pp-editor .pp-notes .pp-bad { background: #fef2f2; color: #b91c1c; }
+.pp-editor .pp-notes .pp-st { padding: 0; color: #6b7280; }
+.pp-conv .pp-cfoot .pp-hint { margin-left: auto; font-size: 12px; color: #9ca3af; }
+.pp-conv .pp-cfoot .pp-ssel .pp-trig { gap: 8px; }
+
+/* files */
+.pp-filelink { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: #111827; cursor: pointer; text-align: left; }
+.pp-filelink:hover { text-decoration: underline; text-underline-offset: 2px; }
+.pp-file .pp-err { display: block; color: #b91c1c; font-size: 12px; font-weight: 400; }
+.pp-msg .pp-att .pp-chipf button { border: 1px solid #e7e2d3; background: #fff; padding: 4px 10px; font-size: 13px; color: #111827; cursor: pointer; border-radius: 0; }
+.pp-msg .pp-att .pp-chipf button:hover { background: #f6f1e4; }
+.pp-msg .pp-att .pp-chipf button span { color: #9ca3af; margin-left: 6px; }
+.pp-empty { color: #9ca3af; margin: 8px 0 0; }
+
+/* page messages */
+.pp-flashwrap { position: fixed; top: 16px; left: calc(50% + 128px); transform: translateX(-50%); z-index: 80; pointer-events: none; max-width: 640px; }
+.pp-banner { border-radius: 8px; padding: 8px 14px; font-size: 14px; box-shadow: 0 8px 24px rgba(41,41,41,.12); }
+.pp-banner.pp-ok { background: #f0fdf4; color: #166534; }
+.pp-banner.pp-err { background: #fef2f2; color: #b91c1c; }
+
+.pp-foot { margin-top: 8px; font-size: 12px; color: #9ca3af; }
+
+/* narrower screens: stack the comment pane under the work instead of beside it */
+@media (max-width: 1023px) {
+  .pp { min-height: 100vh; }
+  .pp-head { flex-wrap: wrap; gap: 12px 24px; padding-left: 16px; padding-right: 16px; }
+  .pp-meta { flex-wrap: wrap; gap: 16px 28px; }
+  .pp-h1 { white-space: normal; }
+  .pp-pagebody { flex-direction: column; align-items: stretch; }
+  .pp-leftcol { padding: 16px 16px 24px; }
+  .pp-conv { width: auto; position: static; height: 640px; border-left: 0; border-top: 1px solid #ece7d8; }
+  .pp-props { margin: 0 -8px; padding: 0 8px; }
+  .pp-pr { grid-template-columns: 130px minmax(0, 1fr); }
+  .pp-fr, .pp-fa { grid-template-columns: 130px minmax(0, 1fr); }
+  .pp-file { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0; }
+  .pp-file .pp-by { text-align: left; }
+  .pp-pop { width: min(640px, calc(100vw - 32px)); }
+  .pp-rp .pp-rpmain { grid-template-columns: 1fr; }
+  .pp-rp .pp-rpl { border-right: 0; border-bottom: 1px solid #ece7d8; min-height: 0; }
+  .pp-flashwrap { left: 50%; }
+}
+
+/* Project details: the first row sits under a divider, like the mockup's first form row */
+.pp-metaRows.pp-lead .pp-fr:first-child { border-top: 1px solid #f2ede0; }
+/* The footer of the comment pane never wraps its labels */
+.pp-cfoot .pp-lbl, .pp-cfoot .pp-nm, .pp-cfoot .pp-mu { white-space: nowrap; }
+/* The repeat note when this person may not change it: same look, no underline, not a button */
+.pp-recro { display: inline-flex; align-items: center; gap: 6px; color: #6b7280; }
+
+/* Tailwind's base styles make icons block-level; keep icon + text on one line inside the mono buttons */
+.pp-btn-d, .pp-btn-s, .pp-btn-y { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }

@@ -26,17 +26,21 @@ async function requireStaff() {
 }
 
 // A form names what it works on: a project or an internal task, never both.
-type Target = { projectId: string; taskId: null } | { projectId: null; taskId: string }
+// An internal task can also say which project page it was worked on from ("return_project"), so the
+// monthly audit shown inside a project returns there instead of to the separate audit page.
+type Target = { projectId: string; taskId: null; ret?: undefined } | { projectId: null; taskId: string; ret?: string }
 
 function readTarget(formData: FormData): Target | null {
   const p = uuid(formData.get('project_id'))
   const t = uuid(formData.get('task_id'))
   if ((p === null) === (t === null)) return null
-  return p ? { projectId: p, taskId: null } : { projectId: null, taskId: t! }
+  if (p) return { projectId: p, taskId: null }
+  return { projectId: null, taskId: t!, ret: uuid(formData.get('return_project')) ?? undefined }
 }
 
 function pathFor(t: Target): string {
-  return t.projectId ? `/team/projects/${t.projectId}` : `/team/tasks/${t.taskId}`
+  if (t.projectId) return `/team/projects/${t.projectId}`
+  return t.ret ? `/team/projects/${t.ret}` : `/team/tasks/${t.taskId}`
 }
 
 function back(t: Target, opts: { error?: string; saved?: string } = {}): never {
@@ -158,7 +162,7 @@ export async function setTaskStatus(formData: FormData) {
   const id = uuid(formData.get('task_id'))
   const status = uuid(formData.get('status_id'))
   if (!id) redirect('/team/tasks')
-  const target: Target = { projectId: null, taskId: id }
+  const target: Target = { projectId: null, taskId: id, ret: uuid(formData.get('return_project')) ?? undefined }
   if (!status) back(target, { error: 'Pick a status.' })
   const supabase = await createClient()
 
