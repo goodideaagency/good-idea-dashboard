@@ -94,7 +94,7 @@ export default async function CreditsPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold text-gray-900">Credits</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Credits</h1>
       <p className="mt-2 text-sm text-gray-500">
         Used to request one-time services. Plan credits roll over for 30 days and expire 60 days after
         they&apos;re added. Credit packs marked &quot;never expires&quot; stay until used.
@@ -102,14 +102,14 @@ export default async function CreditsPage() {
 
       <div className="mt-6 max-w-4xl">
         <div className={`grid grid-cols-1 gap-4 ${activeSub ? 'sm:grid-cols-2' : ''}`}>
-          <div className="bg-[#f9f5f1] p-6 ring-1 ring-[#ece7d8]">
+          <div className="bg-white p-6 rounded-md border border-[#e7e2d3]">
             <p className="text-xs uppercase tracking-wide text-gray-400">Current balance</p>
             <p className="mt-1 font-mono text-4xl font-semibold text-gray-900">{balance}</p>
             <p className="mt-1 text-sm text-gray-500">credits available</p>
           </div>
 
           {activeSub && (
-            <div className="bg-[#f9f5f1] p-6 ring-1 ring-[#ece7d8]">
+            <div className="bg-white p-6 rounded-md border border-[#e7e2d3]">
               <p className="text-xs uppercase tracking-wide text-gray-400">Your plan</p>
               <p className="mt-1 text-xl font-semibold text-gray-900">
                 {activeSub.productName ?? 'Agency Support'}
@@ -122,7 +122,7 @@ export default async function CreditsPage() {
               </p>
               <Link
                 href="/dashboard/credits/change-plan"
-                className="mt-4 inline-block border border-[#e7e2d3] px-4 py-2 text-sm text-gray-700 hover:bg-[#f6f1e4] font-mono uppercase tracking-wide"
+                className="mt-4 inline-block rounded border border-[#e7e2d3] bg-white px-4 py-2 text-sm text-gray-700 hover:border-gray-400"
               >
                 Change plan
               </Link>
@@ -136,7 +136,7 @@ export default async function CreditsPage() {
             <p className="mt-1 text-sm text-gray-500">Monthly plans that grant credits every cycle.</p>
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {creditPlans.map((p) => (
-                <div key={p.id} className="flex flex-col justify-between bg-white p-5 ring-1 ring-[#ece7d8]">
+                <div key={p.id} className="flex flex-col justify-between bg-white p-5 rounded-md border border-[#e7e2d3]">
                   <div>
                     <p className="font-semibold text-gray-900">{p.name}</p>
                     <p className="mt-2 flex items-baseline gap-1">
@@ -147,7 +147,7 @@ export default async function CreditsPage() {
                   </div>
                   <Link
                     href={`/dashboard/add?plan=${encodeURIComponent(p.id)}`}
-                    className="mt-4 flex items-center justify-center bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95"
+                    className="mt-4 flex items-center justify-center rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95"
                   >
                     Start This Service
                   </Link>
@@ -163,13 +163,13 @@ export default async function CreditsPage() {
             <p className="mt-1 text-sm text-gray-500">One-time top-ups, no subscription required.</p>
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {topups.map((t) => (
-                <form key={t.priceId} action={buyCreditTopup} className="bg-white p-5 ring-1 ring-[#ece7d8]">
+                <form key={t.priceId} action={buyCreditTopup} className="bg-white p-5 rounded-md border border-[#e7e2d3]">
                   <input type="hidden" name="priceId" value={t.priceId} />
                   <p className="font-semibold text-gray-900">{t.credits} Credits</p>
                   <p className="text-sm text-gray-500">{money(t.amountCents, t.currency)}</p>
                   <SubmitButton
                     pendingText="Redirecting…"
-                    className="mt-4 w-full bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-4 w-full rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Buy
                   </SubmitButton>
@@ -187,7 +187,7 @@ export default async function CreditsPage() {
 
         <div className="mt-8">
           <h2 className="text-lg font-semibold text-gray-900">History</h2>
-          <div className="mt-3 bg-white p-5 ring-1 ring-[#ece7d8]">
+          <div className="mt-3 bg-white p-5 rounded-md border border-[#e7e2d3]">
             {history.length === 0 ? (
               <p className="py-4 text-center text-sm text-gray-500">No credit activity yet.</p>
             ) : (

@@ -139,7 +139,7 @@ export function AddServiceForm({
 
       <SubmitButton
         pendingText="Redirecting to payment…"
-        className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+        className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {lockedPlan ? 'Continue to payment' : 'Add & continue to payment'}
       </SubmitButton>

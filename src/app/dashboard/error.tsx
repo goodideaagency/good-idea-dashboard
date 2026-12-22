@@ -14,7 +14,7 @@ export default function DashboardError({ reset }: { error: Error & { digest?: st
       </p>
       <button
         onClick={() => reset()}
-        className="mt-2 bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95"
+        className="mt-2 rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95"
       >
         Try again
       </button>

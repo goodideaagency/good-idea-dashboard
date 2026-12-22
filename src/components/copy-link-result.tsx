@@ -42,7 +42,7 @@ export function CopyLinkResult({
         <button
           type="button"
           onClick={copy}
-          className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95"
+          className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95"
         >
           {copied ? 'Copied' : 'Copy'}
         </button>

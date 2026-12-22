@@ -27,7 +27,7 @@ export default async function AccountSettingsPage({
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold text-gray-900">Account settings</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Account settings</h1>
       <p className="mt-1 text-sm text-gray-500">Update your name, email, and password.</p>
 
       <div className="mx-auto mt-8 max-w-xl space-y-6">
@@ -36,7 +36,7 @@ export default async function AccountSettingsPage({
           <p className="bg-green-50 px-3 py-2 text-sm text-green-700">{SAVED_MESSAGES[saved]}</p>
         )}
 
-        <div className="bg-white p-5 ring-1 ring-[#ece7d8]">
+        <div className="bg-white p-5 rounded-md border border-[#e7e2d3]">
           <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Your name</p>
           <form action={updateName} className="mt-3 flex items-end gap-3">
             <div className="flex-1">
@@ -49,13 +49,13 @@ export default async function AccountSettingsPage({
                 className={inputCls}
               />
             </div>
-            <button className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95">
+            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans text-sm font-semibold normal-case tracking-normal text-black hover:brightness-95">
               Save
             </button>
           </form>
         </div>
 
-        <div className="bg-white p-5 ring-1 ring-[#ece7d8]">
+        <div className="bg-white p-5 rounded-md border border-[#e7e2d3]">
           <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Email address</p>
           <form action={updateEmail} className="mt-3 flex items-end gap-3">
             <div className="flex-1">
@@ -67,7 +67,7 @@ export default async function AccountSettingsPage({
                 className={inputCls}
               />
             </div>
-            <button className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95">
+            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans text-sm font-semibold normal-case tracking-normal text-black hover:brightness-95">
               Save
             </button>
           </form>
@@ -76,13 +76,13 @@ export default async function AccountSettingsPage({
           </p>
         </div>
 
-        <div className="bg-white p-5 ring-1 ring-[#ece7d8]">
+        <div className="bg-white p-5 rounded-md border border-[#e7e2d3]">
           <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Password</p>
           <p className="mt-2 text-sm text-gray-500">
             For security, password changes go through a reset link sent to your email.
           </p>
           <form action={sendPasswordReset} className="mt-3">
-            <button className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95">
+            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans text-sm font-semibold normal-case tracking-normal text-black hover:brightness-95">
               Send password reset email
             </button>
           </form>

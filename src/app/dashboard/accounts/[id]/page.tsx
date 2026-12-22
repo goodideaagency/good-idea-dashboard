@@ -99,7 +99,7 @@ export default async function AccountDetailPage({
       )}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold text-gray-900">{account.name}</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{account.name}</h1>
           {account.website && <p className="mt-1 text-sm text-gray-500">{account.website}</p>}
         </div>
         <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export default async function AccountDetailPage({
         <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">
           Add another service
         </p>
-        <div className="mt-4 bg-white p-5 ring-1 ring-[#ece7d8]">
+        <div className="mt-4 bg-white p-5 rounded-md border border-[#e7e2d3]">
           <AddServiceForm
             action={addServiceAndCheckout}
             plans={plans}

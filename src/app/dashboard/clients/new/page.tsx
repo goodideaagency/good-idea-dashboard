@@ -24,7 +24,7 @@ export default async function NewClientProfilePage({
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold text-gray-900">New client profile</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">New client profile</h1>
         <Link
           href={backHref}
           className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
@@ -36,7 +36,7 @@ export default async function NewClientProfilePage({
         No payment required -- add this once, then use it for any service you request.
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 ring-1 ring-[#ece7d8]">
+      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
         <form action={createClientProfile} className="space-y-4">
@@ -58,7 +58,7 @@ export default async function NewClientProfilePage({
           </p>
           <SubmitButton
             pendingText="Creating…"
-            className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Create profile
           </SubmitButton>

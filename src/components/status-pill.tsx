@@ -2,7 +2,7 @@
 export function StatusPill({ status, color }: { status: string; color: string }) {
   return (
     <span
-      className="inline-block rounded-full px-3 py-1 font-mono text-xs uppercase tracking-wide text-white"
+      className="inline-block whitespace-nowrap rounded-full px-3 py-1 align-middle font-mono text-[12px] uppercase leading-4 tracking-[.025em] text-white"
       style={{ backgroundColor: color }}
     >
       {status}

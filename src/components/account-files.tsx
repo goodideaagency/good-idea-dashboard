@@ -87,7 +87,7 @@ export function AccountFiles({ accountId, files }: { accountId: string; files: A
       {files.length === 0 ? (
         <p className="text-sm text-gray-400">No files yet.</p>
       ) : (
-        <ul className="divide-y divide-[#f2ede0] bg-white ring-1 ring-[#ece7d8]">
+        <ul className="divide-y divide-[#f2ede0] bg-white rounded-md border border-[#e7e2d3]">
           {files.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
               <button type="button" onClick={() => download(f.id)} className="text-left font-medium text-gray-900 underline-offset-2 hover:underline">

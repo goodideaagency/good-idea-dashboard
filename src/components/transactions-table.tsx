@@ -54,7 +54,7 @@ export function TransactionsTable({
   }
 
   return (
-    <div className={bare ? 'overflow-x-auto' : 'mt-4 overflow-x-auto bg-white ring-1 ring-[#ece7d8]'}>
+    <div className={bare ? 'overflow-x-auto' : 'mt-4 overflow-x-auto bg-white rounded-md border border-[#e7e2d3]'}>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wide text-gray-400">

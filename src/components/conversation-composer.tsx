@@ -110,7 +110,7 @@ export function ConversationComposer({
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} className="mt-4 border-t border-[#ece7d8] pt-4">
+    <form ref={formRef} onSubmit={submit} className="mt-4 shrink-0 border-t border-[#f0ece0] pt-4">
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
@@ -121,11 +121,8 @@ export function ConversationComposer({
         rows={3}
         maxLength={20000}
         disabled={busy}
-        className="w-full border border-[#e7e2d3] bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900 disabled:bg-gray-50"
+        className="w-full resize-none rounded-md border border-[#e7e2d3] bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900 disabled:bg-gray-50"
       />
-      <p className="mt-1 text-xs text-gray-500">
-        **bold**, *italic*, “- ” for bullets, links turn clickable. Never paste passwords or card numbers.
-      </p>
 
       {files.length > 0 && (
         <ul className="mt-2 space-y-1">
@@ -149,7 +146,7 @@ export function ConversationComposer({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <label className="cursor-pointer border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-[#f6f1e4]">
+        <label className="cursor-pointer rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:border-gray-400">
           Attach files
           <input
             type="file"
@@ -165,12 +162,14 @@ export function ConversationComposer({
         <button
           type="submit"
           disabled={busy || !body.trim()}
-          className="bg-[#f7cf4a] px-4 py-1.5 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded bg-[#f7cf4a] px-4 py-1.5 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy ? 'Working…' : buttonLabel}
         </button>
-        <span className="text-xs text-gray-500">Up to 25 MB each. {FRIENDLY_TYPES}.</span>
       </div>
+      <p className="mt-3 text-xs text-gray-500">
+        **bold**, *italic*, “- ” for bullets, links turn clickable. Never paste passwords or card numbers. Files: up to 25 MB each ({FRIENDLY_TYPES}).
+      </p>
 
       {status && <p className="mt-2 text-xs text-gray-600">{status}</p>}
       {warning && <p className="mt-2 bg-amber-50 px-3 py-2 text-xs text-amber-900">{warning}</p>}

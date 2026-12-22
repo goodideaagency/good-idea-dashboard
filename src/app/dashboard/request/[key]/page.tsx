@@ -57,7 +57,7 @@ export default async function RequestServiceFormPage({
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold text-gray-900">{service.label}</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{service.label}</h1>
         <Link
           href="/dashboard/request"
           className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
@@ -74,7 +74,7 @@ export default async function RequestServiceFormPage({
         </Link>
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 ring-1 ring-[#ece7d8]">
+      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {draft && (
           <DraftRestoredBanner kind="service_request" context={draftContext} updatedAt={draft.updatedAt} />
@@ -186,7 +186,7 @@ export default async function RequestServiceFormPage({
             <SubmitButton
               disabled={!canAfford}
               pendingText="Submitting…"
-              className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Start This Service
             </SubmitButton>

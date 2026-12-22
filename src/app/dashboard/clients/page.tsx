@@ -33,7 +33,7 @@ export default async function ClientsPage() {
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-4xl font-semibold text-gray-900">My Clients</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">My Clients</h1>
         <div className="text-right">
           <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
             Total clients
@@ -48,7 +48,7 @@ export default async function ClientsPage() {
         </p>
         <Link
           href="/dashboard/clients/new"
-          className="border border-[#e7e2d3] px-3 py-1.5 text-xs text-gray-700 hover:bg-[#f6f1e4] font-mono uppercase tracking-wide"
+          className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs text-gray-700 hover:border-gray-400"
         >
           + New client profile
         </Link>
@@ -69,7 +69,7 @@ export default async function ClientsPage() {
             <Link
               key={a.id}
               href={`/dashboard/clients/${a.id}`}
-              className="flex flex-col justify-between bg-[#F5EFE2] p-6 ring-1 ring-[#ece7d8] hover:bg-[#f0ead9]"
+              className="flex flex-col justify-between bg-white p-6 rounded-md border border-[#e7e2d3] hover:border-gray-400"
             >
               <div className="flex items-center gap-3">
                 {a.logo_url ? (
@@ -108,7 +108,7 @@ export default async function ClientsPage() {
             {archivedList.map((a) => (
               <div
                 key={a.id}
-                className="flex flex-col justify-between bg-white p-6 ring-1 ring-[#ece7d8]"
+                className="flex flex-col justify-between bg-white p-6 rounded-md border border-[#e7e2d3]"
               >
                 <div className="flex items-center gap-3">
                   {a.logo_url ? (
@@ -133,7 +133,7 @@ export default async function ClientsPage() {
                 <form action={setAccountArchived} className="mt-6">
                   <input type="hidden" name="account_id" value={a.id} />
                   <input type="hidden" name="archived" value="false" />
-                  <button className="w-full border border-[#e7e2d3] px-3 py-1.5 text-xs text-gray-700 hover:bg-[#f6f1e4] font-mono uppercase tracking-wide">
+                  <button className="w-full rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs text-gray-700 hover:border-gray-400">
                     Restore
                   </button>
                 </form>

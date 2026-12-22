@@ -4,11 +4,13 @@ import { ConversationComposer } from '@/components/conversation-composer'
 import { deleteFile, deleteItem, editItem } from '@/app/team/(workspace)/conversation-actions'
 import type { CommentItem, FileRow, HistoryEntry, NoteItem } from '@/lib/team-data'
 import { formatDateTime } from '@/lib/team-projects'
+import { Avatar } from '@/components/team-ui'
 
 type Item = (CommentItem | NoteItem) & { masked_as?: string | null }
 
 const smallBtn =
-  'border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-[#f6f1e4]'
+  'rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:border-gray-400'
+const linkBtn = 'cursor-pointer text-gray-500 hover:text-gray-900 hover:underline'
 
 // One conversation: the client comments, or the internal notes. Same layout, different wall.
 export function ConversationPanel({
@@ -21,6 +23,7 @@ export function ConversationPanel({
   canPost,
   area = 'team',
   readOnlyNote = 'Your role cannot post here.',
+  fill = false,
 }: {
   projectId: string
   kind: 'comment' | 'note'
@@ -33,12 +36,15 @@ export function ConversationPanel({
   area?: 'team' | 'agency'
   // What to say instead of the composer when posting is closed.
   readOnlyNote?: string
+  // Fill the height of the box it sits in: the list scrolls, the writing box stays at the bottom.
+  fill?: boolean
 }) {
   const noun = kind === 'comment' ? 'comment' : 'note'
   const visible = items.length
 
   return (
-    <div>
+    <div className={fill ? 'flex min-h-0 flex-1 flex-col' : ''}>
+      <div className={fill ? 'min-h-0 flex-1 overflow-y-auto pr-1' : ''}>
       {visible === 0 ? (
         <p className="mt-4 text-sm text-gray-500">
           {kind === 'comment' ? 'No comments yet.' : 'No notes yet.'}
@@ -49,11 +55,13 @@ export function ConversationPanel({
             const attached = files.filter((f) => (kind === 'comment' ? f.comment_id === it.id : f.note_id === it.id))
             const versions = history[it.id] ?? []
             return (
-              <li key={it.id} className={`border-l-2 pl-3 ${it.deleted ? 'border-gray-300' : 'border-[#f7cf4a]'}`}>
+              <li key={it.id} className="flex items-start gap-3">
+                <Avatar name={it.author_label} size={32} />
+                <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-gray-500">
                   <span className="text-sm font-semibold text-gray-900">{it.author_label}</span>
                   {it.author_role_title && (
-                    <span className="font-mono uppercase tracking-wide">{it.author_role_title}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-wide">{it.author_role_title}</span>
                   )}
                   <span>{formatDateTime(it.created_at)}</span>
                   {it.edited_at && !it.deleted && (
@@ -101,7 +109,7 @@ export function ConversationPanel({
                   <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-2 text-xs">
                     {it.is_mine && (
                       <details className="group">
-                        <summary className="cursor-pointer text-gray-600 underline underline-offset-2">Edit</summary>
+                        <summary className={linkBtn}>Edit</summary>
                         <form action={editItem} className="mt-2 w-full min-w-[260px]">
                           <input type="hidden" name="project_id" value={projectId} />
                           <input type="hidden" name="area" value={area} />
@@ -113,7 +121,7 @@ export function ConversationPanel({
                             rows={4}
                             maxLength={20000}
                             required
-                            className="w-full border border-[#e7e2d3] bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                            className="w-full rounded-md border border-[#e7e2d3] bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
                           />
                           <button type="submit" className={`${smallBtn} mt-2`}>
                             Save changes
@@ -123,7 +131,7 @@ export function ConversationPanel({
                     )}
                     {(it.is_mine || isAdmin) && (
                       <details>
-                        <summary className="cursor-pointer text-gray-600 underline underline-offset-2">Delete</summary>
+                        <summary className={linkBtn}>Delete</summary>
                         <form action={deleteItem} className="mt-2">
                           <input type="hidden" name="project_id" value={projectId} />
                           <input type="hidden" name="area" value={area} />
@@ -146,7 +154,7 @@ export function ConversationPanel({
                     )}
                     {versions.length > 0 && (
                       <details>
-                        <summary className="cursor-pointer text-gray-600 underline underline-offset-2">
+                        <summary className={linkBtn}>
                           Edit history ({versions.length})
                         </summary>
                         <ol className="mt-2 space-y-2 border-l border-[#e7e2d3] pl-3">
@@ -165,11 +173,13 @@ export function ConversationPanel({
                     )}
                   </div>
                 )}
+                </div>
               </li>
             )
           })}
         </ol>
       )}
+      </div>
 
       {canPost ? (
         <ConversationComposer

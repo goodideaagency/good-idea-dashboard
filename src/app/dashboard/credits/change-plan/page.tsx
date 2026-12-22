@@ -46,7 +46,7 @@ export default async function ChangeCreditPlanPage() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold text-gray-900">Change Your Plan</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Change Your Plan</h1>
         <Link
           href="/dashboard/credits"
           className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
@@ -56,7 +56,7 @@ export default async function ChangeCreditPlanPage() {
       </div>
 
       <div className="mt-6 max-w-2xl">
-        <div className="bg-[#f9f5f1] p-6 ring-1 ring-[#ece7d8]">
+        <div className="bg-white p-6 rounded-md border border-[#e7e2d3]">
           <p className="text-xs uppercase tracking-wide text-gray-400">Current plan</p>
           <p className="mt-1 text-xl font-semibold text-gray-900">{activeSub.productName ?? 'Agency Support'}</p>
           <p className="mt-1 text-sm text-gray-500">
@@ -85,7 +85,7 @@ export default async function ChangeCreditPlanPage() {
                 <form
                   key={p.id}
                   action={switchCreditPlan}
-                  className="flex flex-col justify-between bg-white p-5 ring-1 ring-[#ece7d8]"
+                  className="flex flex-col justify-between bg-white p-5 rounded-md border border-[#e7e2d3]"
                 >
                   <input type="hidden" name="price_id" value={p.id} />
                   <div>
@@ -98,7 +98,7 @@ export default async function ChangeCreditPlanPage() {
                   </div>
                   <SubmitButton
                     pendingText="Switching…"
-                    className="mt-4 bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-4 rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Switch to this plan
                   </SubmitButton>

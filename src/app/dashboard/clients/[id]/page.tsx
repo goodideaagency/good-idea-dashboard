@@ -71,9 +71,9 @@ export default async function ClientProfilePage({
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-semibold text-gray-900">{account.name}</h1>
+            <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{account.name}</h1>
             {account.archived && (
-              <span className="border border-[#e7e2d3] px-2 py-0.5 text-xs font-mono uppercase tracking-wide text-gray-500">
+              <span className="rounded border border-[#e7e2d3] bg-white px-2 py-0.5 text-xs text-gray-500">
                 Archived
               </span>
             )}
@@ -86,7 +86,7 @@ export default async function ClientProfilePage({
             <input type="hidden" name="archived" value={account.archived ? 'false' : 'true'} />
             <SubmitButton
               pendingText="Working…"
-              className="border border-[#e7e2d3] px-3 py-1.5 text-sm text-gray-700 hover:bg-[#f6f1e4] font-mono uppercase tracking-wide disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {account.archived ? 'Restore client' : 'Archive client'}
             </SubmitButton>
@@ -106,7 +106,7 @@ export default async function ClientProfilePage({
 
       <div className="mx-auto mt-8 max-w-3xl">
         <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Client profile</p>
-        <div className="mt-4 bg-white p-5 ring-1 ring-[#ece7d8]">
+        <div className="mt-4 bg-white p-5 rounded-md border border-[#e7e2d3]">
           <LogoUploader accountId={account.id} currentUrl={account.logo_url} />
 
           <form action={updateClientProfile} className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -139,7 +139,7 @@ export default async function ClientProfilePage({
             <div className="sm:col-span-2">
               <SubmitButton
                 pendingText="Saving…"
-                className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Save profile
               </SubmitButton>
@@ -167,7 +167,7 @@ export default async function ClientProfilePage({
               <Link
                 key={t.id}
                 href={`/dashboard/projects/${t.id}`}
-                className="flex items-center justify-between bg-white p-4 ring-1 ring-[#ece7d8] hover:bg-gray-50"
+                className="flex items-center justify-between bg-white p-4 rounded-md border border-[#e7e2d3] hover:bg-gray-50"
               >
                 <span className="text-sm font-medium text-gray-900">{t.name}</span>
                 <span className="flex items-center gap-3">

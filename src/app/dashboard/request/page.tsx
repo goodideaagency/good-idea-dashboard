@@ -28,7 +28,7 @@ export default async function RequestServicePage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold text-gray-900">Start a new project</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Start a new project</h1>
       <p className="mt-1 text-sm text-gray-500">Select a service below to start your new project.</p>
 
       <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">Services</p>
@@ -36,7 +36,7 @@ export default async function RequestServicePage() {
         {ONE_TIME_SERVICES.map((s) => (
           <div
             key={s.key}
-            className="flex flex-col justify-between bg-[#F5EFE2] p-6 ring-1 ring-[#ece7d8]"
+            className="flex flex-col justify-between bg-white p-6 rounded-md border border-[#e7e2d3]"
           >
             <div>
               <p className="text-lg font-semibold text-gray-900">{s.label}</p>
@@ -44,7 +44,7 @@ export default async function RequestServicePage() {
             </div>
             <Link
               href={`/dashboard/request/${s.key}`}
-              className="mt-8 flex items-center justify-center gap-2 bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
+              className="mt-8 flex items-center justify-center gap-2 rounded bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
             >
               Start This Service
             </Link>
@@ -62,7 +62,7 @@ export default async function RequestServicePage() {
           {plans.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col justify-between bg-[#F5EFE2] p-6 ring-1 ring-[#ece7d8]"
+              className="flex flex-col justify-between bg-white p-6 rounded-md border border-[#e7e2d3]"
             >
               <div>
                 <p className="text-lg font-semibold text-gray-900">{p.name}</p>
@@ -73,7 +73,7 @@ export default async function RequestServicePage() {
               </div>
               <Link
                 href={`/dashboard/add?plan=${encodeURIComponent(p.id)}`}
-                className="mt-8 flex items-center justify-center gap-2 bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
+                className="mt-8 flex items-center justify-center gap-2 rounded bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
               >
                 Start This Service
               </Link>

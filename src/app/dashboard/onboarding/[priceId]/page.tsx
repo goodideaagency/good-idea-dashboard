@@ -46,13 +46,13 @@ export default async function ManagedServiceOnboardingPage({
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold text-gray-900">Set up {service.label}</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Set up {service.label}</h1>
       <p className="mt-1 text-sm text-gray-500">
         Payment received for <span className="font-medium text-gray-700">{account.name}</span> --
         a few quick questions to get this started.
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 ring-1 ring-[#ece7d8]">
+      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {draft && (
           <DraftRestoredBanner
@@ -82,7 +82,7 @@ export default async function ManagedServiceOnboardingPage({
 
           <SubmitButton
             pendingText="Finishing…"
-            className="bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Finish setup
           </SubmitButton>

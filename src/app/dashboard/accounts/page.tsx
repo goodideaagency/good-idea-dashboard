@@ -87,7 +87,7 @@ export default async function AccountsPage() {
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-4xl font-semibold text-gray-900">Managed Accounts</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Managed Accounts</h1>
         <div className="text-right">
           <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
             Total accounts
@@ -103,7 +103,7 @@ export default async function AccountsPage() {
         </p>
         <Link
           href="/dashboard/request"
-          className="border border-[#e7e2d3] px-3 py-1.5 text-xs text-gray-700 hover:bg-[#f6f1e4] font-mono uppercase tracking-wide"
+          className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs text-gray-700 hover:border-gray-400"
         >
           + Add new service
         </Link>
@@ -127,7 +127,7 @@ export default async function AccountsPage() {
             return (
               <div
                 key={a.id}
-                className="flex flex-col justify-between bg-[#F5EFE2] p-6 ring-1 ring-[#ece7d8]"
+                className="flex flex-col justify-between bg-white p-6 rounded-md border border-[#e7e2d3]"
               >
                 <div>
                   <p className="text-lg font-semibold text-gray-900">{a.name}</p>
@@ -146,7 +146,7 @@ export default async function AccountsPage() {
                   className={
                     hasFailedPayment
                       ? 'mt-8 flex items-center justify-center gap-2 bg-[#E0521B] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110'
-                      : 'mt-8 flex items-center justify-center gap-2 bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110'
+                      : 'mt-8 flex items-center justify-center gap-2 rounded bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110'
                   }
                 >
                   {hasFailedPayment ? 'Resolve payment' : 'Manage'} <span aria-hidden="true">→</span>

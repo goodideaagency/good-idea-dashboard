@@ -111,7 +111,7 @@ export function AgencySidebar({
 
         <Link
           href="/dashboard/request"
-          className="mt-8 bg-[#f7cf4a] px-3 py-2.5 text-center text-sm font-semibold text-black hover:brightness-95 font-mono uppercase tracking-wide"
+          className="mt-8 rounded bg-[#f7cf4a] px-3 py-2.5 text-center text-sm font-semibold text-black hover:brightness-95 font-mono uppercase tracking-wide"
         >
           + Add new service
         </Link>

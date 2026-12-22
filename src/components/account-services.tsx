@@ -30,7 +30,7 @@ export function AccountServices({
 }) {
   if (services.length === 0) {
     return (
-      <div className="bg-white p-5 ring-1 ring-[#ece7d8]">
+      <div className="bg-white p-5 rounded-md border border-[#e7e2d3]">
         <p className="text-sm text-gray-500">Services</p>
         <p className="mt-1 text-sm text-gray-400">No services yet.</p>
       </div>
@@ -52,7 +52,7 @@ export function AccountServices({
           : null
 
         return (
-          <div key={sub.stripe_subscription_id ?? i} className="bg-white ring-1 ring-[#ece7d8]">
+          <div key={sub.stripe_subscription_id ?? i} className="bg-white rounded-md border border-[#e7e2d3]">
             <div className="p-5">
               <p className="text-sm text-gray-500">Service</p>
               <div className="mt-1 flex items-center gap-3">
