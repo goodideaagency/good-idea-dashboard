@@ -49,7 +49,7 @@ export default async function AccountSettingsPage({
                 className={inputCls}
               />
             </div>
-            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans text-sm font-semibold normal-case tracking-normal text-black hover:brightness-95">
+            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans! text-sm font-semibold normal-case! tracking-normal! text-black hover:brightness-95">
               Save
             </button>
           </form>
@@ -67,7 +67,7 @@ export default async function AccountSettingsPage({
                 className={inputCls}
               />
             </div>
-            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans text-sm font-semibold normal-case tracking-normal text-black hover:brightness-95">
+            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans! text-sm font-semibold normal-case! tracking-normal! text-black hover:brightness-95">
               Save
             </button>
           </form>
@@ -82,7 +82,7 @@ export default async function AccountSettingsPage({
             For security, password changes go through a reset link sent to your email.
           </p>
           <form action={sendPasswordReset} className="mt-3">
-            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans text-sm font-semibold normal-case tracking-normal text-black hover:brightness-95">
+            <button className="rounded bg-[#f7cf4a] px-4 py-2 font-sans! text-sm font-semibold normal-case! tracking-normal! text-black hover:brightness-95">
               Send password reset email
             </button>
           </form>

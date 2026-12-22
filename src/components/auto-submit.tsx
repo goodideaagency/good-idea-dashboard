@@ -9,16 +9,19 @@ export function AutoSubmitSelect({
   className,
   disabled,
   children,
+  ariaLabel,
 }: {
   name: string
   defaultValue?: string
   className?: string
   disabled?: boolean
   children: React.ReactNode
+  ariaLabel?: string
 }) {
   return (
     <select
       name={name}
+      aria-label={ariaLabel}
       defaultValue={defaultValue}
       disabled={disabled}
       className={className}

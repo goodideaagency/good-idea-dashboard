@@ -5,6 +5,8 @@ import { deleteFile, deleteItem, editItem } from '@/app/team/(workspace)/convers
 import type { CommentItem, FileRow, HistoryEntry, NoteItem } from '@/lib/team-data'
 import { formatDateTime } from '@/lib/team-projects'
 import { Avatar } from '@/components/team-ui'
+import { StickToBottom } from '@/components/project-shell'
+import type { ReactNode } from 'react'
 
 type Item = (CommentItem | NoteItem) & { masked_as?: string | null }
 
@@ -24,6 +26,8 @@ export function ConversationPanel({
   area = 'team',
   readOnlyNote = 'Your role cannot post here.',
   fill = false,
+  collapseAfter,
+  afterComposer,
 }: {
   projectId: string
   kind: 'comment' | 'note'
@@ -38,20 +42,17 @@ export function ConversationPanel({
   readOnlyNote?: string
   // Fill the height of the box it sits in: the list scrolls, the writing box stays at the bottom.
   fill?: boolean
+  // Show only the newest N, with the older ones behind a "Show earlier" button.
+  collapseAfter?: number
+  // Something to show under the writing box (the "Comment as" setting).
+  afterComposer?: ReactNode
 }) {
   const noun = kind === 'comment' ? 'comment' : 'note'
   const visible = items.length
+  const older = collapseAfter && items.length > collapseAfter ? items.slice(0, items.length - collapseAfter) : []
+  const recent = collapseAfter && items.length > collapseAfter ? items.slice(items.length - collapseAfter) : items
 
-  return (
-    <div className={fill ? 'flex min-h-0 flex-1 flex-col' : ''}>
-      <div className={fill ? 'min-h-0 flex-1 overflow-y-auto pr-1' : ''}>
-      {visible === 0 ? (
-        <p className="mt-4 text-sm text-gray-500">
-          {kind === 'comment' ? 'No comments yet.' : 'No notes yet.'}
-        </p>
-      ) : (
-        <ol className="mt-4 space-y-4">
-          {items.map((it) => {
+  const renderItem = (it: Item) => {
             const attached = files.filter((f) => (kind === 'comment' ? f.comment_id === it.id : f.note_id === it.id))
             const versions = history[it.id] ?? []
             return (
@@ -176,10 +177,29 @@ export function ConversationPanel({
                 </div>
               </li>
             )
-          })}
-        </ol>
+            }
+
+  return (
+    <div className={fill ? 'flex min-h-0 flex-1 flex-col' : ''}>
+      <StickToBottom className={fill ? 'min-h-0 flex-1 overflow-y-auto pr-1' : ''}>
+      {visible === 0 ? (
+        <p className="mt-4 text-sm text-gray-500">
+          {kind === 'comment' ? 'No comments yet.' : 'No notes yet.'}
+        </p>
+      ) : (
+        <>
+          {older.length > 0 && (
+            <details className="mt-4">
+              <summary className={linkBtn}>
+                Show {older.length} earlier {older.length === 1 ? noun : `${noun}s`}
+              </summary>
+              <ol className="mt-4 space-y-4">{older.map(renderItem)}</ol>
+            </details>
+          )}
+          <ol className="mt-4 space-y-4">{recent.map(renderItem)}</ol>
+        </>
       )}
-      </div>
+      </StickToBottom>
 
       {canPost ? (
         <ConversationComposer
@@ -197,6 +217,7 @@ export function ConversationPanel({
       ) : (
         <p className="mt-4 text-xs text-gray-500">{readOnlyNote}</p>
       )}
+      {afterComposer}
     </div>
   )
 }
