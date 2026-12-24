@@ -1,6 +1,7 @@
 import { RichTextView } from '@/components/rich-text-view'
 import { FileLink } from '@/components/file-link'
 import { ConversationComposer } from '@/components/conversation-composer'
+import { CommentComposer } from '@/components/comment-composer'
 import { deleteFile, deleteItem, editItem } from '@/app/team/(workspace)/conversation-actions'
 import type { CommentItem, FileRow, HistoryEntry, NoteItem } from '@/lib/team-data'
 import { formatDateTime } from '@/lib/team-projects'
@@ -201,17 +202,13 @@ export function ConversationPanel({
       )}
       </StickToBottom>
 
-      {canPost ? (
+      {canPost && kind === 'comment' && area === 'agency' ? (
+        <CommentComposer projectId={projectId} />
+      ) : canPost ? (
         <ConversationComposer
           projectId={projectId}
           kind={kind}
-          placeholder={
-            kind === 'comment'
-              ? area === 'agency'
-                ? 'Write a comment for the team…'
-                : 'Write a comment the agency will see…'
-              : 'Write an internal note. Agencies never see this…'
-          }
+          placeholder={kind === 'comment' ? 'Write a comment the agency will see…' : 'Write an internal note. Agencies never see this…'}
           buttonLabel={kind === 'comment' ? 'Post comment' : 'Add note'}
         />
       ) : (

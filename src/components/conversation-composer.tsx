@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { confirmUpload, postItem, prepareUpload } from '@/app/team/(workspace)/conversation-actions'
-import { FRIENDLY_TYPES, formatBytes, validateUpload } from '@/lib/files'
+import { formatBytes, validateUpload } from '@/lib/files'
 
 const BUCKET = 'project-files'
 const MAX_FILES = 10
@@ -167,9 +167,6 @@ export function ConversationComposer({
           {busy ? 'Working…' : buttonLabel}
         </button>
       </div>
-      <p className="mt-3 text-xs text-gray-500">
-        **bold**, *italic*, “- ” for bullets, links turn clickable. Never paste passwords or card numbers. Files: up to 25 MB each ({FRIENDLY_TYPES}).
-      </p>
 
       {status && <p className="mt-2 text-xs text-gray-600">{status}</p>}
       {warning && <p className="mt-2 bg-amber-50 px-3 py-2 text-xs text-amber-900">{warning}</p>}
