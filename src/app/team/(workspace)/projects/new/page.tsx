@@ -77,7 +77,7 @@ export default async function NewProjectPage({
         </label>
         <label className="block text-sm font-medium text-gray-700">
           Service <span className="font-normal text-gray-500">(optional)</span>
-          <input name="service_key" maxLength={80} placeholder="For example: white_label_ppc" className={inputCls} />
+          <input name="service_key" maxLength={80} placeholder="For example: wl-ppc" className={inputCls} />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium text-gray-700">
