@@ -53,6 +53,10 @@ select t.ok('agency: an ads manager is shown with the plain title Ads Manager, a
    from public.agency_project_list('00000000-0000-4000-8000-00000000d204'))
   and (select assignee_name = 'Test Admin' and assignee_title = 'Good Idea Team'
    from public.agency_project_list('00000000-0000-4000-8000-00000000d205')));
+-- New projects pick up the agency's account manager (0039), so clear this one first.
+:as_owner
+update public.projects set client_assignee = null where id = '00000000-0000-4000-8000-00000000d203';
+:as_agency
 select t.ok('agency: a project with nobody assigned shows no name and no title',
   (select assignee_name is null and assignee_title is null
    from public.agency_project_list('00000000-0000-4000-8000-00000000d203')));

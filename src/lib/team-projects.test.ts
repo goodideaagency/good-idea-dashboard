@@ -212,5 +212,6 @@ describe('small helpers', () => {
   it('makes service keys readable', () => {
     expect(serviceLabel('white_label_ppc')).toBe('White label ppc')
     expect(serviceLabel(null)).toBe('')
+    expect(serviceLabel('ppc-account-setup-paid')).toBe('PPC Account Set Up')
   })
 })

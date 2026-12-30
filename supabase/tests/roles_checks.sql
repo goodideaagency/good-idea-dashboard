@@ -104,9 +104,10 @@ select t.ok('no policy was added to any table that existed before (agencies, acc
 -- original rule of that guard behaves as before.
 -- Another: migration 0038 makes handle_new_user() skip the agency for an invited team member.
 -- team_member_checks.sql proves an ordinary sign-up still gets its agency.
+-- And 0039 stops intake answers announcing themselves; team_notification_checks.sql covers it.
 select t.ok('every pre-existing function has identical code',
   (select count(*) from t.function_before b
-   where b.sig not like '%project_internal_guard%' and b.sig not like '%handle_new_user%' and not exists (
+   where b.sig not like '%project_internal_guard%' and b.sig not like '%handle_new_user%' and b.sig not like '%team_notif_on_message()%' and not exists (
      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.oid::regprocedure::text = b.sig
        and md5(pg_get_functiondef(p.oid)) = b.h)) = 0);

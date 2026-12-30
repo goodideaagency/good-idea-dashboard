@@ -64,7 +64,8 @@ export async function createIntakeProject(input: IntakeProjectInput): Promise<Ok
     .single()
   if (error || !project) return { ok: false }
 
-  const note = input.summary.trim() || '_No details were provided._'
+  // The notes view has no headings, so section titles are saved as bold lines.
+  const note = input.summary.replace(/^#{1,6}\s+(.*)$/gm, '**$1**').trim() || '_No details were provided._'
   const { error: noteError } = await admin.from('project_notes').insert({
     project_id: project.id,
     author_user_id: null,

@@ -26,6 +26,12 @@ select t.ok('a new request tells the admin and the managing account manager',
   t.got('a001', 'request') = 1 and t.got('a002', 'request') = 1);
 select t.ok('...and nobody else (work-only account manager, ads managers, inactive staff, the agency)',
   t.got('a003', 'request') + t.got('a005', 'request') + t.got('a006', 'request') + t.got('a007', 'request') + t.got('a008', 'request') = 0);
+select t.ok('a new project goes to the account manager who manages the agency',
+  (select client_assignee from public.projects where id = '00000000-0000-4000-8000-00000000d401') = '00000000-0000-4000-8000-00000000a002');
+insert into public.project_notes (project_id, author_user_id, author_name, body) values
+  ('00000000-0000-4000-8000-00000000d401', null, 'Intake form', 'Answers');
+select t.ok('the intake answers do not announce themselves as an update',
+  not exists (select 1 from public.notifications where team_type = 'update' and task_id = '00000000-0000-4000-8000-00000000d401'));
 select t.ok('the request names who asked',
   exists (select 1 from public.notifications where team_type = 'request' and title = 'Dana Whitfield requested a new project: ZZ Notif'));
 

@@ -4,6 +4,8 @@
 // The rows come from the database function `team_project_list()`, which already returns only
 // what the signed-in staff member may see (see migration 0027). Nothing here decides access.
 
+import { MANAGED_SERVICES, ONE_TIME_SERVICES, PAID_PROJECTS } from '@/lib/service-catalog'
+
 export type TeamAssignee = { user_id: string; name: string; role: string }
 
 export type TeamProject = {
@@ -221,9 +223,12 @@ export function pillClass(color: string | null | undefined): string {
   return PILL[color ?? 'gray'] ?? PILL.gray
 }
 
-// Plain-English name for a service key, for display only ("white_label_ppc" -> "White label ppc").
+// A service's name as agencies see it, for display only. A key that is not in the catalog is tidied up
+// instead ("white_label_ppc" -> "White label ppc").
 export function serviceLabel(key: string | null): string {
   if (!key) return ''
+  const known = [...ONE_TIME_SERVICES, ...MANAGED_SERVICES, ...PAID_PROJECTS].find((s) => s.key === key)
+  if (known) return known.label
   const t = key.replace(/[_-]+/g, ' ').trim()
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
