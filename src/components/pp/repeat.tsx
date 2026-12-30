@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveRecurrence, stopRecurrence } from '@/app/team/(workspace)/work-actions'
-import { nextScheduledAfter, type Repeat } from '@/lib/work-schedule'
+import { firstScheduledOnOrAfter, nextScheduledAfter, type Repeat } from '@/lib/work-schedule'
 import type { RecurrenceInfo, WorkTarget } from '@/lib/team-data'
 import { CHEV } from './icons'
 import { ordinal, shortRepeat, WEEKDAY_NAMES } from './format'
@@ -171,7 +171,7 @@ export function RepeatPopover({
     const start = first - new Date(first).getUTCDay() * DAY
     const end = start + 42 * DAY
     const set = new Set<number>()
-    let c = parse(nextScheduledAfter(rule, iso(parse(base) - DAY)))
+    let c = parse(firstScheduledOnOrAfter(rule, base))
     for (let i = 0; i < 400 && c < end; i++) {
       set.add(c)
       c = parse(nextScheduledAfter(rule, iso(c)))

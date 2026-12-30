@@ -21,14 +21,14 @@ describe('nextScheduledAfter matches the database', () => {
   })
   it('every N days', () => {
     const r = { kind: 'every_n_days' as const, interval: 10, anchor: '2026-01-01' }
-    expect(nextScheduledAfter(r, '2026-01-01')).toBe('2026-01-11')
-    expect(nextScheduledAfter(r, '2026-01-10')).toBe('2026-01-11')
-    expect(nextScheduledAfter(r, '2026-01-11')).toBe('2026-01-21')
+    expect(nextScheduledAfter(r, '2026-01-01')).toBe('2026-01-12') // the 11th is a Sunday
+    expect(nextScheduledAfter(r, '2026-01-10')).toBe('2026-01-12')
+    expect(nextScheduledAfter(r, '2026-01-12')).toBe('2026-01-21')
   })
   it('monthly on the 31st lands on the last day of shorter months and returns to the 31st', () => {
     const r = { kind: 'monthly' as const, interval: null, anchor: '2026-01-31' }
-    expect(nextScheduledAfter(r, '2026-01-31')).toBe('2026-02-28')
-    expect(nextScheduledAfter(r, '2026-02-28')).toBe('2026-03-31')
+    expect(nextScheduledAfter(r, '2026-01-31')).toBe('2026-03-02') // Feb 28 is a Saturday
+    expect(nextScheduledAfter(r, '2026-03-02')).toBe('2026-03-31')
     expect(nextScheduledAfter(r, '2026-03-30')).toBe('2026-03-31')
     expect(nextScheduledAfter(r, '2026-03-31')).toBe('2026-04-30')
   })
@@ -37,7 +37,7 @@ describe('nextScheduledAfter matches the database', () => {
     const r = { kind: 'monthly' as const, interval: null, anchor: '2026-03-15' }
     expect(nextScheduledAfter(r, '2026-12-15')).toBe('2027-01-15')
     expect(nextScheduledAfter(r, '2026-03-15')).toBe('2026-04-15')
-    expect(nextScheduledAfter({ kind: 'monthly', interval: null, anchor: '2026-01-15' }, '2026-01-20')).toBe('2026-02-15')
+    expect(nextScheduledAfter({ kind: 'monthly', interval: null, anchor: '2026-01-15' }, '2026-01-20')).toBe('2026-02-16')
   })
   it('weekly, every day of a year: always after, within 7 days, on a 7-day step', () => {
     const start = Date.UTC(2026, 0, 5)
@@ -52,6 +52,22 @@ describe('nextScheduledAfter matches the database', () => {
   })
   it('refuses every 0 days', () => {
     expect(() => nextScheduledAfter({ kind: 'every_n_days', interval: 0, anchor: '2026-01-01' }, '2026-01-02')).toThrow()
+  })
+})
+
+describe('weekends move to Monday', () => {
+  it('moves the one date and keeps the schedule on its own day', () => {
+    const r = { kind: 'monthly' as const, interval: null, anchor: '2026-12-30' }
+    expect(upcomingDates(r, '2027-01-01', 3)).toEqual(['2027-02-01', '2027-03-01', '2027-03-30'])
+  })
+  it('counts a weekend date as the Monday it lands on', () => {
+    const saturdays = { kind: 'weekly' as const, interval: null, anchor: '2027-01-02' }
+    expect(upcomingDates(saturdays, '2027-01-10', 2)).toEqual(['2027-01-11', '2027-01-18'])
+    expect(describeRepeat(saturdays)).toBe('Every week on Monday')
+  })
+  it('never lands on a weekend, and never repeats a date, even every day', () => {
+    const daily = { kind: 'every_n_days' as const, interval: 1, anchor: '2027-01-01' }
+    expect(upcomingDates(daily, '2027-01-01', 4)).toEqual(['2027-01-01', '2027-01-04', '2027-01-05', '2027-01-06'])
   })
 })
 

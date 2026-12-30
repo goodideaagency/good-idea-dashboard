@@ -55,10 +55,12 @@ export function shortRepeat(r: { cadence_kind: 'weekly' | 'monthly' | 'every_n_d
   if (!r) return 'Set recurring'
   const [y, m, d] = r.anchor_date.split('-').map(Number)
   const anchor = new Date(Date.UTC(y, m - 1, d))
-  if (r.cadence_kind === 'weekly') return `Weekly · ${WEEKDAYS[anchor.getUTCDay()]}s`
+  // A weekend start day lands on Monday, so that is the day to show.
+  const wd = anchor.getUTCDay() === 6 || anchor.getUTCDay() === 0 ? 1 : anchor.getUTCDay()
+  if (r.cadence_kind === 'weekly') return `Weekly · ${WEEKDAYS[wd]}s`
   if (r.cadence_kind === 'monthly') return `Monthly · ${d >= 29 ? 'last day' : ordinal(d)}`
   const n = r.interval_days ?? 0
   if (n === 1) return 'Daily'
-  if (n > 1 && n % 7 === 0) return n === 7 ? `Weekly · ${WEEKDAYS[anchor.getUTCDay()]}s` : `Every ${n / 7} weeks · ${WEEKDAYS[anchor.getUTCDay()]}s`
+  if (n > 1 && n % 7 === 0) return n === 7 ? `Weekly · ${WEEKDAYS[wd]}s` : `Every ${n / 7} weeks · ${WEEKDAYS[wd]}s`
   return `Every ${n} days`
 }

@@ -34,12 +34,12 @@ select t.ok('weekly: on a scheduled date the next is a week later',
 select t.ok('a date before the anchor returns the anchor',
   public.schedule_next_after('weekly', null, date '2026-01-05', date '2025-12-01') = date '2026-01-05');
 select t.ok('every 10 days: from the anchor, from just before a date, and from a date',
-  public.schedule_next_after('every_n_days', 10, date '2026-01-01', date '2026-01-01') = date '2026-01-11'
-  and public.schedule_next_after('every_n_days', 10, date '2026-01-01', date '2026-01-10') = date '2026-01-11'
-  and public.schedule_next_after('every_n_days', 10, date '2026-01-01', date '2026-01-11') = date '2026-01-21');
+  public.schedule_next_after('every_n_days', 10, date '2026-01-01', date '2026-01-01') = date '2026-01-12'
+  and public.schedule_next_after('every_n_days', 10, date '2026-01-01', date '2026-01-10') = date '2026-01-12'
+  and public.schedule_next_after('every_n_days', 10, date '2026-01-01', date '2026-01-12') = date '2026-01-21');
 select t.ok('monthly on the 31st falls on the last day of shorter months, and returns to the 31st',
-  public.schedule_next_after('monthly', null, date '2026-01-31', date '2026-01-31') = date '2026-02-28'
-  and public.schedule_next_after('monthly', null, date '2026-01-31', date '2026-02-28') = date '2026-03-31'
+  public.schedule_next_after('monthly', null, date '2026-01-31', date '2026-01-31') = date '2026-03-02'
+  and public.schedule_next_after('monthly', null, date '2026-01-31', date '2026-03-02') = date '2026-03-31'
   and public.schedule_next_after('monthly', null, date '2026-01-31', date '2026-03-30') = date '2026-03-31'
   and public.schedule_next_after('monthly', null, date '2026-01-31', date '2026-03-31') = date '2026-04-30');
 select t.ok('monthly in a leap year lands on Feb 29',
@@ -47,7 +47,7 @@ select t.ok('monthly in a leap year lands on Feb 29',
 select t.ok('monthly rolls over the year and keeps the day',
   public.schedule_next_after('monthly', null, date '2026-03-15', date '2026-12-15') = date '2027-01-15'
   and public.schedule_next_after('monthly', null, date '2026-03-15', date '2026-03-15') = date '2026-04-15'
-  and public.schedule_next_after('monthly', null, date '2026-01-15', date '2026-01-20') = date '2026-02-15');
+  and public.schedule_next_after('monthly', null, date '2026-01-15', date '2026-01-20') = date '2026-02-16');
 select t.ok('first_scheduled_on_or_after keeps a scheduled date and rounds up otherwise',
   public.first_scheduled_on_or_after('weekly', null, date '2026-01-05', date '2026-01-12') = date '2026-01-12'
   and public.first_scheduled_on_or_after('weekly', null, date '2026-01-05', date '2026-01-13') = date '2026-01-19');
@@ -59,10 +59,21 @@ select t.ok('weekly, every day of a year: always the next date, on a 7-day step 
    from (select d::date as d, public.schedule_next_after('weekly', null, date '2026-01-05', d::date) as r
          from generate_series(date '2026-01-05', date '2026-12-31', interval '1 day') d) x));
 select t.ok('monthly on the 31st, every day for three years: always after, within 31 days, on the right day',
-  (select bool_and(r > d and r - d <= 31
-                   and extract(day from r) = least(31, extract(day from (date_trunc('month', r) + interval '1 month - 1 day'))))
+  (select bool_and(r > d and r - d <= 33 and extract(isodow from r) < 6
+                   and exists (select 1 from generate_series(0, 2) k
+                               where (r - k) = (date_trunc('month', r - k) + interval '1 month - 1 day')::date
+                                 and public.schedule_off_weekend(r - k) = r))
    from (select d::date as d, public.schedule_next_after('monthly', null, date '2026-01-31', d::date) as r
          from generate_series(date '2026-01-31', date '2028-12-31', interval '1 day') d) x));
+
+select t.ok('a weekend date lands on the Monday, and the next one is back on its own day',
+  public.schedule_next_after('monthly', null, date '2026-12-30', date '2026-12-30') = date '2027-02-01'
+  and public.schedule_next_after('monthly', null, date '2026-12-30', date '2027-03-01') = date '2027-03-30');
+select t.ok('on or after a Sunday, Saturday''s work is the Monday',
+  public.first_scheduled_on_or_after('weekly', null, date '2027-01-02', date '2027-01-10') = date '2027-01-11');
+select t.ok('every day of a year, nothing repeating lands on a weekend',
+  (select bool_and(extract(isodow from public.schedule_next_after('every_n_days', 1, date '2027-01-01', d::date)) < 6)
+   from generate_series(date '2027-01-01', date '2027-12-31', interval '1 day') d));
 
 -- ---------------------------------------------------------------------------------------
 -- 2. Templates: only an admin writes them (decision D3); staff read; agencies get nothing
@@ -125,7 +136,7 @@ insert into public.projects (id, agency_id, account_id, title, service_key) valu
   ('00000000-0000-4000-8000-00000000d209', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c001', 'ZZ Rec 209', null);
 
 select t.ok('a new project of a templated service repeats weekly from today, first due a week out',
-  (select r.cadence_kind = 'weekly' and r.anchor_date = t.today() and pi.internal_due_date = t.today() + 7
+  (select r.cadence_kind = 'weekly' and r.anchor_date = t.today() and pi.internal_due_date = public.schedule_off_weekend(t.today() + 7)
    from public.work_recurrence r join public.project_internal pi on pi.project_id = r.project_id
    where r.project_id = '00000000-0000-4000-8000-00000000d201'));
 select t.ok('...and starts with the template checklist, in order, nothing ticked',
@@ -419,11 +430,11 @@ select t.ok('...and a weekly repeat ignores the interval it was handed',
 -- A due date that is LATER than the next scheduled date, but still on the new schedule, must be kept
 -- (an admin changing the repeat should not pull a deliberately later date back).
 select t.ok('admin: puts the due date 10 days out by hand',
-  t.changed($q$update public.project_internal set internal_due_date = t.today() + 10 where project_id = '00000000-0000-4000-8000-00000000d202'$q$) = 1);
+  t.changed($q$update public.project_internal set internal_due_date = public.schedule_off_weekend(t.today() + 10) where project_id = '00000000-0000-4000-8000-00000000d202'$q$) = 1);
 select t.ok('admin: changing the repeat to a weekly schedule that includes that date keeps it',
-  public.set_work_recurrence('00000000-0000-4000-8000-00000000d202', null, 'weekly', null, t.today() + 10 - 14) = t.today() + 10);
+  public.set_work_recurrence('00000000-0000-4000-8000-00000000d202', null, 'weekly', null, t.today() + 10 - 14) = public.schedule_off_weekend(t.today() + 10));
 select t.ok('...and the stored due date really is still that date',
-  (select internal_due_date = t.today() + 10 from public.project_internal where project_id = '00000000-0000-4000-8000-00000000d202'));
+  (select internal_due_date = public.schedule_off_weekend(t.today() + 10) from public.project_internal where project_id = '00000000-0000-4000-8000-00000000d202'));
 select t.ok('admin: setting it again does not create a second row',
   (select count(*) from public.work_recurrence where project_id = '00000000-0000-4000-8000-00000000d202') = 1);
 select t.ok('admin: can put a repeat on a plain project; it gets the service template checklist only if it has a service',
@@ -495,11 +506,11 @@ select t.ok('an ads manager cannot move the due date by hand (only the cycle com
 -- S1: three days late, the next scheduled date is still ahead
 select t.ok('S1: an ads manager completes a cycle that is 3 days late; the schedule does not move',
   (select (r->>'already_done')::boolean = false and (r->>'cycle_number')::int = 1 and (r->>'late_days')::int = 3
-          and (r->>'skipped_count')::int = 0 and (r->>'next_due')::date = t.today() + 4
+          and (r->>'skipped_count')::int = 0 and (r->>'next_due')::date = public.schedule_off_weekend(t.today() + 4)
    from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d206', null, t.today() - 3, '  Wrapped up  ') as r) x));
 :as_owner
 select t.ok('S1: the next due date is the NEXT SCHEDULED date (today + 4), not "completion day + a week"',
-  (select internal_due_date = t.today() + 4 from public.project_internal where project_id = '00000000-0000-4000-8000-00000000d206'));
+  (select internal_due_date = public.schedule_off_weekend(t.today() + 4) from public.project_internal where project_id = '00000000-0000-4000-8000-00000000d206'));
 select t.ok('S1: the internal status went from Complete to Scheduled (migration 0034: the round is finished until it wakes up)',
   (select s.key = 'scheduled' from public.project_internal pi join public.status_definitions s on s.id = pi.internal_status_id where pi.project_id = '00000000-0000-4000-8000-00000000d206'));
 select t.ok('S1: the cycle was recorded with who, when, lateness and the trimmed report',
@@ -517,7 +528,7 @@ select t.ok('S1: the live checklist was cleared for the next cycle (same items, 
 -- S4: a double click
 :as_ads_c
 select t.ok('S4: clicking Complete twice records ONE cycle (the second call is told it is already done)',
-  (select (r->>'already_done')::boolean and (r->>'next_due')::date = t.today() + 4
+  (select (r->>'already_done')::boolean and (r->>'next_due')::date = public.schedule_off_weekend(t.today() + 4)
    from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d206', null, t.today() - 3, null) as r) x)
   and (select count(*) from public.work_cycles where project_id = '00000000-0000-4000-8000-00000000d206') = 1);
 select t.ok('S4: a stale or empty expected date is also treated as already done',
@@ -527,8 +538,8 @@ select t.ok('S4: a stale or empty expected date is also treated as already done'
 -- S5: the second cycle, done by an account manager
 :as_am_mgr
 select t.ok('S5: the second cycle is number 2, on time, next due a week after the one before',
-  (select (r->>'cycle_number')::int = 2 and (r->>'late_days')::int = 0 and (r->>'next_due')::date = t.today() + 11
-   from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d206', null, t.today() + 4, null) as r) x));
+  (select (r->>'cycle_number')::int = 2 and (r->>'late_days')::int = 0 and (r->>'next_due')::date = public.schedule_off_weekend(t.today() + 11)
+   from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d206', null, public.schedule_off_weekend(t.today() + 4), null) as r) x));
 :as_owner
 select t.ok('S5: history keeps both cycles, the second with no report',
   (select count(*) = 2 and bool_and(case when cycle_number = 2 then report is null and completed_by_name = 'Test AM Manage' else true end)
@@ -537,16 +548,16 @@ select t.ok('S5: history keeps both cycles, the second with no report',
 -- S2: several cycles behind: the missed dates are skipped and noted (D4b)
 :as_ads_c
 select t.ok('S2: three weeks late: missed dates are skipped and recorded, the next due date is the first scheduled date from today',
-  (select (r->>'skipped_count')::int = 2 and (r->>'late_days')::int = 21 and (r->>'next_due')::date = t.today()
+  (select (r->>'skipped_count')::int = 2 and (r->>'late_days')::int = 21 and (r->>'next_due')::date = public.schedule_off_weekend(t.today())
    from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d207', null, t.today() - 21, null) as r) x));
 :as_owner
 select t.ok('S2: the skipped dates are listed in the history',
-  (select skipped_dates = array[t.today() - 14, t.today() - 7] and skipped_count = 2 from public.work_cycles where project_id = '00000000-0000-4000-8000-00000000d207'));
+  (select skipped_dates = array[public.schedule_off_weekend(t.today() - 14), public.schedule_off_weekend(t.today() - 7)] and skipped_count = 2 from public.work_cycles where project_id = '00000000-0000-4000-8000-00000000d207'));
 
 -- S3: finished early
 :as_ads_c
 select t.ok('S3: finished early: no lateness, next due is the date after the current one',
-  (select (r->>'late_days')::int = 0 and (r->>'skipped_count')::int = 0 and (r->>'next_due')::date = t.today() + 10
+  (select (r->>'late_days')::int = 0 and (r->>'skipped_count')::int = 0 and (r->>'next_due')::date = public.schedule_off_weekend(t.today() + 10)
    from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d208', null, t.today() + 3, null) as r) x));
 
 -- S6: template-driven project: the checklist is rebuilt from the CURRENT template
@@ -556,7 +567,7 @@ update public.checklist_items set done = true where project_id = '00000000-0000-
 update public.service_template_items set body = 'Check spend (updated)' where service_key = 'zz_managed' and kind = 'work' and position = 1;
 :as_ads_c
 select t.ok('S6: completing the cycle of a templated project',
-  (select (r->>'cycle_number')::int = 1 and (r->>'next_due')::date = t.today() + 14
+  (select (r->>'cycle_number')::int = 1 and (r->>'next_due')::date = public.schedule_off_weekend(t.today() + 14)
    from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d201', null, t.today() + 7, 'All good') as r) x));
 select t.ok('S6: the checklist was rebuilt from the current template: 3 items, nothing ticked, new wording',
   (select count(*) = 3 and not bool_or(done) and bool_or(body = 'Check spend (updated)')
@@ -585,7 +596,7 @@ insert into public.work_recurrence (project_id, cadence_kind, interval_days, anc
 update public.project_internal set internal_due_date = t.today() - 450 where project_id = '00000000-0000-4000-8000-00000000d209';
 :as_am_mgr
 select t.ok('S10: a daily task 450 days behind still completes, and the next due date is today',
-  (select (r->>'next_due')::date = t.today() from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d209', null, t.today() - 450, null) as r) x));
+  (select (r->>'next_due')::date = public.schedule_off_weekend(t.today()) from (select public.complete_work_cycle('00000000-0000-4000-8000-00000000d209', null, t.today() - 450, null) as r) x));
 :as_owner
 select t.ok('S10: at most 60 skipped dates are listed (the count is capped too)',
   (select cardinality(skipped_dates) = 60 and skipped_count >= 60 from public.work_cycles where project_id = '00000000-0000-4000-8000-00000000d209'));

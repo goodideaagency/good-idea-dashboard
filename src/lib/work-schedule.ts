@@ -37,8 +37,29 @@ function lastDayOfMonth(year: number, month0: number): number {
   return new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate()
 }
 
+// Nothing repeating falls on a weekend: a Saturday or Sunday date lands on the Monday after. The
+// schedule itself does not move.
+export function offWeekend(iso: string): string {
+  const d = parseDate(iso)
+  const day = d.getUTCDay()
+  const add = day === 6 ? 2 : day === 0 ? 1 : 0
+  return add ? fmt(new Date(d.getTime() + add * DAY_MS)) : iso
+}
+
 // The first scheduled date STRICTLY AFTER `after`. Mirrors schedule_next_after() in the database.
 export function nextScheduledAfter(r: Repeat, after: string): string {
+  return offWeekend(plainNextAfter(r, after))
+}
+
+// The first scheduled date ON OR AFTER `from`. Mirrors first_scheduled_on_or_after().
+export function firstScheduledOnOrAfter(r: Repeat, from: string): string {
+  let plain = plainNextAfter(r, fmt(new Date(parseDate(from).getTime() - 3 * DAY_MS)))
+  while (offWeekend(plain) < from) plain = plainNextAfter(r, plain)
+  return offWeekend(plain)
+}
+
+// The calendar date before weekends are considered.
+function plainNextAfter(r: Repeat, after: string): string {
   const anchor = parseDate(r.anchor)
   const a = parseDate(after)
   if (a < anchor) return r.anchor
@@ -64,8 +85,7 @@ export function nextScheduledAfter(r: Repeat, after: string): string {
 // The next `count` scheduled dates on or after `from`.
 export function upcomingDates(r: Repeat, from: string, count: number): string[] {
   const out: string[] = []
-  const dayBefore = fmt(new Date(parseDate(from).getTime() - DAY_MS))
-  let cursor = nextScheduledAfter(r, dayBefore)
+  let cursor = firstScheduledOnOrAfter(r, from)
   for (let i = 0; i < count; i++) {
     out.push(cursor)
     cursor = nextScheduledAfter(r, cursor)
@@ -84,7 +104,7 @@ function ordinal(n: number): string {
 // "Every week on Monday", "Every month on the 15th", "Every 10 days".
 export function describeRepeat(r: Repeat): string {
   const anchor = parseDate(r.anchor)
-  if (r.kind === 'weekly') return `Every week on ${WEEKDAY[anchor.getUTCDay()]}`
+  if (r.kind === 'weekly') return `Every week on ${WEEKDAY[parseDate(offWeekend(r.anchor)).getUTCDay()]}`
   if (r.kind === 'monthly') {
     const d = anchor.getUTCDate()
     return d >= 29 ? `Every month on the ${ordinal(d)} (the last day of shorter months)` : `Every month on the ${ordinal(d)}`
