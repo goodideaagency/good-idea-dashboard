@@ -173,6 +173,7 @@ export const ADMIN_FOOTER_REASON =
 export type AdminEventKind =
   | 'service_added'
   | 'credit_project'
+  | 'paid_project'
   | 'payment_failed'
   | 'cancellation_scheduled'
   | 'subscription_canceled'
@@ -184,6 +185,7 @@ export type AdminEventKind =
 const ADMIN_SUBJECT_PREFIX: Record<AdminEventKind, string> = {
   service_added: 'New Service Added',
   credit_project: 'New Credit Project',
+  paid_project: 'New Paid Project',
   payment_failed: 'Payment Failed',
   cancellation_scheduled: 'Cancellation Scheduled',
   subscription_canceled: 'Subscription Canceled',

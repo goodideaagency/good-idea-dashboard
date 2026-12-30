@@ -106,12 +106,13 @@ const projectLink = (id?: string | null) => {
 // ---------------------------------------------------------------------------
 
 export type AdminEvent = {
-  kind: 'service_added' | 'credit_project'
+  kind: 'service_added' | 'credit_project' | 'paid_project'
   agencyName: string // our customer (the agency)
   clientName: string // the agency's client (accounts.name)
   serviceTitle: string
   accountId: string
   credits?: number // credit projects only
+  paid?: string // one-off paid projects only, e.g. "$1,000"
   requestedBy?: string // the agency user's email
   projectId?: string | null // the project our team works from
 }
@@ -126,6 +127,7 @@ export async function notifyAdmins(event: AdminEvent): Promise<void> {
       { label: 'Client', value: event.clientName },
       { label: 'Service', value: event.serviceTitle },
       { label: 'Credits', value: event.credits !== undefined ? `${event.credits} credits` : '' },
+      { label: 'Paid', value: event.paid ?? '' },
       { label: 'Requested by', value: event.requestedBy ?? '' },
     ],
     button: { label: 'View client', path: `/admin/accounts/${event.accountId}` },

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
-import { getManagedServiceByPriceId, getServiceByKey } from '@/lib/service-catalog'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getManagedServiceByPriceId, getServiceByKey, getPaidProjectByKey } from '@/lib/service-catalog'
 import { listFormDraftsForAgency } from '@/lib/form-drafts'
 
 // One project as an agency sees it: the client-facing side only. `status` is the lower-case status
@@ -116,14 +117,34 @@ export async function listIncompleteForms(
   tasks: ProjectTask[]
 ): Promise<IncompleteForm[]> {
   const supabase = await createClient()
-  const [{ data: subs }, drafts] = await Promise.all([
+  const [{ data: subs }, drafts, { data: paidRows }] = await Promise.all([
     supabase
       .from('subscriptions')
-      .select('account_id, stripe_price_id, accounts(name)')
+      .select('account_id, stripe_price_id, created_at, accounts(name)')
       .eq('agency_id', agencyId)
       .in('status', ['active', 'trialing']),
     listFormDraftsForAgency(agencyId),
+    supabase
+      .from('paid_projects')
+      .select('id, project_key, accounts(name)')
+      .eq('agency_id', agencyId)
+      .neq('status', 'submitted'),
   ])
+
+  // Sent-in forms, only needed for services that can't be told apart by their
+  // project name. Service-role read: the table has no policies, so it is scoped
+  // to this agency here.
+  const needsSubmissions = (subs ?? []).some(
+    (s) => getManagedServiceByPriceId(s.stripe_price_id ?? '')?.trackIntakeBySubmission
+  )
+  const { data: sentForms } = needsSubmissions
+    ? await createAdminClient()
+        .from('intake_submissions')
+        .select('account_id, context, created_at')
+        .eq('agency_id', agencyId)
+        .eq('kind', 'managed_service_intake')
+        .neq('status', 'pending') // 'pending' means the project was never created
+    : { data: [] }
 
   const results: IncompleteForm[] = []
 
@@ -134,7 +155,15 @@ export async function listIncompleteForms(
     const service = getManagedServiceByPriceId(priceId)
     if (!service) continue
 
-    const alreadyDone = tasks.some((t) => t.accountId === accountId && t.serviceKey === service.key)
+    const alreadyDone = service.trackIntakeBySubmission
+      ? (sentForms ?? []).some(
+          (f) =>
+            f.account_id === accountId &&
+            (f.context as { price_id?: string } | null)?.price_id === priceId &&
+            // A form sent for an earlier, since-canceled purchase doesn't count.
+            Date.parse(f.created_at) >= Date.parse(sub.created_at)
+        )
+      : tasks.some((t) => t.accountId === accountId && t.serviceKey === service.key)
     if (alreadyDone) continue
 
     const matchingDraft = drafts.find(
@@ -147,6 +176,20 @@ export async function listIncompleteForms(
       status: matchingDraft ? 'draft' : 'not_started',
       updatedAt: matchingDraft?.updatedAt ?? null,
       href: `/dashboard/onboarding/${priceId}?account_id=${accountId}`,
+    })
+  }
+
+  // A one-off project paid in dollars, still waiting for its form.
+  for (const paid of paidRows ?? []) {
+    const project = getPaidProjectByKey(paid.project_key)
+    if (!project) continue
+    const draft = drafts.find((d) => d.kind === 'service_request' && d.context.paid_project_id === paid.id)
+    results.push({
+      label: project.label,
+      accountName: (paid.accounts as { name?: string } | null)?.name ?? 'Unknown client',
+      status: draft ? 'draft' : 'not_started',
+      updatedAt: draft?.updatedAt ?? null,
+      href: `/dashboard/paid-project/setup/${paid.id}`,
     })
   }
 

@@ -182,9 +182,24 @@ export async function setAccountArchived(formData: FormData) {
       }
     }
 
-    // A credit-funded service (it carries a credit cost) that is not complete yet.
+    // One-off projects paid in dollars. (The clickup_* column holds our own project id here.)
+    const { data: paidProjects } = await admin
+      .from('paid_projects')
+      .select('status, clickup_client_task_id')
+      .eq('account_id', accountId)
+    if ((paidProjects ?? []).some((p) => p.status !== 'submitted')) {
+      redirect(
+        `/dashboard/clients/${accountId}?error=` +
+          encodeURIComponent(`Can't archive -- a paid project is still waiting for its setup form.`)
+      )
+    }
+    const paidIds = new Set((paidProjects ?? []).map((p) => p.clickup_client_task_id))
+
+    // A credit-funded or one-off paid service that is not complete yet.
     const projects = await listProjectTasksForAgency().catch(() => ({ tasks: [] }))
-    const stillOpen = projects.tasks.find((t) => t.accountId === accountId && t.creditCost !== null && !t.statusDone)
+    const stillOpen = projects.tasks.find(
+      (t) => t.accountId === accountId && (t.creditCost !== null || paidIds.has(t.id)) && !t.statusDone
+    )
     if (stillOpen) {
       redirect(
         `/dashboard/clients/${accountId}?error=` +

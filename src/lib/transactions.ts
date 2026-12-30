@@ -89,13 +89,15 @@ export async function listAllInvoices(limit = 100): Promise<Txn[]> {
 // Stripe does not turn into an invoice -- so it never appears in the
 // invoice lists above, even though the agency was really charged and
 // credited. Read them from the checkout sessions instead, keeping only
-// the ones this platform created (metadata.credit_topup) that actually
-// got paid, and pulling the receipt from the underlying charge.
+// the ones this platform created (metadata.credit_topup, or paid_project for
+// one-off projects bought in dollars) that actually got paid, and pulling the
+// receipt from the underlying charge.
 const TOPUP_EXPAND = ['data.line_items', 'data.payment_intent.latest_charge']
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeTopup(sess: any): Txn | null {
-  if (sess.mode !== 'payment' || sess.metadata?.credit_topup !== 'true') return null
+  if (sess.mode !== 'payment') return null
+  if (sess.metadata?.credit_topup !== 'true' && !sess.metadata?.paid_project) return null
   if (sess.payment_status !== 'paid') return null
   const pi = sess.payment_intent && typeof sess.payment_intent === 'object' ? sess.payment_intent : null
   const charge = pi?.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null
@@ -108,7 +110,11 @@ function normalizeTopup(sess: any): Txn | null {
     number: null,
     url: charge?.receipt_url ?? null,
     subscriptionId: null,
-    label: sess.line_items?.data?.[0]?.description ?? 'Credit top-up',
+    // A one-off project belongs to a client, so show the client like a
+    // subscription row does. A top-up has no client, so show what was bought.
+    label: sess.metadata?.paid_project
+      ? (sess.metadata.account_name ?? sess.line_items?.data?.[0]?.description ?? 'Project')
+      : (sess.line_items?.data?.[0]?.description ?? 'Credit top-up'),
     agencyName: sess.metadata?.agency_name ?? null,
   }
 }

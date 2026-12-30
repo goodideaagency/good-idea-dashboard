@@ -4,6 +4,8 @@ import {
   MANAGED_SERVICES,
   getServiceByKey,
   getManagedServiceByPriceId,
+  PAID_PROJECTS,
+  getPaidProjectByKey,
   buildInternalTaskName,
 } from './service-catalog'
 
@@ -59,8 +61,31 @@ describe('managed (subscription) services', () => {
   })
 })
 
+describe('dollar one-off projects', () => {
+  it('has a unique key and price id, separate from the other catalogs', () => {
+    const keys = [...ONE_TIME_SERVICES, ...MANAGED_SERVICES, ...PAID_PROJECTS].map((s) => s.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    const prices = [...MANAGED_SERVICES, ...PAID_PROJECTS].map((s) => s.priceId)
+    expect(new Set(prices).size).toBe(prices.length)
+  })
+
+  it('has a real-looking price id and both ClickUp lists', () => {
+    for (const p of PAID_PROJECTS) {
+      expect(p.priceId, p.key).toMatch(/^price_[A-Za-z0-9]+$/)
+      expect(p.internalListId.trim(), p.key).not.toBe('')
+      expect(p.formListId.trim(), p.key).not.toBe('')
+      expect(p.fieldIds.length, p.key).toBeGreaterThan(0)
+    }
+  })
+
+  it('finds a project by key', () => {
+    expect(getPaidProjectByKey(PAID_PROJECTS[0].key)).toBe(PAID_PROJECTS[0])
+    expect(getPaidProjectByKey('not-a-real-project')).toBeUndefined()
+  })
+})
+
 describe('intake form field lists', () => {
-  const all = [...ONE_TIME_SERVICES, ...MANAGED_SERVICES]
+  const all = [...ONE_TIME_SERVICES, ...MANAGED_SERVICES, ...PAID_PROJECTS]
 
   it('lists each field at most once per service', () => {
     for (const s of all) {
