@@ -1,5 +1,9 @@
 import { RichTextView } from '@/components/rich-text-view'
 import { FileLink } from '@/components/file-link'
+import { AttachmentTile } from '@/components/attachment-tile'
+import { ImagePreview } from '@/components/image-preview'
+import { isPreviewImage, previewSrc } from '@/lib/preview'
+import { formatBytes } from '@/lib/files'
 import { ConversationComposer } from '@/components/conversation-composer'
 import { CommentComposer } from '@/components/comment-composer'
 import { deleteFile, deleteItem, editItem } from '@/app/team/(workspace)/conversation-actions'
@@ -88,10 +92,16 @@ export function ConversationPanel({
                 </div>
 
                 {attached.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="mt-2 flex flex-wrap items-start gap-3">
                     {attached.map((f) => (
-                      <div key={f.id} className="flex items-center gap-1">
-                        <FileLink fileId={f.id} name={f.file_name} size={f.size_bytes} />
+                      <div key={f.id} className={area === 'agency' ? 'flex flex-col items-center gap-1' : 'flex items-end gap-1'}>
+                        {area === 'agency' ? (
+                          <AttachmentTile fileId={f.id} name={f.file_name} size={f.size_bytes} />
+                        ) : isPreviewImage(f.file_name) ? (
+                          <ImagePreview src={previewSrc(f.id)} name={f.file_name} sizeLabel={formatBytes(f.size_bytes)} look="thread" />
+                        ) : (
+                          <FileLink fileId={f.id} name={f.file_name} size={f.size_bytes} />
+                        )}
                         {!it.deleted && (isAdmin || it.is_mine) && (
                           <form action={deleteFile}>
                             <input type="hidden" name="project_id" value={projectId} />

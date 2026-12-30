@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getAgencyProject } from '@/lib/projects'
 import { listComments, listProjectFiles } from '@/lib/team-data'
 import { ConversationPanel } from '@/components/conversation-panel'
-import { FileLink } from '@/components/file-link'
+import { AttachmentTile } from '@/components/attachment-tile'
 import { StatusPill } from '@/components/status-pill'
 import { SubmitButton } from '@/components/submit-button'
 import { reopenProject } from '../actions'
@@ -107,9 +107,9 @@ export default async function ProjectDetailPage({
                 <span className="text-base font-semibold text-gray-900">Files</span>
                 <span className="text-sm text-gray-500">{clientFiles.length}</span>
               </summary>
-              <div className="flex flex-wrap gap-3 border-t border-[#f0ece0] pt-3">
+              <div className="flex flex-wrap gap-4 border-t border-[#f0ece0] pt-3">
                 {clientFiles.map((f) => (
-                  <FileLink key={f.id} fileId={f.id} name={f.file_name} size={f.size_bytes} />
+                  <AttachmentTile key={f.id} fileId={f.id} name={f.file_name} size={f.size_bytes} />
                 ))}
               </div>
             </details>

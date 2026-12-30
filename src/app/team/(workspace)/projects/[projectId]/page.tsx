@@ -17,6 +17,9 @@ import {
 } from '@/lib/team-data'
 import { Avatar } from '@/components/team-ui'
 import { checklistProgress } from '@/lib/work-schedule'
+import { ImagePreview } from '@/components/image-preview'
+import { isPreviewImage, previewSrc } from '@/lib/preview'
+import { formatBytes } from '@/lib/files'
 import { isOverdue, serviceLabel, todayInBusinessTime } from '@/lib/team-projects'
 import {
   addInternalAssignee,
@@ -582,7 +585,14 @@ export default async function TeamProjectPage({ params, searchParams }: { params
           clientFiles.map((f) => (
             <div key={f.id} className="pp-file">
               <span>
-                <PPFileLink fileId={f.id} name={f.file_name} size={f.size_bytes} variant="row" />
+                {isPreviewImage(f.file_name) ? (
+                  <>
+                    <ImagePreview src={previewSrc(f.id)} name={f.file_name} sizeLabel={formatBytes(f.size_bytes)} look="row" />
+                    <span className="pp-sz">{formatBytes(f.size_bytes)}</span>
+                  </>
+                ) : (
+                  <PPFileLink fileId={f.id} name={f.file_name} size={f.size_bytes} variant="row" />
+                )}
               </span>
               <span className="pp-vis">Client can see</span>
               <span className="pp-by">

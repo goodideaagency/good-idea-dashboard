@@ -3,13 +3,13 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatBytes, validateUpload } from '@/lib/files'
+import { validateUpload } from '@/lib/files'
 import {
   confirmAccountUpload,
   deleteAccountFile,
-  getAccountFileUrl,
   prepareAccountUpload,
 } from '@/app/dashboard/clients/file-actions'
+import { AttachmentTile } from '@/components/attachment-tile'
 
 const BUCKET = 'project-files'
 
@@ -20,10 +20,6 @@ export type AccountFileRow = {
   uploader_name: string
   uploaded_at: string
   mine: boolean
-}
-
-function when(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 // A client's own files: brand kit, logos, contracts. Download by link, add several at once, remove a
@@ -66,13 +62,6 @@ export function AccountFiles({ accountId, files }: { accountId: string; files: A
     router.refresh()
   }
 
-  async function download(id: string) {
-    setErrors([])
-    const res = await getAccountFileUrl({ fileId: id })
-    if (!res.ok) setErrors([res.error])
-    else window.location.assign(res.url)
-  }
-
   async function remove(id: string, name: string) {
     if (!window.confirm(`Remove “${name}”? This cannot be undone.`)) return
     setBusy('Removing…')
@@ -87,26 +76,18 @@ export function AccountFiles({ accountId, files }: { accountId: string; files: A
       {files.length === 0 ? (
         <p className="text-sm text-gray-400">No files yet.</p>
       ) : (
-        <ul className="divide-y divide-[#f2ede0] bg-white rounded-md border border-[#e7e2d3]">
+        <div className="flex flex-wrap items-start gap-4">
           {files.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
-              <button type="button" onClick={() => download(f.id)} className="text-left font-medium text-gray-900 underline-offset-2 hover:underline">
-                <span aria-hidden>📎 </span>
-                {f.file_name}
-              </button>
-              <span className="flex items-center gap-3 text-xs text-gray-500">
-                <span>
-                  {formatBytes(f.size_bytes)} · {f.uploader_name} · {when(f.uploaded_at)}
-                </span>
-                {f.mine && (
-                  <button type="button" onClick={() => remove(f.id, f.file_name)} className="underline underline-offset-2 hover:text-gray-900">
-                    remove
-                  </button>
-                )}
-              </span>
-            </li>
+            <div key={f.id} className="flex flex-col items-center gap-1">
+              <AttachmentTile fileId={f.id} name={f.file_name} size={f.size_bytes} source="account" />
+              {f.mine && (
+                <button type="button" onClick={() => remove(f.id, f.file_name)} className="cursor-pointer text-xs text-gray-500 underline underline-offset-2 hover:text-gray-900">
+                  remove
+                </button>
+              )}
+            </div>
           ))}
-        </ul>
+        </div>
       )}
 
       <div className="mt-3">

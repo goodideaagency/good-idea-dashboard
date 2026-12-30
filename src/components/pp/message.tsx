@@ -1,3 +1,6 @@
+import { ImagePreview } from '@/components/image-preview'
+import { isPreviewImage, previewSrc } from '@/lib/preview'
+import { formatBytes } from '@/lib/files'
 import { RichTextView } from '@/components/rich-text-view'
 import { Avatar } from '@/components/team-ui'
 import { deleteFile, deleteItem, editItem } from '@/app/team/(workspace)/conversation-actions'
@@ -57,8 +60,13 @@ export function Message({
         {attached.length > 0 && (
           <div className="pp-att">
             {attached.map((f) => (
-              <span key={f.id} className="pp-chipf">
-                <PPFileLink fileId={f.id} name={f.file_name} size={f.size_bytes} variant="chip" />
+              // A picture is not a chip: the chip's button rules would box it in.
+              <span key={f.id} className={isPreviewImage(f.file_name) ? 'pp-thumb' : 'pp-chipf'}>
+                {isPreviewImage(f.file_name) ? (
+                  <ImagePreview src={previewSrc(f.id)} name={f.file_name} sizeLabel={formatBytes(f.size_bytes)} look="thread" />
+                ) : (
+                  <PPFileLink fileId={f.id} name={f.file_name} size={f.size_bytes} variant="chip" />
+                )}
                 {!it.deleted && (isAdmin || it.is_mine) && (
                   <form action={deleteFile} style={{ display: 'inline' }}>
                     <input type="hidden" name="project_id" value={projectId} />
