@@ -7,8 +7,7 @@ import { todayInBusinessTime } from '@/lib/team-projects'
 
 const SCOPING = new Set(['scoping'])
 const QUEUE = new Set(['to do', 'queue'])
-const IN_PROGRESS = new Set(['in progress'])
-const REVIEWING = new Set(['reviewing', 'revising'])
+const IN_PROGRESS = new Set(['in progress', 'reviewing', 'revising'])
 const COMPLETE = new Set(['complete'])
 
 export default async function ProjectsPage() {
@@ -35,7 +34,6 @@ export default async function ProjectsPage() {
   const scoping = tasks.filter((t) => SCOPING.has(t.status)).sort(byName)
   const queue = tasks.filter((t) => QUEUE.has(t.status)).sort(byName)
   const inProgress = tasks.filter((t) => IN_PROGRESS.has(t.status)).sort(byName)
-  const reviewing = tasks.filter((t) => REVIEWING.has(t.status)).sort(byName)
   const ongoing = tasks.filter((t) => t.status === 'ongoing').sort(byName)
   const completed = tasks.filter((t) => COMPLETE.has(t.status)).sort(byName)
 
@@ -44,7 +42,6 @@ export default async function ProjectsPage() {
     scoping.length === 0 &&
     queue.length === 0 &&
     inProgress.length === 0 &&
-    reviewing.length === 0 &&
     ongoing.length === 0 &&
     completed.length === 0
 
@@ -67,10 +64,9 @@ export default async function ProjectsPage() {
 
       <IncompleteFormsBand rows={incompleteForms} today={today} />
       <ProjectBand title="Scoping" status="scoping" rows={scoping} today={today} />
-      <ProjectBand title="Queue" status="queue" rows={queue} today={today} />
       <ProjectBand title="In Progress" status="in progress" rows={inProgress} today={today} />
-      <ProjectBand title="Reviewing" status="reviewing" rows={reviewing} today={today} />
-      <OngoingTiles rows={ongoing} />
+      <ProjectBand title="Queue" status="queue" rows={queue} today={today} />
+      <OngoingTiles rows={ongoing} showOwner />
       <CompletedServicesAccordion rows={completed} today={today} />
     </div>
   )

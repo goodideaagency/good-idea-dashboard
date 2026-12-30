@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { FRIENDLY_TYPES, formatBytes, validateUpload } from '@/lib/files'
+import { formatBytes, validateUpload } from '@/lib/files'
 import {
   confirmAccountUpload,
   deleteAccountFile,
@@ -135,7 +135,6 @@ export function AccountFiles({ accountId, files }: { accountId: string; files: A
             {m}
           </p>
         ))}
-        <p className="mt-1 text-xs text-gray-400">Up to 25 MB each. {FRIENDLY_TYPES}.</p>
       </div>
     </div>
   )

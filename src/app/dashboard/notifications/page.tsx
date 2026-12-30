@@ -46,7 +46,6 @@ export default async function NotificationsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Notifications</h1>
-          <p className="mt-1 text-sm text-gray-500">{unreadCount > 0 ? `${unreadCount} unread` : 'You are all caught up.'}</p>
         </div>
         {unreadCount > 0 && (
           <form action={markAllNotificationsRead}>

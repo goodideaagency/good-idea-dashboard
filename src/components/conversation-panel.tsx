@@ -62,7 +62,7 @@ export function ConversationPanel({
                 <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-gray-500">
                   <span className="text-sm font-semibold text-gray-900">{it.author_label}</span>
-                  {it.author_role_title && (
+                  {area === 'team' && it.author_role_title && (
                     <span className="font-mono text-[10px] uppercase tracking-wide">{it.author_role_title}</span>
                   )}
                   <span>{formatDateTime(it.created_at)}</span>

@@ -99,7 +99,7 @@ export function ProjectBand({
 export function IncompleteFormsBand({ rows, today }: { rows: IncompleteForm[]; today: string }) {
   if (rows.length === 0) return null
   return (
-    <BandSection title="Needs completion" color="amber" icon="reviewing" count={rows.length}>
+    <BandSection title="Needs Completion" color="amber" icon="reviewing" count={rows.length}>
       <ColumnLabels labels={['Form', 'Account', 'Status', 'Last updated']} cols={FORM_COLS} />
       <ul>
         {rows.map((r, i) => (
@@ -122,7 +122,7 @@ export function IncompleteFormsBand({ rows, today }: { rows: IncompleteForm[]; t
 }
 
 // Ongoing services as flat white tiles (no tinted fill, no heavy ring).
-export function OngoingTiles({ rows, columns = 'lg:grid-cols-3' }: { rows: ProjectTask[]; columns?: string }) {
+export function OngoingTiles({ rows, columns = 'lg:grid-cols-3', showOwner = false }: { rows: ProjectTask[]; columns?: string; showOwner?: boolean }) {
   if (rows.length === 0) return null
   return (
     <div className="mt-8">
@@ -133,7 +133,7 @@ export function OngoingTiles({ rows, columns = 'lg:grid-cols-3' }: { rows: Proje
             <div>
               <p className="text-base font-semibold text-gray-900">{t.accountName}</p>
               <p className="mt-1 text-sm text-gray-600">{t.name}</p>
-              {t.assignees.length > 0 && <p className="mt-1 text-xs text-gray-500">{t.assignees.join(', ')}</p>}
+              {showOwner && <p className="mt-1 text-xs text-gray-500">{t.assignees.length > 0 ? t.assignees.join(', ') : 'Unassigned'}</p>}
               <div className="mt-3"><StatusPill status={t.status} color={t.statusColor} /></div>
             </div>
             <Link

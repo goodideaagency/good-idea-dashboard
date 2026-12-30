@@ -55,7 +55,7 @@ export default async function DashboardPage() {
         <OngoingTiles rows={ongoing} columns="lg:grid-cols-4" />
       )}
       <ProjectBand title="In Progress" status="in progress" rows={inProgress} today={today} />
-      <ProjectBand title="Ready to review" status="reviewing" rows={reviewing} today={today} />
+      <ProjectBand title="Ready to Review" status="reviewing" rows={reviewing} today={today} />
       <ProjectBand title="Upcoming" status="queue" rows={upcoming} today={today} />
     </div>
   )

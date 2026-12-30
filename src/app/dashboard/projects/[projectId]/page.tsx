@@ -57,7 +57,7 @@ export default async function ProjectDetailPage({
   const detailRows: { label: string; value: React.ReactNode }[] = [
     { label: 'Status', value: <StatusPill status={project.statusLabel} color={project.statusColor} /> },
     ...(project.assignees.length > 0
-      ? [{ label: 'Owner', value: `${project.assignees.join(', ')}${project.assigneeTitle ? ` (${project.assigneeTitle})` : ''}` }]
+      ? [{ label: 'Owner', value: project.assignees.join(', ') }]
       : []),
     ...(project.dueDate ? [{ label: 'Due', value: fmtDate(project.dueDate) }] : []),
     ...(project.dateCreated ? [{ label: 'Added', value: fmtDate(project.dateCreated) }] : []),
@@ -68,12 +68,7 @@ export default async function ProjectDetailPage({
     <div>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <nav className="font-mono text-[12px] uppercase tracking-[.025em] text-gray-500">
-            <Link href="/dashboard/projects" className="hover:text-gray-900">Projects</Link>
-            <span className="mx-2">/</span>
-            <span>{project.accountName}</span>
-          </nav>
-          <h1 className="mt-2 text-[28px] font-semibold tracking-tight text-gray-900">{project.name}</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{project.name}</h1>
           <p className="mt-1 text-sm text-gray-500">{project.accountName}</p>
         </div>
         <Link
@@ -106,7 +101,7 @@ export default async function ProjectDetailPage({
           </details>
 
           {clientFiles.length > 0 && (
-            <details className="group mt-6">
+            <details open className="group mt-6">
               <summary className="flex cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
                 {caret}
                 <span className="text-base font-semibold text-gray-900">Files</span>
