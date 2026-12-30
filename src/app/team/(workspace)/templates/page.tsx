@@ -13,7 +13,7 @@ function TemplateForm({ t }: { t?: Awaited<ReturnType<typeof listWorkTemplates>>
   return (
     <form action={saveTemplate} className="mt-3 grid max-w-xl gap-3 border border-[#e7e2d3] bg-white p-4">
       <label className="text-xs font-medium text-gray-500">
-        Service (the key the projects use, for example white-label-ppc)
+        Service (the key the projects use, for example wl-ppc)
         <input name="service_key" required defaultValue={t?.service_key ?? ''} readOnly={!!t} maxLength={80} className={fieldCls} />
       </label>
       <label className="text-xs font-medium text-gray-500">
@@ -39,6 +39,7 @@ function TemplateForm({ t }: { t?: Awaited<ReturnType<typeof listWorkTemplates>>
             <option value="weekly">Every week</option>
             <option value="monthly">Every month</option>
             <option value="every_n_days">Every N days</option>
+            <option value="once">One time (no repeat)</option>
           </select>
         </label>
         <label className="text-xs font-medium text-gray-500">
@@ -74,8 +75,8 @@ export default async function TeamTemplatesPage({ searchParams }: { searchParams
     <div>
       <h1 className="text-2xl">Templates</h1>
       <p className="mt-1 max-w-2xl text-sm text-gray-500">
-        One checklist and one schedule per service. A new project of that service starts with it, and each time a round is finished the
-        checklist is reset from the template. The date the schedule starts from is set on each project.
+        One checklist per service. A new project of that service starts with it. For a repeating service, each time a round is finished
+        the checklist is reset from the template; the date the schedule starts from is set on each project.
       </p>
       {error && <p className="mt-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {saved && !error && <p className="mt-4 bg-green-50 px-3 py-2 text-sm text-green-800">{saved}</p>}
@@ -87,7 +88,10 @@ export default async function TeamTemplatesPage({ searchParams }: { searchParams
             <summary className="cursor-pointer text-sm font-medium">
               {serviceLabel(t.service_key)} · {t.kind === 'audit' ? 'audit task' : 'project checklist'}
               <span className="ml-2 font-normal text-gray-500">
-                {describeRepeat({ kind: t.cadence_kind, interval: t.interval_days, anchor: '2000-01-03' }).replace(/ on .*/, '')}, {t.items.length}{' '}
+                {t.cadence_kind === 'once'
+                  ? 'One time'
+                  : describeRepeat({ kind: t.cadence_kind, interval: t.interval_days, anchor: '2000-01-03' }).replace(/ on .*/, '')}
+                , {t.items.length}{' '}
                 {t.items.length === 1 ? 'item' : 'items'}
                 {t.active ? '' : ' · not in use'}
               </span>

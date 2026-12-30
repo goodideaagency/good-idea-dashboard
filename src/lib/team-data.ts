@@ -275,7 +275,7 @@ export async function getInternalTask(id: string): Promise<InternalTask | null> 
 export type WorkTemplate = {
   service_key: string
   kind: 'work' | 'audit'
-  cadence_kind: 'weekly' | 'monthly' | 'every_n_days'
+  cadence_kind: 'weekly' | 'monthly' | 'every_n_days' | 'once' // once = checklist only, no repeat
   interval_days: number | null
   title: string | null
   active: boolean

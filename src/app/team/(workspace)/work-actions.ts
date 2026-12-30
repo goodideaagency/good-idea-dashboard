@@ -258,7 +258,12 @@ export async function saveTemplate(formData: FormData) {
   const kind = formData.get('kind') === 'audit' ? 'audit' : 'work'
   if (!service) fail('Enter the service this is for, for example white-label-ppc.')
   if (service.length > 80) fail('That service name is too long.')
-  const repeat = parseRepeatInput({ kind: formData.get('cadence_kind'), interval: formData.get('interval_days'), anchor: '2000-01-03' })
+  // 'once' is a checklist with no repeat (one-time services).
+  const once = formData.get('cadence_kind') === 'once'
+  if (once && kind !== 'work') fail('An audit has to repeat.')
+  const repeat = once
+    ? ({ ok: true, kind: 'once', interval: null } as const)
+    : parseRepeatInput({ kind: formData.get('cadence_kind'), interval: formData.get('interval_days'), anchor: '2000-01-03' })
   if (!repeat.ok) fail(repeat.error)
   const lines = parseChecklistLines(String(formData.get('items') ?? ''))
   if (!lines.ok) fail(lines.error)
