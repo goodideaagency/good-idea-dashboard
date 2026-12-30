@@ -193,8 +193,20 @@ export async function setAccountArchived(formData: FormData) {
       .from('service_requests')
       .select('clickup_client_task_id')
       .eq('account_id', accountId)
+    const { data: paidProjects } = await admin
+      .from('paid_projects')
+      .select('status, clickup_client_task_id')
+      .eq('account_id', accountId)
+    if ((paidProjects ?? []).some((p) => p.status !== 'submitted')) {
+      redirect(
+        `/dashboard/clients/${accountId}?error=` +
+          encodeURIComponent(`Can't archive -- a paid project is still waiting for its setup form.`)
+      )
+    }
     const openTaskIds = new Set(
-      (openRequests ?? []).map((r) => r.clickup_client_task_id).filter((v): v is string => !!v)
+      [...(openRequests ?? []), ...(paidProjects ?? [])]
+        .map((r) => r.clickup_client_task_id)
+        .filter((v): v is string => !!v)
     )
     if (openTaskIds.size > 0 && owned.clickup_list_id) {
       const tasks = await listTaskSummariesForAccount(owned.clickup_list_id).catch(() => [])

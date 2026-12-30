@@ -459,6 +459,16 @@ const MANAGED_SERVICES_BASE: ManagedServiceDef[] = [
     sections: PPC_SECTIONS,
   },
   {
+    // The $1,000/month copy of White Label PPC, first sold to Digitac.
+    priceId: 'price_1UsUCzFMJ3Zn4Zd2GB54j2fE',
+    key: 'wl-ppc-digitac-1000',
+    label: 'White Label PPC (Digitac $1,000)',
+    clientTaskName: 'White Label PPC — Monthly Management',
+    internalListId: PPC_MANAGEMENT_LIST_ID,
+    fieldIds: PPC_FIELD_IDS,
+    sections: PPC_SECTIONS,
+  },
+  {
     priceId: 'price_1S7xx2FMJ3Zn4Zd2lrdjo9SK',
     key: 'wl-meta-ads',
     label: 'White Label Meta Ads',
@@ -476,4 +486,37 @@ export const MANAGED_SERVICES: ManagedServiceDef[] = MANAGED_SERVICES_BASE.map((
 
 export function getManagedServiceByPriceId(priceId: string): ManagedServiceDef | undefined {
   return MANAGED_SERVICES.find((s) => s.priceId === priceId)
+}
+
+// A one-off project an agency pays for in dollars (a one-time Stripe price)
+// instead of credits. Who can see it is set on the admin Products page
+// (billing_visible / billing_agency). The agency pays first, then fills in the
+// form, which creates the same linked pair of tasks as a credit project: the
+// team's task in internalListId, the client's in their own list. The form's
+// questions are the ClickUp fields of formListId.
+export type PaidProjectDef = ServiceDef & {
+  priceId: string
+  formListId: string
+}
+
+const PAID_PROJECTS_BASE: PaidProjectDef[] = [
+  {
+    priceId: 'price_1UsUDxFMJ3Zn4Zd24MM2eRbD',
+    key: 'ppc-account-setup-paid',
+    label: 'PPC Account Set Up',
+    internalListId: '901419012377', // One-Time Projects > PPC Account Set Up
+    formListId: PPC_MANAGEMENT_LIST_ID,
+    fieldIds: PPC_FIELD_IDS,
+    sections: PPC_SECTIONS,
+  },
+]
+
+export const PAID_PROJECTS: PaidProjectDef[] = PAID_PROJECTS_BASE.map((p) => ({
+  ...resolveService(p),
+  priceId: envId(p.priceId),
+  formListId: envId(p.formListId),
+}))
+
+export function getPaidProjectByKey(key: string): PaidProjectDef | undefined {
+  return PAID_PROJECTS.find((p) => p.key === key)
 }

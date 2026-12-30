@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { ONE_TIME_SERVICES } from '@/lib/service-catalog'
 import { listPlansForAgency } from '@/lib/plans'
+import { listPaidProjectOffers } from '@/lib/paid-projects'
 
 function money(cents: number) {
   return `$${(cents / 100).toLocaleString('en-US')}`
@@ -21,7 +22,10 @@ export default async function RequestServicePage() {
     .eq('user_id', user.id)
     .maybeSingle()
   const agencyName = (membership?.agencies as { name?: string } | null)?.name ?? ''
-  const allPlans = await listPlansForAgency(agencyName)
+  const [allPlans, paidOffers] = await Promise.all([
+    listPlansForAgency(agencyName),
+    listPaidProjectOffers(agencyName),
+  ])
   // Agency Credits plans live on /dashboard/credits now, alongside the
   // one-time top-ups, not here.
   const plans = allPlans.filter((p) => p.creditsPerCycle === 0)
@@ -44,6 +48,23 @@ export default async function RequestServicePage() {
             </div>
             <Link
               href={`/dashboard/request/${s.key}`}
+              className="mt-8 flex items-center justify-center gap-2 bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
+            >
+              Start This Service
+            </Link>
+          </div>
+        ))}
+        {paidOffers.map(({ project, name, amount }) => (
+          <div
+            key={project.key}
+            className="flex flex-col justify-between bg-[#F5EFE2] p-6 ring-1 ring-[#ece7d8]"
+          >
+            <div>
+              <p className="text-lg font-semibold text-gray-900">{name}</p>
+              <p className="mt-1 text-sm text-gray-500">{money(amount)}</p>
+            </div>
+            <Link
+              href={`/dashboard/paid-project/${project.key}`}
               className="mt-8 flex items-center justify-center gap-2 bg-[#1a1a1a] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110"
             >
               Start This Service

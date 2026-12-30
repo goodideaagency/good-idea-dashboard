@@ -6,6 +6,7 @@ import { upsertSubscriptionFromStripe } from '@/lib/subscriptions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { forfeitAgencyCredits, grantAgencyCredits, grantTopupCredits } from '@/lib/credits'
 import { provisionSignupAgency } from '@/lib/signup'
+import { recordPaidProject } from '@/lib/paid-projects'
 import { createPaymentNotification } from '@/lib/payment-notifications'
 import {
   notifyPaymentFailed,
@@ -183,6 +184,13 @@ export async function POST(request: NextRequest) {
         // this fallback existed, a lost webhook here meant real money
         // charged with no credits ever granted and nothing to catch it.
         await grantTopupCredits(session)
+        revalidatePath('/dashboard', 'layout')
+      }
+
+      if (session.mode === 'payment' && session.metadata?.paid_project) {
+        // A one-off project paid in dollars. Recorded here so it shows as
+        // waiting for its form even if the buyer never comes back.
+        await recordPaidProject(session)
         revalidatePath('/dashboard', 'layout')
       }
     }

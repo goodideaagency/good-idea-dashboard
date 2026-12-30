@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/admin-auth'
 import { stripe } from '@/lib/stripe'
+import { PAID_PROJECTS } from '@/lib/service-catalog'
 import { updateProductVisibility, updateTopupCredits } from './actions'
 
 function money(cents: number, currency: string) {
@@ -25,10 +26,13 @@ function ProductCard({
   product,
   prices,
   agencyNames,
+  oneOff = false,
 }: {
   product: Stripe.Product
   prices: Stripe.Price[]
   agencyNames: string[]
+  // A one-off project has no renewal, redirect or credits -- only visibility.
+  oneOff?: boolean
 }) {
   const meta = product.metadata ?? {}
   const visibleAll = meta.billing_visible === 'true'
@@ -43,7 +47,10 @@ function ProductCard({
       ? { text: `Only: ${restricted.join(', ')}`, cls: 'bg-amber-100 text-amber-800' }
       : { text: 'Hidden', cls: 'bg-gray-100 text-gray-600' }
   const priceLabel = prices
-    .map((p) => `${money(p.unit_amount ?? 0, (p.currency ?? 'usd').toUpperCase())}/${p.recurring?.interval ?? 'mo'}`)
+    .map((p) => {
+      const amount = money(p.unit_amount ?? 0, (p.currency ?? 'usd').toUpperCase())
+      return oneOff ? amount : `${amount}/${p.recurring?.interval ?? 'mo'}`
+    })
     .join(' · ')
 
   return (
@@ -92,47 +99,51 @@ function ProductCard({
         </div>
       )}
 
-      <div className="mt-4">
-        <label
-          className="block text-xs uppercase tracking-wide text-gray-400"
-          htmlFor={`onboarding-${product.id}`}
-        >
-          Redirect after purchase <span className="lowercase tracking-normal">(optional)</span>
-        </label>
-        <input
-          id={`onboarding-${product.id}`}
-          type="url"
-          name="onboarding_url"
-          defaultValue={meta.onboarding_url ?? ''}
-          placeholder="https://itsgoodidea.com/onboarding"
-          className="mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900"
-        />
-        <p className="mt-1 text-xs text-gray-400">
-          Where buyers land after paying for this plan. Leave blank to send them to their dashboard.
-        </p>
-      </div>
+      {!oneOff && (
+        <>
+          <div className="mt-4">
+            <label
+              className="block text-xs uppercase tracking-wide text-gray-400"
+              htmlFor={`onboarding-${product.id}`}
+            >
+              Redirect after purchase <span className="lowercase tracking-normal">(optional)</span>
+            </label>
+            <input
+              id={`onboarding-${product.id}`}
+              type="url"
+              name="onboarding_url"
+              defaultValue={meta.onboarding_url ?? ''}
+              placeholder="https://itsgoodidea.com/onboarding"
+              className="mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900"
+            />
+            <p className="mt-1 text-xs text-gray-400">
+              Where buyers land after paying for this plan. Leave blank to send them to their dashboard.
+            </p>
+          </div>
 
-      <div className="mt-4">
-        <label
-          className="block text-xs uppercase tracking-wide text-gray-400"
-          htmlFor={`credits-${product.id}`}
-        >
-          Credits per cycle <span className="lowercase tracking-normal">(optional)</span>
-        </label>
-        <input
-          id={`credits-${product.id}`}
-          type="number"
-          min={0}
-          name="credits_per_cycle"
-          defaultValue={meta.credits_per_cycle ?? ''}
-          placeholder="e.g. 10"
-          className="mt-1 w-32 border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900"
-        />
-        <p className="mt-1 text-xs text-gray-400">
-          Agency credits granted on signup and every successful renewal. Leave blank if this plan
-          doesn&apos;t grant credits.
-        </p>
-      </div>
+          <div className="mt-4">
+            <label
+              className="block text-xs uppercase tracking-wide text-gray-400"
+              htmlFor={`credits-${product.id}`}
+            >
+              Credits per cycle <span className="lowercase tracking-normal">(optional)</span>
+            </label>
+            <input
+              id={`credits-${product.id}`}
+              type="number"
+              min={0}
+              name="credits_per_cycle"
+              defaultValue={meta.credits_per_cycle ?? ''}
+              placeholder="e.g. 10"
+              className="mt-1 w-32 border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900"
+            />
+            <p className="mt-1 text-xs text-gray-400">
+              Agency credits granted on signup and every successful renewal. Leave blank if this plan
+              doesn&apos;t grant credits.
+            </p>
+          </div>
+        </>
+      )}
 
       <button className="mt-4 bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95">
         Save
@@ -250,9 +261,14 @@ export default async function ProductsPage() {
     if (!byTopupProduct.has(product.id)) byTopupProduct.set(product.id, { product, prices: [] })
     byTopupProduct.get(product.id)!.prices.push(p)
   }
-  const topupProducts = [...byTopupProduct.values()].sort(
-    (a, b) => (a.prices[0]?.unit_amount ?? 0) - (b.prices[0]?.unit_amount ?? 0)
-  )
+  // A one-time price the code knows as a project is sold as a project, not as
+  // a credit top-up.
+  const paidPriceIds = new Set(PAID_PROJECTS.map((p) => p.priceId))
+  const isPaidProject = (row: ProductRow) => row.prices.some((p) => paidPriceIds.has(p.id))
+  const oneOffProjects = [...byTopupProduct.values()].filter(isPaidProject)
+  const topupProducts = [...byTopupProduct.values()]
+    .filter((row) => !isPaidProject(row))
+    .sort((a, b) => (a.prices[0]?.unit_amount ?? 0) - (b.prices[0]?.unit_amount ?? 0))
 
   // Active = shown to at least someone (all agencies, or a restricted list).
   // Inactive = neither billing_visible nor billing_agency set, so it's
@@ -297,6 +313,19 @@ export default async function ProductsPage() {
             <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
               {inactiveProducts.map(({ product, prices }) => (
                 <ProductCard key={product.id} product={product} prices={prices} agencyNames={agencyNames} />
+              ))}
+            </div>
+          </>
+        )}
+
+        {oneOffProjects.length > 0 && (
+          <>
+            <p className="mt-8 text-xs font-mono uppercase tracking-wide text-gray-400">
+              One-Off Projects
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {oneOffProjects.map(({ product, prices }) => (
+                <ProductCard key={product.id} product={product} prices={prices} agencyNames={agencyNames} oneOff />
               ))}
             </div>
           </>

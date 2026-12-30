@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { listTaskSummariesForAccount, type ClickUpTaskSummary } from '@/lib/clickup'
-import { getManagedServiceByPriceId, getServiceByKey } from '@/lib/service-catalog'
+import { getManagedServiceByPriceId, getServiceByKey, getPaidProjectByKey } from '@/lib/service-catalog'
 import { listFormDraftsForAgency } from '@/lib/form-drafts'
 
 export type ProjectTask = ClickUpTaskSummary & {
@@ -63,13 +63,18 @@ export async function listIncompleteForms(
   tasks: ProjectTask[]
 ): Promise<IncompleteForm[]> {
   const supabase = await createClient()
-  const [{ data: subs }, drafts] = await Promise.all([
+  const [{ data: subs }, drafts, { data: paidRows }] = await Promise.all([
     supabase
       .from('subscriptions')
       .select('account_id, stripe_price_id, accounts(name)')
       .eq('agency_id', agencyId)
       .in('status', ['active', 'trialing']),
     listFormDraftsForAgency(agencyId),
+    supabase
+      .from('paid_projects')
+      .select('id, project_key, accounts(name)')
+      .eq('agency_id', agencyId)
+      .neq('status', 'submitted'),
   ])
 
   const results: IncompleteForm[] = []
@@ -94,6 +99,20 @@ export async function listIncompleteForms(
       status: matchingDraft ? 'draft' : 'not_started',
       updatedAt: matchingDraft?.updatedAt ?? null,
       href: `/dashboard/onboarding/${priceId}?account_id=${accountId}`,
+    })
+  }
+
+  // A one-off project paid in dollars, still waiting for its form.
+  for (const paid of paidRows ?? []) {
+    const project = getPaidProjectByKey(paid.project_key)
+    if (!project) continue
+    const draft = drafts.find((d) => d.kind === 'service_request' && d.context.paid_project_id === paid.id)
+    results.push({
+      label: project.label,
+      accountName: (paid.accounts as { name?: string } | null)?.name ?? 'Unknown client',
+      status: draft ? 'draft' : 'not_started',
+      updatedAt: draft?.updatedAt ?? null,
+      href: `/dashboard/paid-project/setup/${paid.id}`,
     })
   }
 
