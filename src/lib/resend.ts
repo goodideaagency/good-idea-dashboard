@@ -8,10 +8,10 @@ export async function sendNotificationEmail(
   subject: string,
   bodyHtml: string,
   fromName?: string
-) {
+): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.RESEND_FROM_EMAIL
-  if (!apiKey || !from) return
+  if (!apiKey || !from) return false
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -30,10 +30,12 @@ export async function sendNotificationEmail(
       const body = await res.text().catch(() => '')
       console.error(`sendNotificationEmail: Resend returned ${res.status} for ${to}: ${body}`)
     }
+    return res.ok
   } catch (err) {
     // Still best-effort -- the in-app notification is the source of truth,
     // so a delivery failure here must never break the notification
     // pipeline. Logged so it's at least visible instead of invisible.
     console.error('sendNotificationEmail: request failed:', err)
+    return false
   }
 }

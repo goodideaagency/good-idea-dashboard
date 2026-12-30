@@ -140,6 +140,29 @@ export function renderNotificationEmail(
   )
 }
 
+// The email that lets a new team member set their password (or an existing one get back in).
+export function renderSignInEmail(url: string, invited: boolean, logoUrl?: string): string {
+  const link = safeLink(url)
+  const logoSrc = logoUrl ? safeLink(logoUrl) : null
+  const logo = logoSrc
+    ? `<img src="${escapeHtml(logoSrc)}" alt="Good Idea" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" style="display:block;border:0;outline:none;height:${LOGO_HEIGHT}px;width:${LOGO_WIDTH}px;margin:0 0 20px 0;">`
+    : ''
+  const heading = invited ? 'You have been added to the Good Idea team' : 'Sign in to Good Idea'
+  const button = link
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0 0;"><tr><td style="background:#F7CF4A;border-radius:6px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:14px;font-weight:600;color:#1a1a1a;text-decoration:none;">Set your password</a></td></tr></table><p style="margin:16px 0 0 0;font-size:12px;color:#6b6b6b;">This link works once.</p>`
+    : ''
+  return (
+    `<div style="background:#FFFCF3;padding:24px;font-family:${FONT};color:#292929;">` +
+    `<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #ECE7D8;border-radius:8px;padding:24px;">` +
+    logo +
+    `<p style="margin:0 0 16px 0;font-size:18px;font-weight:600;line-height:1.3;color:#1a1a1a;">${heading}</p>` +
+    button +
+    `</div>` +
+    renderFooter(logoSrc, 'You got this email because you are on the Good Idea team.') +
+    `</div>`
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Emails to OUR team (admins) about things clients do on the platform.
 // ---------------------------------------------------------------------------
