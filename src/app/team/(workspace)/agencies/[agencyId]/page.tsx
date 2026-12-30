@@ -3,6 +3,7 @@ import { getTeamContext } from '@/lib/team-auth'
 import { listStatuses, listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
 import { todayInBusinessTime } from '@/lib/team-projects'
 import { openableScope } from '@/lib/team-scope'
+import { wakeDueWork } from '@/lib/wake'
 import { getAgencyBilling, getAgencyPeople } from '@/lib/team-agency'
 import { getAdminRole } from '@/lib/admin-auth'
 import { formatMoney } from '@/lib/mrr'
@@ -26,6 +27,7 @@ export default async function TeamAgencyPage({
   const adsRole = ctx.role === 'ads_manager'
   const isAdminRole = ctx.role === 'admin'
 
+  await wakeDueWork()
   const [granted, grantedAccounts, allProjects, client, internal] = await Promise.all([
     listVisibleAgencies(), listVisibleAccounts(), listTeamProjects(), listStatuses('client'), listStatuses('internal'),
   ])

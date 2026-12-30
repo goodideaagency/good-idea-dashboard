@@ -1,4 +1,4 @@
-/* Generated from the approved Work and Agency page mockups in docs/projects/clickup-replacement/design/. */
+/* Generated from the approved Work, Agency and Audits page mockups in docs/projects/clickup-replacement/design/. */
 .wb .page {
   margin: 0 auto;
   width: 100%;
@@ -863,4 +863,25 @@
 }
 .wb.wb-ag .toast.show {
   opacity: 1;
+}
+/* Audits page: only the rules that differ from the Work page */
+.wb.wb-au .pc {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+.wb.wb-au .pbar {
+  width: 56px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ece7d8;
+  overflow: hidden;
+  display: inline-block;
+}
+.wb.wb-au .pbar i {
+  display: block;
+  height: 100%;
+  background: #4fa83d;
 }

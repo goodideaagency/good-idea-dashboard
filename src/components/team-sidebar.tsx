@@ -84,7 +84,11 @@ export function TeamSidebar({
       <Link href="/team" className={`${ITEM} ${on(pathname === '/team' || pathname.startsWith('/team/projects'))}`}>
         Work
       </Link>
-      {role !== 'ads_manager' && <Soon label="Audits" />}
+      {role !== 'ads_manager' && (
+        <Link href="/team/audits" className={`${ITEM} ${on(pathname === '/team/audits')}`}>
+          Audits
+        </Link>
+      )}
 
       <button type="button" onClick={() => setAgenciesOpen((o) => !o)} aria-expanded={agenciesOpen} className={`${ITEM} w-full ${on(pathname === '/team/agencies')}`} style={PLAIN}>
         <span>Agencies</span>

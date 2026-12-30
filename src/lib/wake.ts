@@ -1,0 +1,10 @@
+import { createClient } from '@/lib/supabase/server'
+
+// Moves Scheduled work back to In Progress once it is within five days of its due date
+// (wake_scheduled_work, migration 0034). Team pages call this before they read, so what they
+// show is current. Running it again changes nothing.
+export async function wakeDueWork(): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('wake_scheduled_work', { p_lead: 5 })
+  if (error) console.error('wake_scheduled_work failed:', error.message)
+}

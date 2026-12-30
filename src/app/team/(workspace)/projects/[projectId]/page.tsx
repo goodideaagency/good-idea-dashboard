@@ -46,6 +46,7 @@ import { CommentsPane, type PaneItem } from '@/components/pp/comments'
 import { PPComposer } from '@/components/pp/composer'
 import { PPFileLink } from '@/components/pp/file-link'
 import { dateOnly, dayKey, dayLabel, dueWord } from '@/components/pp/format'
+import { wakeDueWork } from '@/lib/wake'
 
 const qIcon = (path: React.ReactNode) => (
   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -97,6 +98,7 @@ export default async function TeamProjectPage({ params, searchParams }: { params
 
   // Not a real id, or not a project this person may see: the same "not found" either way.
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) notFound()
+  await wakeDueWork()
   const project = await getTeamProject(projectId)
   if (!project) notFound()
 

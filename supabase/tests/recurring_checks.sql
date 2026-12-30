@@ -148,6 +148,9 @@ select t.ok('the audit task is account-manager-only, monthly, titled from the te
           and (select string_agg(body, '|' order by position) from public.checklist_items where task_id = tk.id) = 'Audit conversions|Audit budget pacing'
    from public.internal_tasks tk join public.work_recurrence r on r.task_id = tk.id
    where tk.account_id = '00000000-0000-4000-8000-00000000c001' and tk.origin = 'audit'));
+select t.ok('a new audit starts Scheduled (0036)',
+  (select bool_and(sd.key = 'scheduled') from public.internal_tasks tk join public.status_definitions sd on sd.id = tk.status_id
+   where tk.origin = 'audit' and tk.origin_service_key = 'zz_managed'));
 select t.ok('another agency''s client gets its own audit task',
   (select count(*) from public.internal_tasks where origin = 'audit' and origin_service_key = 'zz_managed') = 2);
 
