@@ -1,4 +1,4 @@
-/* Generated from the approved Work, Agency and Audits page mockups in docs/projects/clickup-replacement/design/. */
+/* Generated from the approved Work, Agency, Audits and Notifications page mockups in docs/projects/clickup-replacement/design/. */
 .wb .page {
   margin: 0 auto;
   width: 100%;
@@ -884,4 +884,206 @@
   display: block;
   height: 100%;
   background: #4fa83d;
+}
+/* Notifications page: only the rules that differ from the Work page */
+.wb.wb-nt .pc {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+.wb.wb-nt .pbar {
+  width: 56px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ece7d8;
+  overflow: hidden;
+  display: inline-block;
+}
+.wb.wb-nt .pbar i {
+  display: block;
+  height: 100%;
+  background: #4fa83d;
+}
+.wb.wb-nt .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.wb.wb-nt .btn-s {
+  border: 1px solid #e7e2d3;
+  background: #fff;
+  border-radius: 4px;
+  padding: 7px 14px;
+  font: 400 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #111827;
+  cursor: pointer;
+}
+.wb.wb-nt .btn-s:hover {
+  background: #f6f1e4;
+}
+.wb.wb-nt .btn-s[disabled] {
+  color: #c2c7cf;
+  cursor: default;
+  background: #fff;
+}
+.wb.wb-nt .tabs {
+  margin-top: 28px;
+}
+.wb.wb-nt tr.item.nrow td {
+  height: auto;
+  padding: 14px 12px;
+}
+.wb.wb-nt tr.item.nrow td.dotc {
+  padding-left: 16px;
+  padding-right: 0;
+}
+.wb.wb-nt tr.item.nrow td.avc {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.wb.wb-nt tr.item.nrow td.whenc {
+  padding-right: 20px;
+  text-align: right;
+  white-space: nowrap;
+}
+.wb.wb-nt tr.unread td {
+  background: #f8f6f1;
+}
+.wb.wb-nt tr.item.nrow td:first-child,
+.wb.wb-nt tr.item.nrow td:last-child {
+  border-radius: 0;
+}
+.wb.wb-nt tr.item.unread:hover td,
+.wb.wb-nt tr.item.unread.hv td {
+  background: #f4f1ea;
+}
+.wb.wb-nt .ud {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f7cf4a;
+  box-shadow: 0 0 0 1px #1a1a1a;
+}
+.wb.wb-nt .av2,
+.wb.wb-nt .sysi {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.wb.wb-nt .av2 {
+  font: 600 12px var(--font-jetbrains), ui-monospace, monospace;
+}
+.wb.wb-nt .ntitle {
+  font-size: 14px;
+  line-height: 20px;
+  color: #374151;
+}
+.wb.wb-nt .ntitle b {
+  font-weight: 600;
+  color: #111827;
+}
+.wb.wb-nt tr.read .ntitle {
+  color: #6b7280;
+}
+.wb.wb-nt tr.read .ntitle b {
+  font-weight: 500;
+  color: #4b5563;
+}
+.wb.wb-nt .nsnip {
+  margin-top: 2px;
+  max-width: 760px;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb.wb-nt .nmeta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #9ca3af;
+}
+.wb.wb-nt .when {
+  font-size: 13px;
+  color: #6b7280;
+}
+.wb.wb-nt tr.unread .when {
+  color: #111827;
+  font-weight: 500;
+}
+.wb.wb-nt .wr {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.wb.wb-nt .ma {
+  display: none;
+  margin-right: 16px;
+  font: 400 11px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #6b7280;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.wb.wb-nt .ma:hover {
+  color: #111827;
+}
+.wb.wb-nt tr.item:hover .ma,
+.wb.wb-nt tr.item.hv .ma {
+  display: inline;
+}
+.wb.wb-nt tr.grow .band {
+  background: none;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 0;
+}
+.wb.wb-nt tr.grow .band .gname {
+  font: 600 16px/20px var(--font-archivo), sans-serif;
+  color: #1a1a1a;
+}
+.wb.wb-nt .toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  background: #1a1a1a;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 4px;
+  font: 400 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.wb.wb-nt .toast.show {
+  opacity: 1;
+}
+.wb.wb-nt .allread td {
+  padding: 56px 20px;
+  text-align: center;
+}
+.wb.wb-nt .allread .big {
+  font: 600 18px var(--font-archivo), sans-serif;
+  color: #1a1a1a;
+}
+.wb.wb-nt .allread .sm {
+  margin-top: 4px;
+  color: #9ca3af;
 }

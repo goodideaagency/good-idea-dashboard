@@ -4,6 +4,7 @@ import { TeamSidebar } from '@/components/team-sidebar'
 import { TeamMain } from '@/components/team-main'
 import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
 import { openableScope } from '@/lib/team-scope'
+import { unreadTeamNotifications } from '@/lib/team-notifications'
 import { teamSignout } from '../login/actions'
 
 // Everything under /team (except the login page) needs a signed-in, active team member.
@@ -16,6 +17,7 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
     listVisibleAgencies(), listVisibleAccounts(), listTeamProjects(),
   ])
   const { agencies, accounts } = openableScope(granted, grantedAccounts, projects)
+  const unread = await unreadTeamNotifications(ctx.userId, new Set(projects.map((p) => p.id)))
   const tree = agencies
     .filter((a) => !a.archived)
     .map((a) => ({
@@ -26,7 +28,7 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
 
   return (
     <div className="min-h-screen lg:flex">
-      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} agencies={tree} signout={teamSignout} />
+      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} agencies={tree} unread={unread} signout={teamSignout} />
       <TeamMain>{children}</TeamMain>
     </div>
   )

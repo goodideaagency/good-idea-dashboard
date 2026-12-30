@@ -50,12 +50,14 @@ export function TeamSidebar({
   roleLabel,
   role,
   agencies,
+  unread,
   signout,
 }: {
   name: string
   roleLabel: string
   role: 'admin' | 'account_manager' | 'ads_manager'
   agencies: NavAgency[]
+  unread: number
   signout: () => void | Promise<void>
 }) {
   const pathname = usePathname()
@@ -119,7 +121,10 @@ export function TeamSidebar({
           )
         })}
 
-      <Soon label="Notifications" />
+      <Link href="/team/notifications" className={`${ITEM} ${on(pathname === '/team/notifications')}`}>
+        <span>Notifications</span>
+        {unread > 0 && <span className="text-[13px] font-semibold text-gray-900">{unread}</span>}
+      </Link>
 
       {role === 'admin' && (
         <>
