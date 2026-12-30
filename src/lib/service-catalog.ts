@@ -251,6 +251,10 @@ export function getServiceByKey(key: string): OneTimeServiceDef | undefined {
 export type ManagedServiceDef = ServiceDef & {
   priceId: string
   clientTaskName: string
+  // Set when this service's project is named the same as another service's: a
+  // client can already have that project, so "has the form been sent in?" must
+  // be answered by the saved submission, not by looking for the project name.
+  trackIntakeBySubmission?: boolean
 }
 
 // PPC Management intake -- grouped to match the flow of the original WL PPC
@@ -464,6 +468,7 @@ const MANAGED_SERVICES_BASE: ManagedServiceDef[] = [
     key: 'wl-ppc-digitac-1000',
     label: 'White Label PPC (Digitac $1,000)',
     clientTaskName: 'White Label PPC — Monthly Management',
+    trackIntakeBySubmission: true,
     internalListId: PPC_MANAGEMENT_LIST_ID,
     fieldIds: PPC_FIELD_IDS,
     sections: PPC_SECTIONS,

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { listTaskSummariesForAccount, type ClickUpTaskSummary } from '@/lib/clickup'
 import { getManagedServiceByPriceId, getServiceByKey, getPaidProjectByKey } from '@/lib/service-catalog'
 import { listFormDraftsForAgency } from '@/lib/form-drafts'
@@ -66,7 +67,7 @@ export async function listIncompleteForms(
   const [{ data: subs }, drafts, { data: paidRows }] = await Promise.all([
     supabase
       .from('subscriptions')
-      .select('account_id, stripe_price_id, accounts(name)')
+      .select('account_id, stripe_price_id, created_at, accounts(name)')
       .eq('agency_id', agencyId)
       .in('status', ['active', 'trialing']),
     listFormDraftsForAgency(agencyId),
@@ -77,6 +78,21 @@ export async function listIncompleteForms(
       .neq('status', 'submitted'),
   ])
 
+  // Sent-in forms, only needed for services that can't be told apart by their
+  // project name. Service-role read: the table has no policies, so it is scoped
+  // to this agency here.
+  const needsSubmissions = (subs ?? []).some(
+    (s) => getManagedServiceByPriceId(s.stripe_price_id ?? '')?.trackIntakeBySubmission
+  )
+  const { data: sentForms } = needsSubmissions
+    ? await createAdminClient()
+        .from('intake_submissions')
+        .select('account_id, context, created_at')
+        .eq('agency_id', agencyId)
+        .eq('kind', 'managed_service_intake')
+        .neq('status', 'pending') // 'pending' means the project was never created
+    : { data: [] }
+
   const results: IncompleteForm[] = []
 
   for (const sub of subs ?? []) {
@@ -86,7 +102,15 @@ export async function listIncompleteForms(
     const service = getManagedServiceByPriceId(priceId)
     if (!service) continue
 
-    const alreadyDone = tasks.some((t) => t.accountId === accountId && t.name === service.clientTaskName)
+    const alreadyDone = service.trackIntakeBySubmission
+      ? (sentForms ?? []).some(
+          (f) =>
+            f.account_id === accountId &&
+            (f.context as { price_id?: string } | null)?.price_id === priceId &&
+            // A form sent for an earlier, since-canceled purchase doesn't count.
+            Date.parse(f.created_at) >= Date.parse(sub.created_at)
+        )
+      : tasks.some((t) => t.accountId === accountId && t.name === service.clientTaskName)
     if (alreadyDone) continue
 
     const matchingDraft = drafts.find(
