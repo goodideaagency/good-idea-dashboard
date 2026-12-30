@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Logo } from './logo'
 
@@ -59,10 +59,11 @@ export function TeamSidebar({
   signout: () => void | Promise<void>
 }) {
   const pathname = usePathname()
+  const account = useSearchParams().get('account')
   const initial = name.trim().charAt(0).toUpperCase() || '?'
   const [open, setOpen] = useState(false)
-  const [adminOpen, setAdminOpen] = useState(pathname.startsWith('/team/templates'))
-  const [agenciesOpen, setAgenciesOpen] = useState(pathname.startsWith('/team/agencies'))
+  const [adminOpen, setAdminOpen] = useState(true)
+  const [agenciesOpen, setAgenciesOpen] = useState(true)
   // An agency is open when you are on its page, unless you closed it; true/false here records a click.
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
 
@@ -75,6 +76,11 @@ export function TeamSidebar({
 
   const nav = (
     <nav className="mt-8 grid gap-1">
+      {role === 'admin' && (
+        <Link href="/admin/new-agency" className="mb-3 block rounded bg-[#f7cf4a] px-3 py-2.5 text-center font-mono text-sm font-semibold uppercase tracking-[.025em] text-black hover:brightness-95">
+          + New agency
+        </Link>
+      )}
       <Link href="/team" className={`${ITEM} ${on(pathname === '/team' || pathname.startsWith('/team/projects'))}`}>
         Work
       </Link>
@@ -85,11 +91,11 @@ export function TeamSidebar({
         <Chev open={agenciesOpen} />
       </button>
       {agenciesOpen &&
-        agencies.map((a) => {
-          const isOpen = toggled[a.id] ?? pathname.includes(a.id)
+        agencies.map((a, i) => {
+          const isOpen = toggled[a.id] ?? (pathname.startsWith('/team/agencies/') ? pathname.includes(a.id) : i === 0)
           return (
             <div key={a.id} className="grid gap-1">
-              <div className={`${ITEM} pl-7 font-normal ${on(pathname === `/team/agencies/${a.id}`)}`}>
+              <div className={`${ITEM} pl-7 font-normal ${on(pathname === `/team/agencies/${a.id}` && !account)}`}>
                 <Link href={`/team/agencies/${a.id}`} className="min-w-0 flex-1 truncate">
                   {a.name}
                 </Link>
@@ -101,7 +107,7 @@ export function TeamSidebar({
               </div>
               {isOpen &&
                 a.accounts.map((c) => (
-                  <Link key={c.id} href={`/team/agencies/${a.id}?account=${c.id}`} className="flex items-center justify-between truncate px-3 py-2 pl-11 text-[13px] font-normal text-gray-500 hover:bg-[#f6f1e4] hover:text-gray-900">
+                  <Link key={c.id} href={`/team/agencies/${a.id}?account=${c.id}`} className={`flex items-center justify-between truncate px-3 py-2 pl-11 text-[13px] hover:bg-[#f6f1e4] hover:text-gray-900 ${account === c.id ? 'font-medium text-gray-900' : 'font-normal text-gray-500'}`}>
                     <span className="truncate">{c.name}</span>
                   </Link>
                 ))}

@@ -10,7 +10,8 @@ export type DateFilter = 'any' | 'overdue' | 'today' | 'week' | 'none'
 export type GroupKind = 'cs' | 'is' | 'acct'
 
 export const CLIENT_ORDER = ['scoping', 'to_do', 'in_progress', 'ongoing', 'reviewing', 'complete']
-export const INTERNAL_ORDER = ['scoping', 'to_do', 'scheduled', 'in_progress', 'reviewing', 'complete']
+// The order the internal groups appear in, as in the mockups: what is being worked on first.
+export const INTERNAL_ORDER = ['in_progress', 'to_do', 'scoping', 'reviewing', 'scheduled', 'complete']
 
 // The internal status key, with a sensible fallback if a viewer's role cannot see the internal side.
 export function internalKey(p: TeamProject): string {
@@ -49,10 +50,10 @@ export function addDays(iso: string, n: number): string {
 
 export function matchesDate(p: TeamProject, f: DateFilter, today: string): boolean {
   if (f === 'any') return true
-  if (!isOpen(p)) return false
   const d = dueOf(p)
   if (f === 'none') return d === null
-  if (!d) return false
+  // the dated filters (and their tiles) only count open work
+  if (!isOpen(p) || !d) return false
   if (f === 'overdue') return d < today
   if (f === 'today') return d === today
   return d > today && d <= addDays(today, 7) // 'week'
@@ -76,15 +77,21 @@ export function tileCounts(items: TeamProject[], today: string): Tiles {
     if (matchesDate(p, 'overdue', today)) t.overdue++
     if (matchesDate(p, 'today', today)) t.today++
     if (matchesDate(p, 'week', today)) t.week++
-    if (isOpen(p) && (p.client_status_key === 'reviewing' || internalKey(p) === 'reviewing')) t.reviewing++
+    if (isOpen(p) && internalKey(p) === 'reviewing') t.reviewing++
   }
   return t
 }
 
+// A Scheduled item is placed by the day it comes back (5 days before it is due).
+function sortDate(p: TeamProject): string | null {
+  const d = dueOf(p)
+  return d && internalKey(p) === 'scheduled' ? addDays(d, -5) : d
+}
+
 // Soonest first, items with no date last, ties by title.
 export function byDue(a: TeamProject, b: TeamProject): number {
-  const da = dueOf(a)
-  const db = dueOf(b)
+  const da = sortDate(a)
+  const db = sortDate(b)
   if (da && db && da !== db) return da < db ? -1 : 1
   if (da && !db) return -1
   if (!da && db) return 1
@@ -131,12 +138,27 @@ export function groupItems(items: TeamProject[], by: GroupKind): BoardGroup[] {
   return groups
 }
 
-// "Today", "Tomorrow", else "Dec 21" (the year only when it is not this year).
+// "Today", "Tomorrow", else the month and day.
 export function dueLabel(due: string | null, today: string): string {
   if (!due) return ''
   if (due === today) return 'Today'
   if (due === addDays(today, 1)) return 'Tomorrow'
   const [y, m, d] = due.split('-').map(Number)
   const month = new Date(Date.UTC(y, m - 1, d)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
-  return today.slice(0, 4) === String(y) ? `${month} ${d}` : `${month} ${d}, ${y}`
+  return `${month} ${d}`
+}
+
+// Everything the tabs and the filter menu can narrow by. Empty lists mean "no filter".
+export type BoardFilters = { tab: BoardTab; date: DateFilter; st: string[]; cs: string[]; ow: string[] }
+
+export function ownerOf(p: TeamProject): string | null {
+  return p.internal_assignees[0]?.name ?? null
+}
+
+export function passes(p: TeamProject, f: BoardFilters, today: string): boolean {
+  if (!inTab(p, f.tab) || !matchesDate(p, f.date, today)) return false
+  if (f.st.length && !f.st.includes(internalKey(p))) return false
+  if (f.cs.length && !f.cs.includes(p.client_status_key)) return false
+  if (f.ow.length && !p.internal_assignees.some((a) => f.ow.includes(a.user_id))) return false
+  return true
 }

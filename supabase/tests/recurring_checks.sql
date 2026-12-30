@@ -183,6 +183,21 @@ select t.ok('ads manager with no access: sees no tasks', t.n($q$select 1 from pu
 select t.ok('inactive account manager: sees nothing', t.n($q$select 1 from public.internal_tasks$q$) = 0);
 :as_agency
 select t.ok('agency login: sees no internal tasks, ever', t.n($q$select 1 from public.internal_tasks$q$) = 0);
+
+-- 0035: the project's account manager sees its audit without access to the whole client.
+:as_owner
+update public.projects set client_assignee = '00000000-0000-4000-8000-00000000a002' where id = '00000000-0000-4000-8000-00000000d204';
+:as_am_mgr
+select t.ok('account manager named on the project: sees its audit and checklist without client access',
+  t.n($q$select 1 from public.internal_tasks where id = (select id from t.task_ids where account_id = '00000000-0000-4000-8000-00000000c003')$q$) = 1
+  and t.n($q$select 1 from public.checklist_items where task_id = (select id from t.task_ids where account_id = '00000000-0000-4000-8000-00000000c003')$q$) = 2);
+:as_owner
+update public.projects set client_assignee = '00000000-0000-4000-8000-00000000a005' where id = '00000000-0000-4000-8000-00000000d204';
+:as_ads_c
+select t.ok('ads manager named on the project: still cannot see its audit',
+  t.n($q$select 1 from public.internal_tasks where origin = 'audit'$q$) = 0);
+:as_owner
+update public.projects set client_assignee = null where id = '00000000-0000-4000-8000-00000000d204';
 :as_anon
 select t.ok('signed out: no access to internal tasks', t.n($q$select 1 from public.internal_tasks$q$) = -1);
 

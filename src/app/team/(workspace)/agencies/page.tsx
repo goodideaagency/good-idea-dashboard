@@ -3,17 +3,19 @@ import { redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
 import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
 import { internalKey } from '@/lib/work-board'
+import { openableScope } from '@/lib/team-scope'
 
 // Agencies: every agency this person can see, with how much open work each has.
 export default async function TeamAgenciesPage() {
   const ctx = await getTeamContext()
   if (!ctx) redirect('/team/login')
 
-  const [agencies, accounts, projects] = await Promise.all([
+  const [granted, grantedAccounts, projects] = await Promise.all([
     listVisibleAgencies(),
     listVisibleAccounts(),
     listTeamProjects(),
   ])
+  const { agencies, accounts } = openableScope(granted, grantedAccounts, projects)
 
   const rows = agencies.map((a) => {
     const mine = projects.filter((p) => p.agency_id === a.id)

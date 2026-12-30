@@ -1,0 +1,9 @@
+/* What the mockup gets from its own page setup, plus undoing the site-wide rules
+   (every button mono and uppercase, headings dark Archivo). Loaded before board.generated.css. */
+.wb { color: #292929; font-family: var(--font-hanken), Arial, sans-serif; font-size: 14px; line-height: 20px; }
+.wb button { font-family: inherit; text-transform: none; letter-spacing: normal; }
+.wb.wb-work { padding-bottom: 48px; }
+.wb a { cursor: pointer; }
+/* the mockup gives these their own look; the generated file sets the rest */
+.wb.wb-ag .cards { margin-top: 0; }
+.wb .nolink { color: #9ca3af; cursor: default; font-size: 13px; margin-left: 4px; }

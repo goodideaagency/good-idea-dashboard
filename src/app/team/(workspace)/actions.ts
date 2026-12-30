@@ -278,3 +278,24 @@ export async function createProject(formData: FormData) {
   revalidatePath('/team', 'layout')
   redirect(`/team/projects/${data!.id}?saved=${encodeURIComponent('Project created.')}`)
 }
+
+// Who runs an agency. Admins only; the database rules on staff_grants enforce it too. The new
+// person is added first and the previous one removed after, so a failure never leaves none.
+export async function setAgencyAccountManager(formData: FormData) {
+  const ctx = await requireStaff()
+  const agencyId = uuid(formData.get('agency_id'))
+  const who = uuid(formData.get('staff_id'))
+  if (!agencyId || !who || ctx.role !== 'admin') redirect('/team')
+  const supabase = await createClient()
+  const { data: managers, error } = await supabase.from('staff').select('user_id').in('role', ['admin', 'account_manager']).eq('active', true)
+  if (error || !managers?.some((m) => m.user_id === who)) redirect(`/team/agencies/${agencyId}`)
+
+  await supabase.from('staff_grants').delete().eq('agency_id', agencyId).eq('staff_user_id', who)
+  const { error: added } = await supabase.from('staff_grants').insert({ agency_id: agencyId, staff_user_id: who, level: 'manage', created_by: ctx.userId })
+  if (!added) {
+    const others = managers.map((m) => m.user_id).filter((id) => id !== who)
+    if (others.length) await supabase.from('staff_grants').delete().eq('agency_id', agencyId).eq('level', 'manage').in('staff_user_id', others)
+  }
+  revalidatePath('/team', 'layout')
+  redirect(`/team/agencies/${agencyId}`)
+}

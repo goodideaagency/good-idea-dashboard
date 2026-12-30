@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { ROLE_LABEL } from '@/lib/role-label'
 
 // Who is signed in to the TEAM workspace (our own staff), and what their role may do.
 // Staff are tied to a login in the `staff` table (migration 0026). Everything here reads through
@@ -18,11 +19,7 @@ export type TeamAction =
   | 'manage_forms_and_recurrence'
   | 'manage_staff_and_grants'
 
-export const ROLE_LABEL: Record<StaffRole, string> = {
-  admin: 'Admin',
-  account_manager: 'Account Manager',
-  ads_manager: 'Ads Manager',
-}
+export { ROLE_LABEL }
 
 export type TeamContext = {
   userId: string

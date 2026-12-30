@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import { getTeamContext, ROLE_LABEL } from '@/lib/team-auth'
 import { TeamSidebar } from '@/components/team-sidebar'
 import { TeamMain } from '@/components/team-main'
-import { listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
+import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
+import { openableScope } from '@/lib/team-scope'
 import { teamSignout } from '../login/actions'
 
 // Everything under /team (except the login page) needs a signed-in, active team member.
@@ -11,7 +12,10 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
   if (!ctx) redirect('/team/login')
 
   // The Agencies tree in the side menu: only agencies and clients this person may see.
-  const [agencies, accounts] = await Promise.all([listVisibleAgencies(), listVisibleAccounts()])
+  const [granted, grantedAccounts, projects] = await Promise.all([
+    listVisibleAgencies(), listVisibleAccounts(), listTeamProjects(),
+  ])
+  const { agencies, accounts } = openableScope(granted, grantedAccounts, projects)
   const tree = agencies
     .filter((a) => !a.archived)
     .map((a) => ({
