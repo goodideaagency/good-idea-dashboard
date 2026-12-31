@@ -7,6 +7,7 @@ import { useState, useTransition, type ReactNode } from 'react'
 import {
   attachSubscription, changeSubscription, deleteAccount, grantCredits, makeLoginLink,
 } from '@/app/team/(workspace)/agencies/actions'
+import { setReferrer } from '@/app/team/(workspace)/affiliates/actions'
 import type { AccountService } from '@/lib/team-admin'
 import { formatMoney } from '@/lib/mrr'
 import { Drawer, Field, LinkModal, useNote } from './admin-dialogs'
@@ -46,6 +47,8 @@ export function AgencySections({
     nextExpiry: string | null
     stripeCustomerId: string | null
     creditPlans: { name: string; status: string }[]
+    referral: { affiliateId: string; from: string }
+    affiliates: { id: string; name: string; code: string }[]
     logins: { userId: string; email: string; team: boolean }[]
   }
   accounts: { id: string; name: string }[]
@@ -54,13 +57,13 @@ export function AgencySections({
   archive: (formData: FormData) => void | Promise<void>
 }) {
   const [busy, start] = useTransition()
-  const [form, setForm] = useState<'grant' | 'attach' | null>(null)
+  const [form, setForm] = useState<'grant' | 'attach' | 'referrer' | null>(null)
   const [account, setAccount] = useState('')
   const [error, setError] = useState('')
   const [link, setLink] = useState<{ link: string; email: string } | null>(null)
   const [note, setNote] = useNote()
 
-  const openForm = (f: 'grant' | 'attach') => { setError(''); setAccount(''); setForm(f) }
+  const openForm = (f: 'grant' | 'attach' | 'referrer') => { setError(''); setAccount(''); setForm(f) }
   const submit = (job: typeof grantCredits) => (data: FormData) => {
     data.set('agency_id', agencyId)
     setError('')
@@ -82,9 +85,16 @@ export function AgencySections({
         <div className="kv"><span className="k">Credits left</span><span className="v">{billing.credits} credits</span></div>
         <div className="kv"><span className="k">Next expiry</span><span className="v">{billing.nextExpiry ?? '—'}</span></div>
         <div className="kv"><span className="k">Stripe customer</span><span className="v mono">{billing.stripeCustomerId ?? '—'}</span></div>
+        {billing.affiliates.length > 0 && (
+          <div className="kv">
+            <span className="k">Referred by</span>
+            <span className="v">{billing.affiliates.find((a) => a.id === billing.referral.affiliateId)?.name ?? '—'}</span>
+          </div>
+        )}
         <div className="acts">
           <button type="button" className="btn-o" onClick={() => openForm('grant')}>Grant credits</button>
           <button type="button" className="btn-o" onClick={() => openForm('attach')}>Attach Stripe subscription</button>
+          {billing.affiliates.length > 0 && <button type="button" className="btn-o" onClick={() => openForm('referrer')}>Set referrer</button>}
         </div>
       </Section>
       <Section title="Logins" count={billing.logins.length}>
@@ -101,7 +111,7 @@ export function AgencySections({
                 })}>Send login link</button>
                 <form action={viewAs}>
                   <input type="hidden" name="user_id" value={l.userId} />
-                  <button type="submit" className="btn-o sm">View as</button>
+                  <button type="submit" className="btn-o sm">Impersonate</button>
                 </form>
               </span>
             )}
@@ -154,6 +164,19 @@ export function AgencySections({
               <Field label="Website (optional)"><input className="inp" name="website" autoComplete="off" /></Field>
             </>
           )}
+        </Drawer>
+      )}
+      {form === 'referrer' && (
+        <Drawer title="Set referrer" submit="Save" busy={busy} error={error} onClose={() => setForm(null)} onSubmit={submit(setReferrer)}>
+          <Field label="Affiliate">
+            <select className="inp" name="affiliate_id" defaultValue={billing.referral.affiliateId}>
+              <option value="">None</option>
+              {billing.affiliates.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
+            </select>
+          </Field>
+          <Field label="Count fees collected from">
+            <input className="inp" type="date" name="referred_on" defaultValue={billing.referral.from || new Date().toISOString().slice(0, 10)} />
+          </Field>
         </Drawer>
       )}
       {link && <LinkModal title="Login link" email={link.email} link={link.link} onClose={() => setLink(null)} />}

@@ -46,12 +46,13 @@ export async function getAgencyPeople(agencyId: string, accountIds: string[], pr
 
 export async function getAgencyBilling(agencyId: string) {
   const db = createAdminClient()
-  const [agencyRes, subsRes, nextRes, memberRes, credits] = await Promise.all([
-    db.from('agencies').select('stripe_customer_id').eq('id', agencyId).maybeSingle(),
+  const [agencyRes, subsRes, nextRes, memberRes, credits, affiliateRes] = await Promise.all([
+    db.from('agencies').select('stripe_customer_id, affiliate_id, referred_at').eq('id', agencyId).maybeSingle(),
     db.from('subscriptions').select('status, amount_cents, interval, account_id, product_name, stripe_price_id').eq('agency_id', agencyId),
     db.from('credit_grants').select('remaining, expires_at').eq('agency_id', agencyId).gt('remaining', 0).gt('expires_at', new Date().toISOString()).order('expires_at').limit(1),
     db.from('agency_users').select('user_id').eq('agency_id', agencyId),
     getAgencyCreditBalance(agencyId),
+    db.from('affiliates').select('id, name, code').order('name'),
   ])
 
   const userIds = (memberRes.data ?? []).map((m) => m.user_id as string)
@@ -80,6 +81,11 @@ export async function getAgencyBilling(agencyId: string) {
     credits,
     nextExpiry,
     stripeCustomerId: (agencyRes.data?.stripe_customer_id as string | null) ?? null,
+    referral: {
+      affiliateId: (agencyRes.data?.affiliate_id as string | null) ?? '',
+      from: ((agencyRes.data?.referred_at as string | null) ?? '').slice(0, 10),
+    },
+    affiliates: (affiliateRes.data ?? []) as { id: string; name: string; code: string }[],
     creditPlans,
     logins,
   }

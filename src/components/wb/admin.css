@@ -34,9 +34,31 @@
 .wb.wb-adm .rec { border-bottom: 1px solid #ece7d8; padding: 20px 0; }
 .wb.wb-adm .rec:first-child { padding-top: 0; }
 .wb.wb-adm .rech { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.wb.wb-adm .rec .nm { font-weight: 600; color: #111827; }
-.wb.wb-adm .rec .when { font-size: 13px; color: #9ca3af; margin-top: 2px; }
-.wb.wb-adm .rec dl { margin-top: 12px; display: grid; gap: 8px; }
+.wb.wb-adm .rect { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; border: 0; background: none; padding: 0; text-align: left; font: inherit; cursor: pointer; }
+.wb.wb-adm .rect .caret { flex: none; display: flex; height: 20px; align-items: center; color: #6b7280; }
+.wb.wb-adm .rec.shut .rect .caret { transform: rotate(-90deg); }
+.wb.wb-adm .rec .nm { display: block; font-weight: 600; color: #111827; }
+.wb.wb-adm .rec .when { display: block; font-size: 13px; color: #9ca3af; margin-top: 2px; }
+.wb.wb-adm .rec.shut dl { display: none; }
+.wb.wb-adm .rec:not(.shut) dl { margin: 12px 0 0 22px; display: grid; gap: 8px; }
 .wb.wb-adm .rec dt { font-size: 12px; color: #6b7280; }
 .wb.wb-adm .rec dd { color: #111827; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wb.wb-adm .nothing { padding: 40px 0; text-align: center; color: #9ca3af; }
+
+/* Affiliates */
+.wb.wb-adm .kv { display: flex; align-items: center; gap: 16px; min-height: 44px; border-bottom: 1px solid #f0ead9; }
+.wb.wb-adm .kv .k { flex: none; width: 160px; color: #6b7280; }
+.wb.wb-adm .mono { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 13px; }
+.wb.wb-adm .brk { min-width: 0; overflow-wrap: anywhere; }
+.wb.wb-adm .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 40px; }
+.wb.wb-adm .sh h2 { font: 600 18px var(--font-archivo), sans-serif; color: #1a1a1a; }
+.wb.wb-adm .sh .sp { flex: 1; }
+.wb.wb-adm .sh a.btn-line { text-decoration: none; }
+.wb.wb-adm .month { border: 1px solid #e7e2d3; border-radius: 4px; padding: 6px 10px; font: inherit; }
+.wb.wb-adm .sh + table, .wb.wb-adm .warn + table { margin-top: 8px; }
+.wb.wb-adm tr.sum td { font-weight: 600; }
+.wb.wb-adm td.r { text-align: right; }
+.wb.wb-adm .why { font-size: 13px; color: #92610a; }
+.wb.wb-adm .warn { margin-top: 12px; color: #a8322a; }
+.wb.wb-adm td { padding-right: 16px; }
+.wb.wb-adm table.st th:nth-child(2) { width: 36%; }

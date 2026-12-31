@@ -4,6 +4,7 @@ import { getManagedServiceByPriceId } from '@/lib/service-catalog'
 
 export type PlanOption = {
   id: string
+  productId: string
   name: string
   interval: string
   label: string
@@ -48,6 +49,7 @@ export async function listPlansForAgency(agencyName: string): Promise<PlanOption
         const interval = p.recurring?.interval ?? 'month'
         return {
           id: p.id,
+          productId: product.id,
           name: product.name,
           interval,
           amount,
@@ -90,6 +92,7 @@ export async function listSignupPlans(): Promise<SignupPlan[]> {
         if (!kind) return null
         return {
           id: p.id,
+          productId: product.id,
           name: product.name,
           interval,
           amount,

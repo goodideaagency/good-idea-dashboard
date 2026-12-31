@@ -61,9 +61,7 @@ export default async function TeamAgencyPage({
       adsManagers={people.adsManagers}
       canAssign={isAdminRole}
       showAds={!adsRole}
-      viewAsUserId={billing?.logins.find((l) => !l.team)?.userId ?? null}
       setManager={setAgencyAccountManager}
-      viewAs={viewAsAgency}
     >
       <Board
         items={projects}
@@ -89,6 +87,8 @@ export default async function TeamAgencyPage({
               : null,
             stripeCustomerId: billing.stripeCustomerId,
             creditPlans: billing.creditPlans,
+            referral: billing.referral,
+            affiliates: billing.affiliates,
             logins: billing.logins,
           }}
           accounts={myAccounts.map((c) => ({ id: c.id, name: c.name }))}

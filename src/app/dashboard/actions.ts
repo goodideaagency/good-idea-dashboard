@@ -10,6 +10,7 @@ import { ensureAgencyStripeCustomer } from '@/lib/subscriptions'
 import { getActiveCreditSubscription } from '@/lib/credits'
 import { IMPERSONATION_COOKIE } from '@/lib/impersonation'
 import { isActiveStaff } from '@/lib/team-staff'
+import { ensureIntroCoupon, getAffiliateById } from '@/lib/affiliates'
 
 // Ends an admin's impersonation session and logs them back into their own
 // admin account. The cookie only carries an opaque token -- the admin's
@@ -84,9 +85,11 @@ export async function addServiceAndCheckout(formData: FormData) {
   // Agency Credits plans aren't tied to any one client -- the credits belong
   // to the agency itself -- so there's no account to pick or create.
   let isCreditPlan = false
+  let productId: string | null = null
   try {
     const price = await stripe.prices.retrieve(priceId, { expand: ['product'] })
     const product = price.product as Stripe.Product
+    productId = product?.id ?? null
     isCreditPlan = Number(product?.metadata?.credits_per_cycle ?? 0) > 0
   } catch {
     // fall through -- treated as a normal managed-service plan below
@@ -191,6 +194,30 @@ export async function addServiceAndCheckout(formData: FormData) {
     ...(accountId && accountName ? { account_id: accountId, account_name: accountName } : {}),
   }
 
+  // A referred agency keeps its affiliate's introductory rate on every NEW
+  // managed service it adds (each ad account gets its own intro period).
+  // Best-effort lookup in its own query -- never part of the main agency
+  // select above -- so this feature can't break adding a service if its
+  // migration isn't applied. Only while the affiliate is still active (an
+  // ended partnership closes the offer to new accounts).
+  let couponId: string | null = null
+  if (!isCreditPlan && productId) {
+    const { data: ref } = await admin.from('agencies').select('affiliate_id').eq('id', agency.id).maybeSingle()
+    if (ref?.affiliate_id) {
+      const affiliate = await getAffiliateById(ref.affiliate_id as string)
+      if (affiliate?.active && affiliate.intro_discount_cents > 0) {
+        try {
+          couponId = await ensureIntroCoupon(affiliate, productId)
+        } catch {
+          redirect(
+            `/dashboard/add?plan=${priceId}&error=` +
+              encodeURIComponent("We couldn't apply your introductory rate right now. Please try again in a moment.")
+          )
+        }
+      }
+    }
+  }
+
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
     customer: customerId,
@@ -201,7 +228,9 @@ export async function addServiceAndCheckout(formData: FormData) {
     metadata: stripeMetadata,
     success_url: `${origin}/dashboard/checkout/return?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}${returnTo}`,
-    allow_promotion_codes: true,
+    // A preset discount and the promo-code box can't coexist in Stripe, and
+    // the intro rate isn't combinable with other promotions anyway.
+    ...(couponId ? { discounts: [{ coupon: couponId }] } : { allow_promotion_codes: true }),
   })
 
   if (session.url) redirect(session.url)

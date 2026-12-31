@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { listSignupPlans } from '@/lib/plans'
 import { Logo } from '@/components/logo'
+import { getAffiliateByCode, introRateCopy, normalizeCode } from '@/lib/affiliates'
 import { startSignupCheckout } from '../actions'
 
 const inputCls =
@@ -12,14 +13,20 @@ export default async function SignupInfoPage({
   searchParams,
 }: {
   params: Promise<{ priceId: string }>
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; ref?: string }>
 }) {
   const { priceId } = await params
-  const { error } = await searchParams
+  const { error, ref } = await searchParams
 
   const plans = await listSignupPlans()
   const plan = plans.find((p) => p.id === priceId)
   if (!plan) redirect('/signup')
+
+  // Prefill from a referral link, and confirm the intro rate up front so the
+  // person sees what the code does before they pay.
+  const refCode = normalizeCode(ref)
+  const affiliate = refCode ? await getAffiliateByCode(refCode, { onlyActive: true }) : null
+  const introCopy = affiliate && plan.kind === 'managed' ? introRateCopy(affiliate, plan.amount) : null
 
   return (
     <main className="min-h-screen bg-[#f9f5f1] px-4 py-10">
@@ -81,6 +88,26 @@ export default async function SignupInfoPage({
                 className={inputCls}
               />
               <p className="mt-1 text-xs text-gray-400">You&apos;ll set a password after payment.</p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700" htmlFor="referral_code">
+                Referral code <span className="font-normal text-gray-400">(optional)</span>
+              </label>
+              <input
+                id="referral_code"
+                name="referral_code"
+                type="text"
+                defaultValue={refCode}
+                autoCapitalize="characters"
+                autoComplete="off"
+                className={`${inputCls} font-mono uppercase`}
+              />
+              {introCopy && (
+                <p className="mt-1 text-xs text-green-700">
+                  Code {affiliate!.code} applied — {introCopy}, then standard pricing.
+                </p>
+              )}
             </div>
 
             <button className="w-full bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95">

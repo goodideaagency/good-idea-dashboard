@@ -3,6 +3,7 @@ import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { upsertSubscriptionFromStripe } from '@/lib/subscriptions'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
+import { getAffiliateByCode } from '@/lib/affiliates'
 
 // "Good Idea Clients" ClickUp Space -- every agency's own Folder (and in turn
 // every client List) lives under this one, fixed Space.
@@ -69,6 +70,32 @@ export async function provisionSignupAgency(
         options: { data: { agency_id: agencyId, full_name: ownerName } },
       })
       .catch(() => {})
+  }
+
+  // Credit the affiliate whose code was used at checkout. It sits outside the "new agency" branch
+  // because the webhook and the return page race, and Stripe retries: whichever run gets here
+  // records it, and an agency already credited is left alone. A separate, best-effort write, so
+  // referral tracking can never block a paid signup. Dated from when checkout opened, so the first
+  // payment (made before the agency existed) still counts toward commission.
+  const affiliateCode = session.metadata?.affiliate_code
+  if (affiliateCode) {
+    try {
+      const affiliate = await getAffiliateByCode(affiliateCode)
+      if (affiliate) {
+        await admin
+          .from('agencies')
+          .update({
+            affiliate_id: affiliate.id,
+            referred_at: new Date(session.created * 1000).toISOString(),
+            referral_source: 'code',
+          })
+          .eq('id', agencyId)
+          .is('affiliate_id', null)
+      }
+    } catch {
+      // The code also stays on the Stripe subscription's metadata, so an admin can still set the
+      // referrer by hand on the agency page.
+    }
   }
 
   const subscription = await stripe.subscriptions.update(subscriptionId, {

@@ -11,7 +11,7 @@ import type { Person } from '@/lib/team-agency'
 const stroke = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 export function AgencyShell({
-  agency, account, accountCount, accountManager, choices, adsManagers, canAssign, showAds, viewAsUserId, setManager, viewAs, children,
+  agency, account, accountCount, accountManager, choices, adsManagers, canAssign, showAds, setManager, children,
 }: {
   agency: { id: string; name: string }
   account: string | null
@@ -21,9 +21,7 @@ export function AgencyShell({
   adsManagers: Person[]
   canAssign: boolean
   showAds: boolean
-  viewAsUserId: string | null
   setManager: (formData: FormData) => void | Promise<void>
-  viewAs: (formData: FormData) => void | Promise<void>
   children: ReactNode
 }) {
   const root = useRef<HTMLDivElement>(null)
@@ -128,17 +126,6 @@ export function AgencyShell({
               <div className="k">Accounts</div>
               <div className="v">{accountCount}</div>
             </div>
-            {viewAsUserId && (
-              <div className="fld">
-                <div className="k">&nbsp;</div>
-                <div className="v">
-                  <form action={viewAs}>
-                    <input type="hidden" name="user_id" value={viewAsUserId} />
-                    <button type="submit" className="btn-o">View as agency</button>
-                  </form>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </header>

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 export function TeamMain({ children }: { children: ReactNode }) {
   const path = usePathname()
   // These pages have their own sticky header that spans the full width.
-  const bare = /^\/team(\/(agencies|audits|notifications|members|services|products|transactions|intake|archived|system)|\/(projects|agencies)\/[^/]+)?\/?$/.test(path)
+  const bare = /^\/team(\/(agencies|audits|notifications|members|services|products|transactions|intake|affiliates|archived|system)|\/(projects|agencies|affiliates)\/[^/]+)?\/?$/.test(path)
   if (bare) return <main className="min-w-0 flex-1 bg-white">{children}</main>
   return (
     <main className="min-w-0 flex-1 bg-white">

@@ -12,5 +12,5 @@
 .wb.wb-ag .head .head-in > div:first-child { min-width: 0; }
 .wb.wb-ag .head h1 { white-space: normal; }
 .wb.wb-ag .head .meta { flex: none; }
-.wb.wb-ag .head .meta .v, .wb.wb-ag .head .meta .btn-o { white-space: nowrap; }
+.wb.wb-ag .head .meta .v { white-space: nowrap; }
 @media (max-width: 1600px) { .wb.wb-ag .head .meta { gap: 28px; } }
