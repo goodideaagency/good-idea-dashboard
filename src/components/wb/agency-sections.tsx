@@ -3,9 +3,8 @@
 import { useState, useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 
-// The admin-only sections under an agency's projects. The buttons use the same actions and
-// forms as the live admin, so there is one way to grant credits, attach a subscription,
-// send a login link or archive.
+// The admin-only sections under an agency's projects. Credits, subscriptions and login links use the
+// same actions and forms as the live admin. Archiving is the team workspace's own action.
 
 function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -25,7 +24,7 @@ function Section({ title, count, children }: { title: string; count?: number; ch
 }
 
 export function AgencySections({
-  agencyId, agencyName, billing, canAct, sendLink, archive,
+  agencyId, agencyName, billing, canAct, archived, sendLink, archive,
 }: {
   agencyId: string
   agencyName: string
@@ -37,6 +36,7 @@ export function AgencySections({
     logins: { userId: string; email: string }[]
   }
   canAct: boolean // also an admin of the live admin area, which owns these actions
+  archived: boolean
   sendLink: (formData: FormData) => void | Promise<void>
   archive: (formData: FormData) => void | Promise<void>
 }) {
@@ -69,7 +69,7 @@ export function AgencySections({
           </div>
         ))}
       </Section>
-      {canAct && (
+      {!archived && (
         <div className="foot">
           <button
             type="button"

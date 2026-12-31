@@ -7,7 +7,8 @@ import { wakeDueWork } from '@/lib/wake'
 import { getAgencyBilling, getAgencyPeople } from '@/lib/team-agency'
 import { getAdminRole } from '@/lib/admin-auth'
 import { formatMoney } from '@/lib/mrr'
-import { impersonateUser, sendLoginLink, setAgencyArchived } from '@/app/admin/(dashboard)/actions'
+import { impersonateUser, sendLoginLink } from '@/app/admin/(dashboard)/actions'
+import { archiveAgency } from '../../archived/actions'
 import { setAgencyAccountManager } from '../../actions'
 import { AgencyShell } from '@/components/wb/agency-header'
 import { AgencySections } from '@/components/wb/agency-sections'
@@ -86,8 +87,9 @@ export default async function TeamAgencyPage({
             logins: billing.logins,
           }}
           canAct={!!liveAdmin}
+          archived={agency.archived}
           sendLink={sendLoginLink}
-          archive={setAgencyArchived}
+          archive={archiveAgency}
         />
       )}
     </AgencyShell>

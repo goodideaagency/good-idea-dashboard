@@ -41,7 +41,6 @@ const ADMIN_ITEMS: { label: string; href?: string }[] = [
   { label: 'Products' },
   { label: 'Transactions', href: '/team/transactions' },
   { label: 'Activity log' },
-  { label: 'Archived' },
   { label: 'System' },
 ]
 
@@ -119,6 +118,13 @@ export function TeamSidebar({
             </div>
           )
         })}
+      {agenciesOpen && role === 'admin' && (
+        <div className="mt-1 ml-7 border-t border-[#e7e2d3] pt-1">
+          <Link href="/team/archived" className={`${ITEM} -ml-7 pl-7 font-normal ${pathname === '/team/archived' ? 'bg-[#ece7d8] text-gray-900' : 'text-gray-500 hover:bg-[#f6f1e4]'}`}>
+            Archived
+          </Link>
+        </div>
+      )}
 
       <Link href="/team/notifications" className={`${ITEM} ${on(pathname === '/team/notifications')}`}>
         <span>Notifications</span>

@@ -1,0 +1,29 @@
+/* Archived, from the approved mockup. The button is the Agency page's small outlined button. */
+.wb.wb-ar .un {
+  border: 1px solid #e7e2d3;
+  background: #fff;
+  color: #111827;
+  padding: 8px 14px;
+  font: 600 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  cursor: pointer;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb.wb-ar .un:hover {
+  background: #f6f1e4;
+}
+.wb.wb-ar .un {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.wb.wb-ar .un:disabled { opacity: .5; cursor: default; }
+.wb.wb-ar table { margin-top: 24px; }
+.wb.wb-ar thead th { height: 44px; padding: 0 20px; border: 0; border-bottom: 1px solid #ece7d8; font: 400 12px var(--font-jetbrains), monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; text-align: left; }
+.wb.wb-ar td.r { text-align: right; }
+.wb.wb-ar tr.item td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb.wb-ar tr.item .ttl:hover { text-decoration: none; }
+.wb.wb-ar .failed { margin-top: 16px; color: #a8322a; }
