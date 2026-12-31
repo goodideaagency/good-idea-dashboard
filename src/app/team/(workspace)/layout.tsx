@@ -19,7 +19,7 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
     listVisibleAgencies(), listVisibleAccounts(), listTeamProjects(), listArchivedIds(),
   ])
   const { agencies, accounts } = openableScope(granted, grantedAccounts, withoutArchived(projects, archived))
-  const unread = await unreadTeamNotifications(ctx.userId, new Set(projects.map((p) => p.id)))
+  const unread = await unreadTeamNotifications(ctx.userId, new Set(withoutArchived(projects, archived).map((p) => p.id)))
   const pendingIntake = ctx.role === 'admin' ? await countPendingIntake() : 0
   const tree = agencies
     .filter((a) => !a.archived)

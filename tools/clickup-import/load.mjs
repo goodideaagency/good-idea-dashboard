@@ -66,6 +66,9 @@ async function ensureStaff(spec) {
       if (made.error) throw new Error(`login for ${name}: ${made.error.message}`)
       user = made.data.user
       manifest.staffUsers.push(user.id); save()
+      // Making any login also makes an empty agency for it (the sign-up rule). A team member needs none.
+      const stubs = await must(db.from('agency_users').select('agency_id').eq('user_id', user.id), 'stub agency')
+      for (const stub of stubs) await must(db.from('agencies').delete().eq('id', stub.agency_id), 'stub agency')
     }
     await must(db.from('staff').upsert({ user_id: user.id, display_name: name, role, active: true }), 'staff')
     byName.set(name.toLowerCase(), { id: user.id, name, role })

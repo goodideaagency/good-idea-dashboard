@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
-import { openableScope } from '@/lib/team-scope'
+import { openableScope, withoutArchived } from '@/lib/team-scope'
+import { listArchivedIds } from '@/lib/team-archive'
 import { dueLabel } from '@/lib/work-board'
 import type { NotifRow, TeamNotifType } from '@/lib/team-notification-feed'
 
@@ -30,9 +31,11 @@ export async function unreadTeamNotifications(userId: string, visibleProjectIds:
 }
 
 export async function listTeamNotifications(userId: string, today: string): Promise<NotifRow[]> {
-  const [raw, projects, granted, grantedAccounts] = await Promise.all([
-    ownRows(userId), listTeamProjects(), listVisibleAgencies(), listVisibleAccounts(),
+  const [raw, everyProject, granted, grantedAccounts, archived] = await Promise.all([
+    ownRows(userId), listTeamProjects(), listVisibleAgencies(), listVisibleAccounts(), listArchivedIds(),
   ])
+  // Work for an archived agency or account is out of sight here too.
+  const projects = withoutArchived(everyProject, archived)
   const { agencies, accounts } = openableScope(granted, grantedAccounts, projects)
   const byId = new Map(projects.map((p) => [p.id, p]))
 
