@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getServiceFields } from '@/lib/service-forms'
+import { getClientForm } from '@/lib/forms-data'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
 import { getFormDraft } from '@/lib/form-drafts'
-import { ServiceFormFields } from '@/components/service-form-fields'
+import { FormRenderer } from '@/components/form-renderer'
 import { UnsavedFormGuard } from '@/components/unsaved-form-guard'
 import { DraftAutosave } from '@/components/draft-autosave'
 import { DraftRestoredBanner } from '@/components/draft-restored-banner'
@@ -42,7 +42,7 @@ export default async function ManagedServiceOnboardingPage({
 
   const draftContext = { price_id: priceId }
   const draft = await getFormDraft({ userId: user.id, kind: 'managed_service_intake', context: draftContext })
-  const fields = getServiceFields(service.fieldIds)
+  const blocks = await getClientForm(service)
 
   return (
     <div>
@@ -63,29 +63,28 @@ export default async function ManagedServiceOnboardingPage({
         )}
 
         <form id="onboarding-form" action={submitManagedServiceIntake} className="space-y-4">
-          {fields.length > 0 && <UnsavedFormGuard formId="onboarding-form" />}
+          {blocks.length > 0 && <UnsavedFormGuard formId="onboarding-form" />}
           <input type="hidden" name="price_id" value={priceId} />
           <input type="hidden" name="account_id" value={account.id} />
 
-          {fields.length === 0 ? (
-            <p className="text-sm text-gray-500">
-              No setup questions yet for this service -- we&apos;ll follow up shortly to get
-              started.
-            </p>
-          ) : (
-            <ServiceFormFields fields={fields} sections={service.sections} defaultValues={draft?.formEntries} />
-          )}
+          <FormRenderer blocks={blocks} defaultValues={draft?.formEntries}>
+            {blocks.length === 0 && (
+              <p className="text-sm text-gray-500">
+                No setup questions yet for this service -- we&apos;ll follow up shortly to get
+                started.
+              </p>
+            )}
+            {blocks.length > 0 && (
+              <DraftAutosave formId="onboarding-form" kind="managed_service_intake" context={draftContext} />
+            )}
 
-          {fields.length > 0 && (
-            <DraftAutosave formId="onboarding-form" kind="managed_service_intake" context={draftContext} />
-          )}
-
-          <SubmitButton
-            pendingText="Finishing…"
-            className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Finish setup
-          </SubmitButton>
+            <SubmitButton
+              pendingText="Finishing…"
+              className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Finish setup
+            </SubmitButton>
+          </FormRenderer>
         </form>
       </div>
     </div>

@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getServiceFields } from '@/lib/service-forms'
+import { getClientForm } from '@/lib/forms-data'
 import { getPaidProjectByKey } from '@/lib/service-catalog'
 import { getPaidProject } from '@/lib/paid-projects'
 import { getFormDraft } from '@/lib/form-drafts'
-import { ServiceFormFields } from '@/components/service-form-fields'
+import { FormRenderer } from '@/components/form-renderer'
 import { UnsavedFormGuard } from '@/components/unsaved-form-guard'
 import { DraftAutosave } from '@/components/draft-autosave'
 import { DraftRestoredBanner } from '@/components/draft-restored-banner'
@@ -47,8 +47,7 @@ export default async function PaidProjectSetupPage({
 
   const draftContext = { paid_project_id: row.id }
   const draft = await getFormDraft({ userId: user.id, kind: 'service_request', context: draftContext })
-  // The questions come from our own code.
-  const fields = getServiceFields(project.fieldIds)
+  const blocks = await getClientForm(project)
 
   return (
     <div>
@@ -65,22 +64,22 @@ export default async function PaidProjectSetupPage({
         )}
 
         <form id="paid-project-form" action={submitPaidProject} className="space-y-4">
-          {fields.length > 0 && <UnsavedFormGuard formId="paid-project-form" />}
+          {blocks.length > 0 && <UnsavedFormGuard formId="paid-project-form" />}
           <input type="hidden" name="paid_project_id" value={row.id} />
           <input type="hidden" name="account_id" value={account.id} />
 
-          <ServiceFormFields fields={fields} sections={project.sections} defaultValues={draft?.formEntries} />
+          <FormRenderer blocks={blocks} defaultValues={draft?.formEntries}>
+            {blocks.length > 0 && (
+              <DraftAutosave formId="paid-project-form" kind="service_request" context={draftContext} />
+            )}
 
-          {fields.length > 0 && (
-            <DraftAutosave formId="paid-project-form" kind="service_request" context={draftContext} />
-          )}
-
-          <SubmitButton
-            pendingText="Finishing…"
-            className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Finish setup
-          </SubmitButton>
+            <SubmitButton
+              pendingText="Finishing…"
+              className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Finish setup
+            </SubmitButton>
+          </FormRenderer>
         </form>
       </div>
     </div>

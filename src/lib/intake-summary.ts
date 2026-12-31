@@ -4,7 +4,7 @@ import type { FieldSection } from './service-catalog'
 export function formatValue(f: ServiceField, value: unknown): string {
   if (value === undefined || value === null || value === '') return '—'
   if (f.type === 'checkbox') return value ? 'Yes' : 'No'
-  if (f.type === 'drop_down') {
+  if (f.type === 'drop_down' || f.type === 'radio') {
     const opt = f.options.find((o) => o.id === value)
     return opt?.name ?? String(value)
   }
@@ -41,7 +41,7 @@ export function formatIntakeSummary(
           .map((id) => fields.find((f) => f.id === id))
           .filter((f): f is ServiceField => f !== undefined)
         if (sectionFields.length === 0) return ''
-        return `## ${s.title}\n\n${block(sectionFields, values)}`
+        return s.title ? `## ${s.title}\n\n${block(sectionFields, values)}` : block(sectionFields, values)
       })
       .filter(Boolean)
       .join('\n\n')

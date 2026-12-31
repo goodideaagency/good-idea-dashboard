@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
-import { getServiceFields } from '@/lib/service-forms'
+import { getClientForm } from '@/lib/forms-data'
+import { toIntake } from '@/lib/forms'
 import { formatIntakeSummary, formatValue } from '@/lib/intake-summary'
-import { createIntakeProject, parseFieldValue } from '@/lib/project-intake'
+import { attachIntakeFile, collectAnswers, createIntakeProject, formFiles } from '@/lib/project-intake'
 import {
   recordIntakeSubmission,
   markIntakeSubmissionSynced,
@@ -42,15 +43,12 @@ export async function submitManagedServiceIntake(formData: FormData) {
     )
   }
 
-  // The questions come from our own code, never from the browser, restricted to this service's list.
-  const fields = getServiceFields(service.fieldIds)
-  const answers = fields
-    .filter((f) => f.type !== 'attachment')
-    .map((f) => ({ id: f.id, value: parseFieldValue(formData, f) }))
-    .filter((a) => a.value !== undefined)
+  // The questions come from the published form (or our own code), never from the browser.
+  const { fields, sections } = toIntake(await getClientForm(service))
+  const answers = collectAnswers(formData, fields)
 
   const agencyName = account.agencies?.name ?? ''
-  const summary = formatIntakeSummary(fields, service.sections, answers)
+  const summary = formatIntakeSummary(fields, sections, answers)
 
   // Saved before anything else happens. A real client once lost a full intake when an expired session
   // bounced their submission before anything was persisted -- see lib/intake-submissions.ts.
@@ -92,6 +90,17 @@ export async function submitManagedServiceIntake(formData: FormData) {
       `/dashboard/onboarding/${priceId}?account_id=${accountId}&error=` +
         encodeURIComponent('Could not finish setup. Please try again.')
     )
+  }
+
+  // Files sent with the form stay internal. Never fails the setup.
+  for (const file of formFiles(formData, fields)) {
+    await attachIntakeFile({
+      agencyId: account.agency_id,
+      projectId: created.id,
+      file,
+      uploaderName: agencyName || 'Agency',
+      uploadedBy: user.id,
+    })
   }
 
   await markIntakeSubmissionSynced(submissionId, { projectId: created.id })

@@ -4,7 +4,8 @@
 // copied here once (read-only, 2026-12-18) so the platform no longer needs ClickUp to draw a form.
 // The ids are the original ids on purpose: a draft someone saved before the move still lines up with
 // the question it was answering. Which questions belong to which service, and how they are grouped,
-// stays in service-catalog.ts (`fieldIds`, `sections`). Later the form builder replaces this file.
+// stays in service-catalog.ts (`fieldIds`, `sections`). These are what agencies see until the service
+// has a published form from the builder (Admin > Forms); see forms-builtin.ts.
 //
 // One question per row: [id, question, type, options?]. Types are the ones the form already draws:
 // text (long answer), short_text, email, number, date, checkbox, drop_down (pick one) and

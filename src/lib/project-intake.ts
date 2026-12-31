@@ -27,6 +27,25 @@ export function parseFieldValue(formData: FormData, field: ServiceField): string
   return String(raw)
 }
 
+// Every answer on the form. An upload is recorded by its file name; the file itself is attached to the
+// project separately (see formFiles).
+export function collectAnswers(formData: FormData, fields: ServiceField[]) {
+  return fields
+    .map((f) => {
+      if (f.type !== 'attachment') return { id: f.id, value: parseFieldValue(formData, f) }
+      const file = formData.get(`field_${f.id}`)
+      return { id: f.id, value: file instanceof File && file.size > 0 ? file.name : undefined }
+    })
+    .filter((a) => a.value !== undefined)
+}
+
+export function formFiles(formData: FormData, fields: ServiceField[]): File[] {
+  return fields
+    .filter((f) => f.type === 'attachment')
+    .map((f) => formData.get(`field_${f.id}`))
+    .filter((f): f is File => f instanceof File && f.size > 0)
+}
+
 export type IntakeProjectInput = {
   agencyId: string
   accountId: string

@@ -1,4 +1,4 @@
-/* Generated from the approved Work, Agency, Audits, Notifications and Team page mockups in docs/projects/clickup-replacement/design/. */
+/* Generated from the approved Work, Agency, Audits, Notifications, Team and Form builder mockups in docs/projects/clickup-replacement/design/. */
 .wb .page {
   margin: 0 auto;
   width: 100%;
@@ -1477,4 +1477,525 @@
 }
 .wb.wb-tm .toast.show {
   opacity: 1;
+}
+/* Form builder pages: only the rules that differ from the Work page. The preview uses the real client form, so its mockup rules are left out. */
+.wb.wb-fm .btn-yellow {
+  display: block;
+  margin-top: 32px;
+  background: #f7cf4a;
+  padding: 10px 12px;
+  text-align: center;
+  font: 600 14px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #000;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.wb.wb-fm .btn-yellow:hover {
+  filter: brightness(.95);
+}
+.wb.wb-fm .btn-yellow,
+.wb.wb-fm .fbtn,
+.wb.wb-fm .pop .opt {
+  border-radius: 4px;
+}
+.wb.wb-fm .btn-go {
+  border: 0;
+  border-radius: 4px;
+  background: #f7cf4a;
+  padding: 9px 16px;
+  font: 600 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #000;
+  cursor: pointer;
+}
+.wb.wb-fm .btn-go:hover {
+  filter: brightness(.95);
+}
+.wb.wb-fm .btn-s {
+  border: 1px solid #e7e2d3;
+  background: #fff;
+  border-radius: 4px;
+  padding: 8px 14px;
+  font: 400 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #111827;
+  cursor: pointer;
+}
+.wb.wb-fm .btn-s:hover {
+  background: #f6f1e4;
+}
+.wb.wb-fm .toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  background: #1a1a1a;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 4px;
+  font: 400 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.wb.wb-fm .toast.show {
+  opacity: 1;
+}
+.wb.wb-fm .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.wb.wb-fm .btn-add {
+  margin: 0;
+  width: auto;
+  padding: 9px 16px;
+  font-size: 13px;
+}
+.wb.wb-fm tr.gap td {
+  height: 24px;
+}
+.wb.wb-fm .bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #fff;
+  border-bottom: 1px solid #ece7d8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+}
+.wb.wb-fm .crumb {
+  font-size: 13px;
+  color: #6b7280;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.wb.wb-fm .crumb a {
+  color: #6b7280;
+  text-decoration: none;
+  cursor: pointer;
+}
+.wb.wb-fm .crumb a:hover {
+  color: #111827;
+  text-decoration: underline;
+}
+.wb.wb-fm .crumb b {
+  font-weight: 500;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb.wb-fm .bar .sp {
+  flex: 1;
+}
+.wb.wb-fm .state {
+  font: 400 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #9ca3af;
+}
+.wb.wb-fm .btn-go:disabled {
+  background: #f3efe5;
+  color: #9ca3af;
+  cursor: default;
+  filter: none;
+}
+.wb.wb-fm .doc {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 48px 200px;
+}
+.wb.wb-fm [contenteditable] {
+  outline: none;
+}
+.wb.wb-fm [contenteditable]:empty::before {
+  content: attr(data-ph);
+  color: #c3bead;
+  pointer-events: none;
+}
+.wb.wb-fm .ftitle {
+  font: 600 36px/42px var(--font-archivo), sans-serif;
+  color: #1a1a1a;
+}
+.wb.wb-fm .used {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 36px;
+  position: relative;
+}
+.wb.wb-fm .used .k {
+  font: 400 12px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #9ca3af;
+  margin-right: 4px;
+}
+.wb.wb-fm .tagx {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e7e2d3;
+  border-radius: 99px;
+  padding: 3px 6px 3px 12px;
+  font-size: 13px;
+  color: #111827;
+}
+.wb.wb-fm .tagx button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: #9ca3af;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.wb.wb-fm .tagx button:hover {
+  color: #111827;
+}
+.wb.wb-fm .addsvc {
+  border: 1px dashed #cfc8b4;
+  background: none;
+  border-radius: 99px;
+  padding: 3px 12px;
+  font: 400 13px var(--font-hanken), Arial, sans-serif;
+  color: #6b7280;
+  cursor: pointer;
+}
+.wb.wb-fm .addsvc:hover {
+  background: #f6f1e4;
+  color: #111827;
+}
+.wb.wb-fm .blk {
+  position: relative;
+  padding: 10px 0;
+  border-radius: 4px;
+}
+.wb.wb-fm .blk .gut {
+  position: absolute;
+  left: -58px;
+  top: 10px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+}
+.wb.wb-fm .blk:hover .gut,
+.wb.wb-fm .blk.hv .gut,
+.wb.wb-fm .blk:focus-within .gut {
+  opacity: 1;
+}
+.wb.wb-fm .gut button,
+.wb.wb-fm .tools2 button {
+  width: 26px;
+  height: 24px;
+  border: 0;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #9ca3af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.wb.wb-fm .gut button:hover,
+.wb.wb-fm .tools2 button:hover {
+  background: #f3efe5;
+  color: #111827;
+}
+.wb.wb-fm .gut .grip {
+  cursor: grab;
+}
+.wb.wb-fm .blk.over {
+  box-shadow: 0 -2px 0 #f7cf4a;
+}
+.wb.wb-fm .blk.drag {
+  opacity: .4;
+}
+.wb.wb-fm .qrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.wb.wb-fm .q {
+  flex: 1;
+  min-width: 0;
+  font: 600 15px/22px var(--font-hanken), Arial, sans-serif;
+  color: #111827;
+}
+.wb.wb-fm .q .star {
+  color: #d9453b;
+  margin-left: 4px;
+}
+.wb.wb-fm .q [contenteditable] {
+  display: inline;
+}
+.wb.wb-fm .tools2 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  flex: none;
+  height: 22px;
+}
+.wb.wb-fm .blk:hover .tools2,
+.wb.wb-fm .blk.hv .tools2,
+.wb.wb-fm .blk:focus-within .tools2 {
+  opacity: 1;
+}
+.wb.wb-fm .req {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #6b7280;
+  user-select: none;
+}
+.wb.wb-fm .sw {
+  width: 28px;
+  height: 16px;
+  border-radius: 99px;
+  background: #d8d3c4;
+  position: relative;
+  flex: none;
+}
+.wb.wb-fm .sw::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left .12s;
+}
+.wb.wb-fm .req.on .sw {
+  background: #1a1a1a;
+}
+.wb.wb-fm .req.on .sw::after {
+  left: 14px;
+}
+.wb.wb-fm .ghost {
+  margin-top: 8px;
+  border: 1px solid #e7e2d3;
+  border-radius: 4px;
+  height: 38px;
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px;
+  color: #c3bead;
+  background: #fff;
+}
+.wb.wb-fm .ghost.long {
+  height: 88px;
+  max-width: none;
+}
+.wb.wb-fm .ghost.short {
+  max-width: 240px;
+}
+.wb.wb-fm .drop {
+  margin-top: 8px;
+  border: 1px dashed #cfc8b4;
+  border-radius: 4px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #9ca3af;
+}
+.wb.wb-fm .opts2 {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.wb.wb-fm .op {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  color: #111827;
+}
+.wb.wb-fm .op > [contenteditable] {
+  min-width: 40px;
+  flex: 0 1 auto;
+}
+.wb.wb-fm .mk {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #cbc5b3;
+  flex: none;
+  background: #fff;
+}
+.wb.wb-fm .mk.r {
+  border-radius: 50%;
+}
+.wb.wb-fm .mk.c {
+  border-radius: 4px;
+}
+.wb.wb-fm .mk.n {
+  border: 0;
+  width: 16px;
+  text-align: right;
+  color: #9ca3af;
+  font-size: 13px;
+  line-height: 16px;
+  background: none;
+}
+.wb.wb-fm .op .del {
+  border: 0;
+  background: none;
+  color: #c3bead;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0;
+}
+.wb.wb-fm .op:hover .del {
+  opacity: 1;
+}
+.wb.wb-fm .op .del:hover {
+  color: #111827;
+}
+.wb.wb-fm .addop {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #9ca3af;
+  cursor: pointer;
+  font: 400 14px var(--font-hanken), Arial, sans-serif;
+  min-height: 24px;
+}
+.wb.wb-fm .blk:hover .addop,
+.wb.wb-fm .blk.hv .addop,
+.wb.wb-fm .blk:focus-within .addop {
+  display: flex;
+}
+.wb.wb-fm .yn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wb.wb-fm .yn .mk {
+  margin-top: 3px;
+}
+.wb.wb-fm .hblk .h {
+  font: 600 22px/30px var(--font-archivo), sans-serif;
+  color: #1a1a1a;
+  flex: 1;
+}
+.wb.wb-fm .tblk .t {
+  flex: 1;
+  color: #4b5563;
+}
+.wb.wb-fm .pblk {
+  padding: 34px 0 14px;
+}
+.wb.wb-fm .pblk .line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wb.wb-fm .pblk .gut {
+  top: 34px;
+}
+.wb.wb-fm .pno {
+  font: 400 11px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #9ca3af;
+  border: 1px solid #e7e2d3;
+  border-radius: 99px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.wb.wb-fm .pname {
+  font: 600 18px/24px var(--font-archivo), sans-serif;
+  color: #1a1a1a;
+  white-space: nowrap;
+}
+.wb.wb-fm .pblk .rule {
+  flex: 1;
+  height: 1px;
+  background: #a8a295;
+  opacity: .5;
+}
+.wb.wb-fm .empty-line {
+  min-height: 24px;
+  color: #111827;
+}
+.wb.wb-fm .slash {
+  position: absolute;
+  z-index: 45;
+  width: 250px;
+  max-height: 340px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #ece7d8;
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(41,41,41,.14);
+  padding: 6px;
+  display: none;
+}
+.wb.wb-fm .slash.show {
+  display: block;
+}
+.wb.wb-fm .slash .gh {
+  padding: 8px 8px 4px;
+  font: 400 11px var(--font-jetbrains), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  color: #9ca3af;
+}
+.wb.wb-fm .slash .o {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #111827;
+}
+.wb.wb-fm .slash .o.sel {
+  background: #f6f1e4;
+}
+.wb.wb-fm .slash .o svg {
+  color: #6b7280;
+  flex: none;
+}
+.wb.wb-fm .slash .o.red {
+  color: #d9453b;
+}
+.wb.wb-fm .slash .o.red svg {
+  color: #d9453b;
+}
+/* The app puts every button in capitals; these two are sentence case in the mockup. */
+.wb.wb-fm .addsvc,
+.wb.wb-fm .addop {
+  text-transform: none;
+  letter-spacing: normal;
 }

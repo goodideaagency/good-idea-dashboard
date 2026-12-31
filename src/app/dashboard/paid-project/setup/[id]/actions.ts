@@ -5,9 +5,10 @@ import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getPaidProjectByKey } from '@/lib/service-catalog'
-import { getServiceFields } from '@/lib/service-forms'
+import { getClientForm } from '@/lib/forms-data'
+import { toIntake } from '@/lib/forms'
 import { formatIntakeSummary, formatValue } from '@/lib/intake-summary'
-import { createIntakeProject, parseFieldValue } from '@/lib/project-intake'
+import { attachIntakeFile, collectAnswers, createIntakeProject, formFiles } from '@/lib/project-intake'
 import { getPaidProject, claimPaidProject, releasePaidProject, completePaidProject } from '@/lib/paid-projects'
 import {
   recordIntakeSubmission,
@@ -42,19 +43,16 @@ export async function submitPaidProject(formData: FormData) {
   if (!project) redirect('/dashboard')
   const formUrl = `/dashboard/paid-project/setup/${row.id}`
 
-  // The questions come from our own code, never from the browser.
-  const fields = getServiceFields(project.fieldIds)
+  // The questions come from the published form (or our own code), never from the browser.
+  const { fields, sections } = toIntake(await getClientForm(project))
 
   // Already submitted, or a second click while the first is still running.
   if (!(await claimPaidProject(row.id))) redirect(formUrl)
 
   const agencyName = account.agencies?.name ?? ''
-  const answers = fields
-    .filter((f) => f.type !== 'attachment')
-    .map((f) => ({ id: f.id, value: parseFieldValue(formData, f) }))
-    .filter((a) => a.value !== undefined)
+  const answers = collectAnswers(formData, fields)
   const paid = `$${(row.amount_cents / 100).toLocaleString('en-US')}`
-  const summary = `**Paid:** ${paid} (one-off project)\n\n${formatIntakeSummary(fields, project.sections, answers)}`
+  const summary = `**Paid:** ${paid} (one-off project)\n\n${formatIntakeSummary(fields, sections, answers)}`
 
   // Saved before anything else happens -- see lib/intake-submissions.ts.
   const submissionId = await recordIntakeSubmission({
@@ -97,6 +95,17 @@ export async function submitPaidProject(formData: FormData) {
 
   // The paid_projects columns are named for ClickUp; here they hold our own project id.
   await completePaidProject(row.id, { internalTaskId: created.id, clientTaskId: created.id })
+  // Files sent with the form stay internal. Never fails the setup.
+  for (const file of formFiles(formData, fields)) {
+    await attachIntakeFile({
+      agencyId: account.agency_id,
+      projectId: created.id,
+      file,
+      uploaderName: agencyName || 'Agency',
+      uploadedBy: user.id,
+    })
+  }
+
   await markIntakeSubmissionSynced(submissionId, { projectId: created.id })
   await deleteFormDraft({ userId: user.id, kind: 'service_request', context: { paid_project_id: row.id } })
   revalidatePath('/dashboard', 'layout')

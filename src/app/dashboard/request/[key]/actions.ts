@@ -5,15 +5,17 @@ import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getServiceByKey } from '@/lib/service-catalog'
-import { getServiceFields } from '@/lib/service-forms'
+import { getClientForm } from '@/lib/forms-data'
+import { toIntake } from '@/lib/forms'
 import { formatIntakeSummary, formatValue } from '@/lib/intake-summary'
 import { getAgencyCreditBalance, spendAgencyCredits } from '@/lib/credits'
 import {
   attachIntakeFile,
+  collectAnswers,
   createIntakeProject,
+  formFiles,
   deleteIntakeProject,
   linkServiceRequest,
-  parseFieldValue,
 } from '@/lib/project-intake'
 import {
   recordIntakeSubmission,
@@ -79,18 +81,15 @@ export async function submitServiceRequest(formData: FormData) {
     )
   }
 
-  // The questions come from our own code, never from the browser, restricted to this service's list.
-  const fields = getServiceFields(service.fieldIds)
-  const answers = fields
-    .filter((f) => f.type !== 'attachment')
-    .map((f) => ({ id: f.id, value: parseFieldValue(formData, f) }))
-    .filter((a) => a.value !== undefined)
+  // The questions come from the published form (or our own code), never from the browser.
+  const { fields, sections } = toIntake(await getClientForm(service))
+  const answers = collectAnswers(formData, fields)
 
   // Services with no dedicated questions fall back to a free-text description.
   const genericDescription = String(formData.get('description') || '').trim()
   const summary =
     fields.length > 0
-      ? formatIntakeSummary(fields, service.sections, answers)
+      ? formatIntakeSummary(fields, sections, answers)
       : genericDescription || '_No description provided._'
 
   // Saved before anything else happens, so the answers can never be lost -- see lib/intake-submissions.ts.
@@ -175,9 +174,9 @@ export async function submitServiceRequest(formData: FormData) {
     baseCreditCost: service.baseCreditCost,
   })
 
-  // An optional file sent with the form stays internal. Never fails the request.
-  const attachment = formData.get('attachment')
-  if (attachment instanceof File && attachment.size > 0) {
+  // Files sent with the form stay internal. Never fails the request.
+  const extra = formData.get('attachment')
+  for (const attachment of [...formFiles(formData, fields), ...(extra instanceof File && extra.size > 0 ? [extra] : [])]) {
     await attachIntakeFile({
       agencyId,
       projectId,

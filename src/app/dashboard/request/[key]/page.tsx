@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getServiceFields } from '@/lib/service-forms'
+import { getClientForm } from '@/lib/forms-data'
+import { questionCount } from '@/lib/forms'
 import { getServiceByKey } from '@/lib/service-catalog'
 import { getAgencyCreditBalance } from '@/lib/credits'
 import { getFormDraft } from '@/lib/form-drafts'
-import { ServiceFormFields } from '@/components/service-form-fields'
+import { FormRenderer } from '@/components/form-renderer'
 import { UnsavedFormGuard } from '@/components/unsaved-form-guard'
 import { DraftAutosave } from '@/components/draft-autosave'
 import { DraftRestoredBanner } from '@/components/draft-restored-banner'
@@ -47,11 +48,12 @@ export default async function RequestServiceFormPage({
     getFormDraft({ userId: user.id, kind: 'service_request', context: draftContext }),
   ])
   const profiles = accounts ?? []
-  // This service's questions, from our own code (see service-forms.ts).
-  const fields = getServiceFields(service.fieldIds)
+  // The published form for this service, or the questions built into the code.
+  const blocks = await getClientForm(service)
   // Services without dedicated intake questions fall back to a plain
   // description + file upload instead of a blank form.
-  const genericIntake = service.fieldIds.length === 0
+  const genericIntake = questionCount(blocks) === 0
+  const ownUpload = blocks.some((b) => b.t === 'file')
   const canAfford = balance >= service.baseCreditCost
 
   return (
@@ -139,57 +141,53 @@ export default async function RequestServiceFormPage({
               </p>
             </div>
 
-            <ServiceFormFields
-              fields={fields}
-              sections={service.sections}
-              defaultValues={draft?.formEntries}
-              optionalFieldIds={service.optionalFieldIds}
-            />
-            {!genericIntake && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700" htmlFor="attachment">
-                  Attach a brief or file <span className="font-normal text-gray-400">(optional)</span>
-                </label>
-                <input id="attachment" name="attachment" type="file" className="mt-1 text-sm text-gray-700" />
-              </div>
-            )}
-
-            {genericIntake && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700" htmlFor="description">
-                    Describe the work
-                  </label>
-                  <textarea
-                    id="description"
-                    name="description"
-                    rows={4}
-                    required
-                    defaultValue={
-                      typeof draft?.formEntries.description === 'string' ? draft.formEntries.description : undefined
-                    }
-                    className={inputCls}
-                    placeholder="What do you need for this request?"
-                  />
-                </div>
+            <FormRenderer blocks={blocks} defaultValues={draft?.formEntries}>
+              {!genericIntake && !ownUpload && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700" htmlFor="attachment">
-                    Attach a file <span className="font-normal text-gray-400">(optional)</span>
+                    Attach a brief or file <span className="font-normal text-gray-400">(optional)</span>
                   </label>
                   <input id="attachment" name="attachment" type="file" className="mt-1 text-sm text-gray-700" />
                 </div>
-              </>
-            )}
+              )}
 
-            <DraftAutosave formId="request-form" kind="service_request" context={draftContext} />
+              {genericIntake && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700" htmlFor="description">
+                      Describe the work
+                    </label>
+                    <textarea
+                      id="description"
+                      name="description"
+                      rows={4}
+                      required
+                      defaultValue={
+                        typeof draft?.formEntries.description === 'string' ? draft.formEntries.description : undefined
+                      }
+                      className={inputCls}
+                      placeholder="What do you need for this request?"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700" htmlFor="attachment">
+                      Attach a file <span className="font-normal text-gray-400">(optional)</span>
+                    </label>
+                    <input id="attachment" name="attachment" type="file" className="mt-1 text-sm text-gray-700" />
+                  </div>
+                </>
+              )}
 
-            <SubmitButton
-              disabled={!canAfford}
-              pendingText="Submitting…"
-              className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Start This Service
-            </SubmitButton>
+              <DraftAutosave formId="request-form" kind="service_request" context={draftContext} />
+
+              <SubmitButton
+                disabled={!canAfford}
+                pendingText="Submitting…"
+                className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Start This Service
+              </SubmitButton>
+            </FormRenderer>
           </form>
         )}
       </div>

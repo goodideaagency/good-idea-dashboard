@@ -51,7 +51,7 @@ export function buildInternalTaskName(taskType: string, agencyName: string, clie
 }
 
 // Optional grouping for a long intake form -- purely a rendering concern
-// (see ServiceFormFields), so the fields inside still must also appear in
+// (see lib/forms-builtin.ts), so the fields inside still must also appear in
 // fieldIds above. Kept as a separate list rather than deriving fieldIds from
 // this, so a field can still be included even if a service ever wants it
 // ungrouped.
