@@ -3,7 +3,8 @@ import { getTeamContext, ROLE_LABEL } from '@/lib/team-auth'
 import { TeamSidebar } from '@/components/team-sidebar'
 import { TeamMain } from '@/components/team-main'
 import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
-import { openableScope } from '@/lib/team-scope'
+import { listArchivedIds } from '@/lib/team-archive'
+import { openableScope, withoutArchived } from '@/lib/team-scope'
 import { unreadTeamNotifications } from '@/lib/team-notifications'
 import { teamSignout } from '../login/actions'
 
@@ -13,10 +14,10 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
   if (!ctx) redirect('/team/login')
 
   // The Agencies tree in the side menu: only agencies and clients this person may see.
-  const [granted, grantedAccounts, projects] = await Promise.all([
-    listVisibleAgencies(), listVisibleAccounts(), listTeamProjects(),
+  const [granted, grantedAccounts, projects, archived] = await Promise.all([
+    listVisibleAgencies(), listVisibleAccounts(), listTeamProjects(), listArchivedIds(),
   ])
-  const { agencies, accounts } = openableScope(granted, grantedAccounts, projects)
+  const { agencies, accounts } = openableScope(granted, grantedAccounts, withoutArchived(projects, archived))
   const unread = await unreadTeamNotifications(ctx.userId, new Set(projects.map((p) => p.id)))
   const tree = agencies
     .filter((a) => !a.archived)

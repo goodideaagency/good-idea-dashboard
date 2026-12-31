@@ -18,3 +18,10 @@ export function openableScope(agencies: Agency[], accounts: Account[], projects:
   const byName = (x: { name: string }, y: { name: string }) => x.name.localeCompare(y.name)
   return { agencies: [...a.values()].sort(byName), accounts: [...c.values()].sort(byName) }
 }
+
+export type ArchivedIds = { agencies: Set<string>; accounts: Set<string> }
+
+// Work for an archived agency or account is left off the team's lists until it is unarchived.
+export function withoutArchived<T extends { agency_id: string; account_id: string | null }>(list: T[], archived: ArchivedIds): T[] {
+  return list.filter((x) => !archived.agencies.has(x.agency_id) && !(x.account_id && archived.accounts.has(x.account_id)))
+}

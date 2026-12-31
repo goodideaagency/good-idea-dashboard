@@ -1,16 +1,17 @@
 import { createClient } from '@/lib/supabase/server'
 import { listInternalTasks, listStatuses, listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/lib/team-data'
-import { openableScope } from '@/lib/team-scope'
+import { openableScope, withoutArchived } from '@/lib/team-scope'
+import { listArchivedIds } from '@/lib/team-archive'
 import { addDays } from '@/lib/work-board'
 import type { AuditRow } from '@/lib/audit-board'
 
 // Every audit the signed-in person may see, plus the rounds finished in the last 60 days.
 // All reads go through their own session, so the database decides what comes back.
 export async function listAuditRows(today: string): Promise<AuditRow[]> {
-  const [tasks, statuses, projects, granted, grantedAccounts] = await Promise.all([
-    listInternalTasks(), listStatuses('internal'), listTeamProjects(), listVisibleAgencies(), listVisibleAccounts(),
+  const [tasks, statuses, projects, granted, grantedAccounts, archived] = await Promise.all([
+    listInternalTasks(), listStatuses('internal'), listTeamProjects(), listVisibleAgencies(), listVisibleAccounts(), listArchivedIds(),
   ])
-  const audits = tasks.filter((t) => t.origin === 'audit')
+  const audits = withoutArchived(tasks.filter((t) => t.origin === 'audit'), archived)
   if (audits.length === 0) return []
 
   const supabase = await createClient()

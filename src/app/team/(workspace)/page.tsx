@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
 import { listStatuses, listTeamProjects } from '@/lib/team-data'
 import { todayInBusinessTime } from '@/lib/team-projects'
+import { listArchivedIds } from '@/lib/team-archive'
+import { withoutArchived } from '@/lib/team-scope'
 import { Board } from '@/components/wb/board'
 import { wakeDueWork } from '@/lib/wake'
 
@@ -12,7 +14,8 @@ export default async function TeamWorkPage() {
   if (!ctx) redirect('/team/login')
   const adsRole = ctx.role === 'ads_manager'
   await wakeDueWork()
-  const [items, client, internal] = await Promise.all([listTeamProjects(), listStatuses('client'), listStatuses('internal')])
+  const [projects, client, internal, archived] = await Promise.all([listTeamProjects(), listStatuses('client'), listStatuses('internal'), listArchivedIds()])
+  const items = withoutArchived(projects, archived)
 
   return (
     <div className="wb wb-work">
