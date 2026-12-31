@@ -29,33 +29,46 @@ export function DraftAutosave({
     const form = document.getElementById(formId) as HTMLFormElement | null
     if (!form) return
 
+    async function save() {
+      timeoutRef.current = null
+      if (!form) return
+      const snapshot = new FormData(form)
+      // Files aren't worth autosaving -- see formDataToPlainObject, which
+      // already drops them; stripping here too keeps the request small.
+      for (const [key, value] of Array.from(snapshot.entries())) {
+        if (value instanceof File) snapshot.delete(key)
+      }
+      snapshot.set('__draft_kind', kind)
+      snapshot.set('__draft_context', contextJson)
+      setStatus('saving')
+      try {
+        await autosaveDraft(snapshot)
+        setStatus('saved')
+      } catch {
+        setStatus('idle')
+      }
+    }
+
     function scheduleSave() {
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
-      timeoutRef.current = setTimeout(async () => {
-        if (!form) return
-        const snapshot = new FormData(form)
-        // Files aren't worth autosaving -- see formDataToPlainObject, which
-        // already drops them; stripping here too keeps the request small.
-        for (const [key, value] of Array.from(snapshot.entries())) {
-          if (value instanceof File) snapshot.delete(key)
-        }
-        snapshot.set('__draft_kind', kind)
-        snapshot.set('__draft_context', contextJson)
-        setStatus('saving')
-        try {
-          await autosaveDraft(snapshot)
-          setStatus('saved')
-        } catch {
-          setStatus('idle')
-        }
-      }, 2000)
+      timeoutRef.current = setTimeout(save, 2000)
+    }
+
+    // A save still waiting when the form is sent goes first. Left to its timer it would run after
+    // the submission had deleted the draft, and bring a finished form back as unfinished.
+    function saveBeforeSubmit() {
+      if (!timeoutRef.current) return
+      clearTimeout(timeoutRef.current)
+      void save()
     }
 
     form.addEventListener('input', scheduleSave)
     form.addEventListener('change', scheduleSave)
+    form.addEventListener('submit', saveBeforeSubmit)
     return () => {
       form.removeEventListener('input', scheduleSave)
       form.removeEventListener('change', scheduleSave)
+      form.removeEventListener('submit', saveBeforeSubmit)
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
     }
   }, [formId, kind, contextJson])

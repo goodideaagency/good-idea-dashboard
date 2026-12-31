@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { IncompleteForm, ProjectTask } from '@/lib/projects'
 import { dueLabel } from '@/lib/work-board'
+import { todayInBusinessTime } from '@/lib/team-projects'
 import { StatusPill } from './status-pill'
 import { StatusIcon, TINT } from './team-ui'
 
@@ -113,7 +114,7 @@ export function IncompleteFormsBand({ rows, today }: { rows: IncompleteForm[]; t
                 {r.status === 'draft' ? 'Draft' : 'Not started'}
               </span>
             </div>
-            <p className="text-sm text-gray-700">{r.updatedAt ? dueLabel(r.updatedAt.slice(0, 10), today) : <span className="text-gray-400">—</span>}</p>
+            <p className="text-sm text-gray-700">{r.updatedAt ? dueLabel(todayInBusinessTime(new Date(r.updatedAt)), today) : <span className="text-gray-400">—</span>}</p>
           </li>
         ))}
       </ul>
