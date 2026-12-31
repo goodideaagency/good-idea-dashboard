@@ -78,45 +78,48 @@ select t.ok('every day of a year, nothing repeating lands on a weekend',
 -- ---------------------------------------------------------------------------------------
 -- 2. Templates: only an admin writes them (decision D3); staff read; agencies get nothing
 -- ---------------------------------------------------------------------------------------
+insert into public.work_templates (id, kind, name) values
+  ('00000000-0000-4000-8000-00000000e001', 'work', 'ZZ weekly'), ('00000000-0000-4000-8000-00000000e002', 'audit', 'Monthly audit'), ('00000000-0000-4000-8000-00000000e003', 'work', 'ZZ other');
 :as_am_mgr
 select t.ok('account manager: cannot create a template (recurrence settings are admin only)',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind) values ('zz_blocked', 'work', 'weekly')$q$, '42501'));
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, template_id) values ('zz_blocked', 'work', 'weekly', '00000000-0000-4000-8000-00000000e001')$q$, '42501'));
 :as_ads_c
 select t.ok('ads manager: cannot create a template',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind) values ('zz_blocked', 'work', 'weekly')$q$, '42501'));
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, template_id) values ('zz_blocked', 'work', 'weekly', '00000000-0000-4000-8000-00000000e001')$q$, '42501'));
 :as_agency
 select t.ok('agency login: cannot create a template',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind) values ('zz_blocked', 'work', 'weekly')$q$, '42501'));
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, template_id) values ('zz_blocked', 'work', 'weekly', '00000000-0000-4000-8000-00000000e001')$q$, '42501'));
 :as_anon
 select t.ok('signed out: cannot read templates', t.n($q$select 1 from public.service_work_templates$q$) = -1);
 
 :as_admin
 select t.ok('admin: monthly with an interval is refused',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, interval_days) values ('zz_bad', 'work', 'monthly', 5)$q$, '23514'));
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, interval_days, template_id) values ('zz_bad', 'work', 'monthly', 5, '00000000-0000-4000-8000-00000000e001')$q$, '23514'));
 select t.ok('admin: every N days without N is refused',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind) values ('zz_bad', 'work', 'every_n_days')$q$, '23514'));
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, template_id) values ('zz_bad', 'work', 'every_n_days', '00000000-0000-4000-8000-00000000e001')$q$, '23514'));
 select t.ok('admin: an unknown cadence is refused',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind) values ('zz_bad', 'work', 'daily')$q$, '23514'));
-insert into public.service_work_templates (service_key, kind, cadence_kind, interval_days, title, active) values
-  ('zz_managed', 'work',  'weekly',  null, null,            true),
-  ('zz_managed', 'audit', 'monthly', null, 'Monthly audit', true),
-  ('zz_other',   'work',  'weekly',  null, null,            false);
-insert into public.service_template_items (service_key, kind, position, body) values
-  ('zz_managed', 'work',  1, 'Check spend'),
-  ('zz_managed', 'work',  2, 'Review search terms'),
-  ('zz_managed', 'work',  3, 'Update the client'),
-  ('zz_managed', 'audit', 1, 'Audit conversions'),
-  ('zz_managed', 'audit', 2, 'Audit budget pacing'),
-  ('zz_other',   'work',  1, 'Should never appear');
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, template_id) values ('zz_bad', 'work', 'daily', '00000000-0000-4000-8000-00000000e001')$q$, '23514'));
+insert into public.service_work_templates (service_key, kind, cadence_kind, interval_days, template_id, active) values
+  ('zz_managed', 'work',  'weekly',  null, '00000000-0000-4000-8000-00000000e001', true),
+  ('zz_managed', 'audit', 'monthly', null, '00000000-0000-4000-8000-00000000e002', true),
+  ('zz_other',   'work',  'weekly',  null, '00000000-0000-4000-8000-00000000e003', false);
+insert into public.work_template_items (template_id, position, body) values
+  ('00000000-0000-4000-8000-00000000e001', 1, 'Check spend'),
+  ('00000000-0000-4000-8000-00000000e001', 2, 'Review search terms'),
+  ('00000000-0000-4000-8000-00000000e001', 3, 'Update the client'),
+  ('00000000-0000-4000-8000-00000000e002', 1, 'Audit conversions'),
+  ('00000000-0000-4000-8000-00000000e002', 2, 'Audit budget pacing'),
+  ('00000000-0000-4000-8000-00000000e003', 1, 'Should never appear');
 select t.ok('admin: created three templates with their checklist items', (select count(*) from public.service_work_templates where service_key like 'zz\_%') = 3);
 :as_ads_0
 select t.ok('ads manager: can read templates', t.n($q$select 1 from public.service_work_templates where service_key = 'zz_managed'$q$) = 2);
 :as_agency
 select t.ok('agency login: sees no templates', t.n($q$select 1 from public.service_work_templates$q$) = 0
-  and t.n($q$select 1 from public.service_template_items$q$) = 0);
+  and t.n($q$select 1 from public.service_template_items$q$) = 0
+  and t.n($q$select 1 from public.work_templates$q$) = 0 and t.n($q$select 1 from public.work_template_items$q$) = 0);
 :as_am_mgr
 select t.ok('account manager: cannot change a template item',
-  t.changed($q$update public.service_template_items set body = 'x' where service_key = 'zz_managed'$q$) = 0);
+  t.changed($q$update public.work_template_items set body = 'x' where template_id = '00000000-0000-4000-8000-00000000e001'$q$) = 0);
 select t.ok('account manager: cannot delete a template',
   t.changed($q$delete from public.service_work_templates where service_key = 'zz_managed'$q$) = 0);
 
@@ -419,8 +422,8 @@ select t.ok('the database itself refuses a repeat of "every N days" with no N (p
   t.fails($q$insert into public.work_recurrence (project_id, cadence_kind, interval_days, anchor_date)
     values ('00000000-0000-4000-8000-00000000d203', 'every_n_days', null, current_date)$q$, '23514'));
 select t.ok('...and for a template',
-  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, interval_days)
-    values ('zz_nan', 'work', 'every_n_days', null)$q$, '23514'));
+  t.fails($q$insert into public.service_work_templates (service_key, kind, cadence_kind, interval_days, template_id)
+    values ('zz_nan', 'work', 'every_n_days', null, '00000000-0000-4000-8000-00000000e001')$q$, '23514'));
 select t.ok('...and a weekly repeat that carries an interval is refused too',
   t.fails($q$insert into public.work_recurrence (project_id, cadence_kind, interval_days, anchor_date)
     values ('00000000-0000-4000-8000-00000000d203', 'weekly', 7, current_date)$q$, '23514'));
@@ -564,7 +567,7 @@ select t.ok('S3: finished early: no lateness, next due is the date after the cur
 :as_ads_c
 update public.checklist_items set done = true where project_id = '00000000-0000-4000-8000-00000000d201' and position in (2, 3);
 :as_admin
-update public.service_template_items set body = 'Check spend (updated)' where service_key = 'zz_managed' and kind = 'work' and position = 1;
+update public.work_template_items set body = 'Check spend (updated)' where template_id = '00000000-0000-4000-8000-00000000e001' and position = 1;
 :as_ads_c
 select t.ok('S6: completing the cycle of a templated project',
   (select (r->>'cycle_number')::int = 1 and (r->>'next_due')::date = public.schedule_off_weekend(t.today() + 14)
@@ -637,6 +640,10 @@ select t.ok('removing the projects and tasks removes their repeat settings, chec
   and not exists (select 1 from public.work_cycles where project_id between '00000000-0000-4000-8000-00000000d201' and '00000000-0000-4000-8000-00000000d209'
                  or task_id in (select id from t.task_ids))
   and not exists (select 1 from public.internal_tasks where account_id in ('00000000-0000-4000-8000-00000000c001', '00000000-0000-4000-8000-00000000c002', '00000000-0000-4000-8000-00000000c003')));
+select t.ok('a template that a service uses cannot be deleted',
+  t.fails($q$delete from public.work_templates where id = '00000000-0000-4000-8000-00000000e001'$q$, '23503'));
 delete from public.service_work_templates where service_key like 'zz\_%';
-select t.ok('removing a template removes its items', not exists (select 1 from public.service_template_items where service_key like 'zz\_%'));
+delete from public.work_templates where id in ('00000000-0000-4000-8000-00000000e001', '00000000-0000-4000-8000-00000000e002', '00000000-0000-4000-8000-00000000e003');
+select t.ok('removing a template removes its items',
+  not exists (select 1 from public.work_template_items where template_id in ('00000000-0000-4000-8000-00000000e001', '00000000-0000-4000-8000-00000000e002', '00000000-0000-4000-8000-00000000e003')));
 drop table t.task_ids;

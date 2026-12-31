@@ -86,9 +86,12 @@ insert into t.expected_perms values
 -- ---------------------------------------------------------------------------------------
 reset role;
 
+-- Deliberate exception: migration 0047 replaces the workspace's own service_template_items table with
+-- a read-only view over shared templates, so that table's rules go with it.
+-- zz_shared_templates_checks.sql proves who can read and write templates now.
 select t.ok('every pre-existing policy is still there, unchanged',
   (select count(*) from t.policy_before b
-   where not exists (
+   where b.tablename <> 'service_template_items' and not exists (
      select 1 from pg_policies p
      where p.schemaname = 'public' and p.tablename = b.tablename and p.policyname = b.policyname
        and p.cmd = b.cmd and p.roles::text = b.roles
@@ -99,8 +102,10 @@ select t.ok('every pre-existing policy is still there, unchanged',
 select t.ok('no policy was added to any table that existed before (agencies, accounts and the rest are untouched)',
   (select count(*) from pg_policies p
    where p.schemaname = 'public' and p.tablename in (select relname from t.table_before)
-     and p.policyname <> 'account_files_team_read') =
-  (select count(*) from t.policy_before where policyname <> 'account_files_team_read'));
+     and p.policyname <> 'account_files_team_read'
+     and p.tablename not in ('service_template_items', 'work_templates', 'work_template_items')) =
+  (select count(*) from t.policy_before where policyname <> 'account_files_team_read'
+     and tablename not in ('service_template_items', 'work_templates', 'work_template_items')));
 
 -- One deliberate exception: migration 0030 re-creates project_internal_guard() with a single extra
 -- rule (the system's own writes after a completed cycle). projects_checks.sql still proves every
@@ -109,9 +114,10 @@ select t.ok('no policy was added to any table that existed before (agencies, acc
 -- team_member_checks.sql proves an ordinary sign-up still gets its agency.
 -- And 0039 stops intake answers announcing themselves; team_notification_checks.sql covers it.
 -- And 0040 lets the PPC price versions share a schedule; template_key_checks.sql covers it.
+-- And 0047 stops a form publish unlinking a service that waits for a draft; zz_shared_templates_checks.sql.
 select t.ok('every pre-existing function has identical code',
   (select count(*) from t.function_before b
-   where b.sig not like '%project_internal_guard%' and b.sig not like '%handle_new_user%' and b.sig not like '%team_notif_on_message()%' and b.sig not like '%projects_setup_recurrence%' and b.sig not like '%set_work_recurrence%' and b.sig not like '%complete_work_cycle%' and b.sig not like '%schedule_next_after%' and b.sig not like '%first_scheduled_on_or_after%' and not exists (
+   where b.sig not like '%project_internal_guard%' and b.sig not like '%handle_new_user%' and b.sig not like '%team_notif_on_message()%' and b.sig not like '%projects_setup_recurrence%' and b.sig not like '%set_work_recurrence%' and b.sig not like '%complete_work_cycle%' and b.sig not like '%schedule_next_after%' and b.sig not like '%first_scheduled_on_or_after%' and b.sig not like '%team_publish_form%' and not exists (
      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.oid::regprocedure::text = b.sig
        and md5(pg_get_functiondef(p.oid)) = b.h)) = 0);
@@ -119,7 +125,7 @@ select t.ok('every pre-existing function has identical code',
 select t.ok('every pre-existing table keeps its row-security setting',
   (select count(*) from t.table_before b
    join pg_class c on c.relname = b.relname and c.relnamespace = 'public'::regnamespace
-   where c.relrowsecurity is distinct from b.relrowsecurity) = 0);
+   where c.relrowsecurity is distinct from b.relrowsecurity and b.relname <> 'service_template_items') = 0);
 
 select t.ok('the three new tables have row security switched on',
   (select count(*) from pg_class
