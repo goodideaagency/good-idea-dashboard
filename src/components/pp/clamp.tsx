@@ -15,7 +15,7 @@ const LOOKS = {
   plain: (collapsed: boolean, open: boolean) => ({
     wrap: 'relative',
     box: `relative${collapsed ? ' overflow-hidden' : ''}`,
-    fade: collapsed ? 'pointer-events-none absolute inset-x-0 bottom-0 h-[72px] bg-[linear-gradient(rgba(255,255,255,0),#fff_64%)]' : 'hidden',
+    fade: collapsed ? 'pointer-events-none absolute inset-x-0 -bottom-0.5 h-[74px] bg-[linear-gradient(rgba(255,255,255,0),#fff_64%)]' : 'hidden',
     button: `inline-flex cursor-pointer items-center gap-2 text-sm font-semibold normal-case! tracking-normal! text-gray-900 hover:underline [font-family:var(--font-hanken),Arial,sans-serif]! ${collapsed ? 'absolute bottom-1 left-0' : 'mt-3'} ${open ? '[&>svg]:rotate-180' : ''}`,
   }),
 }

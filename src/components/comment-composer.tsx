@@ -31,6 +31,8 @@ function ToolbarButton({
       onMouseDown={(e) => e.preventDefault()} // keep the editor's own selection from collapsing on click
       onClick={onClick}
       title={title}
+      aria-label={title}
+      aria-pressed={active}
       className={`flex h-7 w-7 shrink-0 items-center justify-center text-sm text-gray-600 hover:bg-[#f6f1e4] ${active ? 'bg-[#f0ecdf] text-gray-900' : ''}`}
     >
       {children}
@@ -91,12 +93,7 @@ const PaperclipIcon = () => (
   </svg>
 )
 
-// Toolbar controls -- bold/italic/underline, numbered/bullet lists (with
-// indent levels, via Tab/Shift+Tab or the outdent/indent buttons -- Tiptap's
-// list extensions support real nesting out of the box), and a link.
-// Matches ClickUp's own comment editor's basic formatting set; anything
-// beyond that (headings, code blocks, etc.) is deliberately left out.
-function EditorToolbar({ editor }: { editor: Editor | null }) {
+function LinkButton({ editor }: { editor: Editor | null }) {
   if (!editor) return null
 
   function setLink() {
@@ -121,7 +118,20 @@ function EditorToolbar({ editor }: { editor: Editor | null }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5">
+    <ToolbarButton title="Link" active={editor.isActive('link')} onClick={setLink}>
+      <LinkIcon />
+    </ToolbarButton>
+  )
+}
+
+// Text formatting, shown when "Aa" is on: bold/italic/underline and numbered/bullet lists (with
+// indent levels, via Tab/Shift+Tab or the outdent/indent buttons). The keyboard shortcuts work
+// whether or not the row is showing.
+function FormatRow({ editor }: { editor: Editor | null }) {
+  if (!editor) return null
+
+  return (
+    <div className="flex flex-wrap items-center gap-0.5 border-t border-[#e7e2d3] bg-[#faf7f0] px-2 py-1">
       <ToolbarButton title="Bold" active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
         <span className="font-bold">B</span>
       </ToolbarButton>
@@ -152,10 +162,6 @@ function EditorToolbar({ editor }: { editor: Editor | null }) {
       <ToolbarButton title="Increase indent" onClick={() => editor.chain().focus().sinkListItem('listItem').run()}>
         <IndentIcon />
       </ToolbarButton>
-      <span className="mx-1 h-4 w-px bg-[#e7e2d3]" />
-      <ToolbarButton title="Link" active={editor.isActive('link')} onClick={setLink}>
-        <LinkIcon />
-      </ToolbarButton>
     </div>
   )
 }
@@ -170,6 +176,7 @@ export function CommentComposer({ projectId }: { projectId: string }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [isEmpty, setIsEmpty] = useState(true)
   const [, setSelectionTick] = useState(0)
+  const [formatting, setFormatting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const editor = useEditor({
@@ -298,17 +305,18 @@ export function CommentComposer({ projectId }: { projectId: string }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-y-1 border-t border-[#e7e2d3] bg-[#faf7f0] px-2 py-1">
-          <div className="flex flex-wrap items-center gap-0.5">
-            <EditorToolbar editor={editor} />
-            <span className="mx-1 h-4 w-px bg-[#e7e2d3]" />
+        {formatting && <FormatRow editor={editor} />}
+
+        <div className="flex items-center gap-2 border-t border-[#e7e2d3] bg-[#faf7f0] px-2 py-1">
+          <div className="flex items-center gap-0.5">
+            <ToolbarButton title="Text formatting" active={formatting} onClick={() => setFormatting((v) => !v)}>
+              <span className="normal-case tracking-normal [font-family:var(--font-hanken),Arial,sans-serif]">Aa</span>
+            </ToolbarButton>
+            <LinkButton editor={editor} />
             <ToolbarButton title="Attach a file" onClick={() => inputRef.current?.click()}>
               <PaperclipIcon />
             </ToolbarButton>
           </div>
-          {/* ml-auto (not justify-between) so Send still lands on the right
-              even when it wraps onto its own line -- a lone flex item on a
-              line ignores justify-between and sits at the start instead. */}
           <button
             type="submit"
             disabled={posting || !canSubmit}
