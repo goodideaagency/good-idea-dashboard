@@ -47,7 +47,14 @@ export function internalStatus(raw, { client, repeats, due, today }, warn) {
   if (repeats && due && ['to_do', 'in_progress', 'complete', undefined].includes(key)) {
     return daysBetween(today, due) > 5 ? 'scheduled' : 'in_progress'
   }
+  // A repeating project with no date in ClickUp gets one from the new schedule, a week or more out.
+  if (repeats && !due) return 'scheduled'
   if (key === 'ongoing') return 'in_progress'
+  // In ClickUp the team uses "to do" for live work, so it follows what the client is being told.
+  if (!key || key === 'to_do') {
+    if (client === 'in_progress' || client === 'ongoing') return 'in_progress'
+    if (client === 'reviewing') return 'reviewing'
+  }
   return key ?? 'to_do'
 }
 
@@ -70,7 +77,9 @@ export function commentText(segments) {
       if (!part) return
       let text = part
       if (s.attributes?.bold && part.trim()) text = `**${part}**`
-      if (s.attributes?.link && s.attributes.link !== part) text = `${text} (${s.attributes.link})`
+      const link = s.attributes?.link
+      // A named link, in the form the app draws; plain addresses become clickable on their own.
+      if (link && link !== part.trim() && !/^https?:\/\//i.test(part.trim())) text = /[\]\n]/.test(text) || /[\s()]/.test(link) ? `${text} ${link}` : `[${text}](${link})`
       line += text
     })
   }
@@ -159,7 +168,7 @@ export function convert(snapshot, { today, teamNames = [] }) {
     const size = Number(a.size) || 0
     const name = a.title || a.name || 'file'
     if (size > 26214400) warnings.push(`${where}: "${name}" is over 25 MB and could not come across`)
-    return { legacyId: String(a.id), name, size, url: a.url, type: a.mimetype || null }
+    return { legacyId: String(a.id), task: task.id, name, size, type: a.mimetype || null }
   })
 
   const agencies = snapshot.agencies.map((agency) => {
@@ -218,6 +227,7 @@ export function convert(snapshot, { today, teamNames = [] }) {
           internalStatus: internalStatus(internal?.status?.status, { client, repeats, due: internalDue, today }, warn),
           internalDue,
           createdAt: task.date_created ? new Date(Number(task.date_created)).toISOString() : null,
+          closedAt: task.date_closed || task.date_done ? new Date(Number(task.date_closed || task.date_done)).toISOString() : null,
           clientAssignees: (task.assignees ?? []).map((a) => a.username || a.email),
           internalAssignees: (internal?.assignees ?? []).map((a) => a.username || a.email),
           creditCost, answers,

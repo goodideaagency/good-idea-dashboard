@@ -60,3 +60,11 @@ describe('parseRichText', () => {
     expect(first.lines[0][0].v.length).toBe(MAX_BODY_CHARS)
   })
 })
+
+describe('a link whose words are an address', () => {
+  it('never puts one link inside another', () => {
+    const parts = parseInline('[https://example.com/a](https://example.com/b)')
+    expect(parts).toEqual([{ t: 'a', href: 'https://example.com/b', v: 'https://example.com/a' }])
+  })
+})
+

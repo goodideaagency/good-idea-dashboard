@@ -60,6 +60,8 @@ describe('ClickUp conversion', () => {
     const warn = () => {}
     expect(internalStatus('to do', { client: 'complete', repeats: false, due: null, today: '2026-02-01' }, warn)).toBe('complete')
     expect(internalStatus('to do', { client: 'ongoing', repeats: true, due: '2026-02-03', today: '2026-02-01' }, warn)).toBe('in_progress')
+    expect(internalStatus('to do', { client: 'in_progress', repeats: false, due: null, today: '2026-02-01' }, warn)).toBe('in_progress')
+    expect(internalStatus('to do', { client: 'to_do', repeats: false, due: null, today: '2026-02-01' }, warn)).toBe('to_do')
   })
 })
 

@@ -64,7 +64,9 @@ export function parseInline(line: string): Inline[] {
       const label = full.slice(1, cut)
       const parsed = safeHref(full.slice(cut + 2, -1))
       if (parsed) {
-        const kids = parseInline(label)
+        // A link cannot hold another link: if the words are themselves an address, show them as text.
+        const parsedLabel = parseInline(label)
+        const kids: Inline[] = parsedLabel.some((k) => k.t === 'a') ? [{ t: 'text', v: label }] : parsedLabel
         const simple = kids.length === 1 && kids[0].t === 'text'
         out.push({ t: 'a', href: parsed.href, v: plain(kids), ...(simple ? {} : { kids }) })
       } else out.push({ t: 'text', v: full })

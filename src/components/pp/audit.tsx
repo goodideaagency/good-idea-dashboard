@@ -73,7 +73,7 @@ export function AuditCard({
       {scheduled ? (
         <div className="pp-ausch">
           <span>
-            Finished. The next audit {audit.due_date ? `is due ${shortDate(audit.due_date)}` : 'has no due date yet'}.
+            {cycles.length ? 'Finished. ' : ''}The next audit {audit.due_date ? `is due ${shortDate(audit.due_date)}` : 'has no due date yet'}.
           </span>
           {canWork && startId && (
             <form action={setTaskStatus}>
