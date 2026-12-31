@@ -9,9 +9,9 @@ import { createPortal } from 'react-dom'
 // The site sets every button in uppercase mono; a file name must read as it was written.
 const PLAIN = { textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit' } as const
 
-export type PreviewLook = 'thread' | 'tile' | 'row'
+export type PreviewLook = 'thread' | 'tile' | 'row' | 'file'
 
-export function ImagePreview({ src, name, sizeLabel, look }: { src: string; name: string; sizeLabel: string; look: PreviewLook }) {
+export function ImagePreview({ src, name, sizeLabel, look, detail }: { src: string; name: string; sizeLabel: string; look: PreviewLook; detail?: string }) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -37,13 +37,24 @@ export function ImagePreview({ src, name, sizeLabel, look }: { src: string; name
         title="View larger"
         style={PLAIN}
         className={
-          look === 'row'
+          look === 'file'
+            ? 'flex w-full min-w-0 cursor-zoom-in items-center gap-3 text-left text-sm font-medium text-gray-900 hover:underline'
+            : look === 'row'
             ? 'inline-flex cursor-zoom-in items-center gap-2.5 align-middle text-left font-medium text-gray-900 hover:underline'
             : look === 'tile'
               ? 'group flex cursor-zoom-in flex-col items-center gap-1.5'
               : 'block cursor-zoom-in text-left'
         }
       >
+        {look === 'file' && (
+          <>
+            {image('h-10 w-10 flex-none rounded-md border border-[#e7e2d3] bg-white object-cover')}
+            <span className="grid min-w-0">
+              <span className="truncate">{name}</span>
+              {detail && <span className="truncate text-xs font-normal text-gray-400">{detail}</span>}
+            </span>
+          </>
+        )}
         {look === 'row' && (
           <>
             {image('h-6 w-8 flex-none rounded-[3px] border border-[#e7e2d3] bg-white object-cover')}
@@ -70,6 +81,7 @@ export function ImagePreview({ src, name, sizeLabel, look }: { src: string; name
         createPortal(
           <div
             role="dialog"
+            data-lightbox
             aria-modal="true"
             aria-label={name}
             onClick={() => setOpen(false)}

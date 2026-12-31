@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTeamContext, ROLE_LABEL } from '@/lib/team-auth'
 import {
+  getAccountProfile,
   getHistory,
   getProjectAnswers,
   getRecurrence,
@@ -14,9 +15,11 @@ import {
   listProjectFiles,
   listStaffDirectory,
   listStatuses,
+  listTeamProjects,
   type HistoryEntry,
 } from '@/lib/team-data'
-import { Avatar } from '@/components/team-ui'
+import { Avatar, initialsOf } from '@/components/team-ui'
+import { AccountQuickView, type AccountViewData } from '@/components/pp/account-view'
 import { checklistProgress } from '@/lib/work-schedule'
 import { ImagePreview } from '@/components/image-preview'
 import { isPreviewImage, previewSrc } from '@/lib/preview'
@@ -49,7 +52,7 @@ import { Message } from '@/components/pp/message'
 import { CommentsPane, type PaneItem } from '@/components/pp/comments'
 import { PPComposer } from '@/components/pp/composer'
 import { PPFileLink } from '@/components/pp/file-link'
-import { dateOnly, dayKey, dayLabel, dueWord } from '@/components/pp/format'
+import { dateOnly, dayKey, dayLabel, dueWord, shortDate } from '@/components/pp/format'
 import { wakeDueWork } from '@/lib/wake'
 
 const qIcon = (path: React.ReactNode) => (
@@ -139,6 +142,25 @@ export default async function TeamProjectPage({ params, searchParams }: { params
 
   const today = todayInBusinessTime()
   const isAds = ctx.role === 'ads_manager'
+
+  // The account quick view. An ads manager sees the team's own status, everyone else the client's,
+  // as on the tables. Only projects this person can already see are listed.
+  const [profile, allProjects] = await Promise.all([getAccountProfile(project.account_id), listTeamProjects()])
+  const accountView: AccountViewData | null = profile && {
+    name: profile.profile.name,
+    website: profile.profile.website,
+    logoUrl: profile.profile.logo_url,
+    initials: initialsOf(profile.profile.name.split(/\s+/).slice(0, 2).join(' ')),
+    files: profile.files.map((f) => ({ id: f.id, name: f.file_name, size: Number(f.size_bytes), date: shortDate(dayKey(f.uploaded_at)) })),
+    projects: allProjects
+      .filter((p) => p.account_id === project.account_id)
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        statusLabel: (isAds ? p.internal_status_label : null) ?? p.client_status_label,
+        statusColor: (isAds ? p.internal_status_color : null) ?? p.client_status_color,
+      })),
+  }
   const isAdmin = ctx.role === 'admin'
   const canEditClient = ctx.can('edit_client_status')
   const canManage = ctx.can('assign_and_set_due')
@@ -498,13 +520,20 @@ export default async function TeamProjectPage({ params, searchParams }: { params
 
       <PPSection id="c-details" title="Project details">
         <Clamp rows=".pp-fa, .pp-fr" noun="field">
+          <div className="pp-fa">
+            <span className="pp-k">Account</span>
+            <span className="pp-v">
+              {project.account_name}
+              {accountView && <AccountQuickView account={accountView} />}
+            </span>
+          </div>
           {answers.map((r, i) => (
             <div key={i} className="pp-fa">
               <span className="pp-k">{r.q}</span>
               <span className="pp-v pp-answer">{r.a}</span>
             </div>
           ))}
-          <div className={`pp-metaRows${answers.length > 0 ? '' : ' pp-lead'}`} style={answers.length > 0 ? undefined : { borderTop: 0 }}>
+          <div className="pp-metaRows">
             {project.service_key && (
               <div className="pp-fr">
                 <span className="pp-k">Service</span>

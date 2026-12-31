@@ -4,14 +4,15 @@ import { createClient } from '@/lib/supabase/server'
 import { StatusPill } from '@/components/status-pill'
 import { LogoUploader } from '@/components/logo-uploader'
 import { AccountFiles } from '@/components/account-files'
+import { ProfileSection } from '@/components/account-section'
+import '@/components/account-profile.css'
+import { shortDate, dayKey } from '@/components/pp/format'
+import { initialsOf } from '@/components/team-ui'
 import { SubmitButton } from '@/components/submit-button'
 import { listProjectTasksForAgency } from '@/lib/projects'
 import type { AccountFileRow } from '@/components/account-files'
 import { updateClientProfile, setAccountArchived } from '../actions'
 import { PageFrame } from '@/components/page-frame'
-
-const inputCls =
-  'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
 
 type AccountRow = {
   id: string
@@ -64,109 +65,102 @@ export default async function ClientProfilePage({
     size_bytes: Number(f.size_bytes),
     uploader_name: f.uploader_name as string,
     uploaded_at: f.uploaded_at as string,
+    date: shortDate(dayKey(f.uploaded_at as string)),
     mine: f.uploaded_by === user.id,
   }))
 
-  return (
-    <PageFrame
-      title={account.name}
-      crumbs={[{ label: 'My Accounts', href: '/dashboard/clients' }]}
-      fields={[
-        ...(account.website ? [{ label: 'Website', value: <span className="max-w-[220px] truncate" title={account.website}>{account.website}</span> }] : []),
-        ...(account.archived ? [{ label: 'Status', value: 'Archived' }] : []),
-      ]}
-      actions={
+  const initials = initialsOf(account.name.split(/\s+/).slice(0, 2).join(' '))
+
+  const panel = (
+    <>
+      <div className="ap-panel-head">Profile</div>
+      <div className="ap-panel-body">
+        <LogoUploader accountId={account.id} currentUrl={account.logo_url} initials={initials} />
+        <form action={updateClientProfile}>
+          <input type="hidden" name="account_id" value={account.id} />
+          <label className="ap-f">
+            <span>Account name</span>
+            <input name="name" type="text" required defaultValue={account.name} />
+          </label>
+          <label className="ap-f">
+            <span>Website</span>
+            <input name="website" type="text" defaultValue={account.website ?? ''} />
+          </label>
+          <div className="ap-save">
+            <SubmitButton pendingText="Saving…">Save profile</SubmitButton>
+          </div>
+        </form>
+      </div>
+      <div className="ap-panel-foot">
         <form action={setAccountArchived}>
           <input type="hidden" name="account_id" value={account.id} />
           <input type="hidden" name="archived" value={account.archived ? 'false' : 'true'} />
-          <SubmitButton
-            pendingText="Working…"
-            className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <SubmitButton pendingText="Working…" className="ap-quiet">
             {account.archived ? 'Restore account' : 'Archive account'}
           </SubmitButton>
         </form>
-      }
-    >
-      {error && (
-        <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      )}
-
-      <div className="mt-6">
-        <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Account profile</p>
-        <div className="mt-4 bg-white p-5 rounded-md border border-[#e7e2d3]">
-          <LogoUploader accountId={account.id} currentUrl={account.logo_url} />
-
-          <form action={updateClientProfile} className="mt-6 grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="account_id" value={account.id} />
-            <div>
-              <label className="block text-sm font-medium text-gray-700" htmlFor="name">
-                Account name
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                defaultValue={account.name}
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700" htmlFor="website">
-                Website
-              </label>
-              <input
-                id="website"
-                name="website"
-                type="text"
-                defaultValue={account.website ?? ''}
-                className={inputCls}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <SubmitButton
-                pendingText="Saving…"
-                className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Save profile
-              </SubmitButton>
-            </div>
-          </form>
-        </div>
-
-        <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">Files</p>
-        <div className="mt-4">
-          <AccountFiles accountId={account.id} files={files} />
-        </div>
-
-        <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">
-          Projects{projectTasks.length > 0 ? ` (${projectTasks.length})` : ''}
-        </p>
-        {projectsFailed ? (
-          <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            Couldn&apos;t load projects right now — try refreshing.
-          </p>
-        ) : projectTasks.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">No projects yet for this account.</p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {projectTasks.map((t) => (
-              <Link
-                key={t.id}
-                href={`/dashboard/projects/${t.id}`}
-                className="flex items-center justify-between bg-white p-4 rounded-md border border-[#e7e2d3] hover:bg-gray-50"
-              >
-                <span className="text-sm font-medium text-gray-900">{t.name}</span>
-                <span className="flex items-center gap-3">
-                  <StatusPill status={t.statusLabel} color={t.statusColor} />
-                  <span className="text-gray-300">›</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
+    </>
+  )
+
+  return (
+    <PageFrame
+      title={
+        <span className="ap-title">
+          {account.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={account.logo_url} alt="" className="ap-logo" />
+          ) : (
+            <span className="ap-logo" aria-hidden>
+              {initials}
+            </span>
+          )}
+          <span>{account.name}</span>
+        </span>
+      }
+      crumbs={[{ label: 'My Accounts', href: '/dashboard/clients' }]}
+      fields={account.archived ? [{ label: 'Status', value: 'Archived' }] : []}
+      side={panel}
+    >
+      {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+      <AccountFiles accountId={account.id} files={files} />
+
+      <ProfileSection title="Projects" count={projectsFailed ? undefined : projectTasks.length}>
+        {projectsFailed ? (
+          <p className="ap-err">Couldn&apos;t load projects right now — try refreshing.</p>
+        ) : projectTasks.length === 0 ? (
+          <p className="ap-empty">No projects yet for this account.</p>
+        ) : (
+          <table className="ap-table">
+            <colgroup>
+              <col />
+              <col className="ap-w-status" />
+              <col className="ap-w-due" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Status</th>
+                <th className="ap-w-due">Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              {projectTasks.map((t) => (
+                <tr key={t.id} className="ap-go">
+                  <td>
+                    <Link href={`/dashboard/projects/${t.id}`}>{t.name}</Link>
+                  </td>
+                  <td>
+                    <StatusPill status={t.statusLabel} color={t.statusColor} />
+                  </td>
+                  <td className="ap-mu ap-w-due">{t.dueDate ? shortDate(t.dueDate.slice(0, 10)) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </ProfileSection>
     </PageFrame>
   )
 }

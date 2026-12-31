@@ -1,0 +1,69 @@
+/* The agency's account profile page: files and projects in the main column, profile fields in a panel
+   down the right (the page frame's side column). The site styles every button in uppercase mono, so
+   anything that should read as normal text resets that here. */
+.ap-sec + .ap-sec { margin-top: 32px; }
+.ap-sh { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; margin-bottom: 4px; }
+.ap-t { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font-family: inherit; font-weight: 600; font-size: 16px; text-transform: none; letter-spacing: 0; color: #111827; cursor: pointer; }
+.ap-t svg { color: #6b7280; transition: transform .15s; }
+.ap-t[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.ap-n { font-weight: 400; font-size: 14px; color: #9ca3af; }
+.ap-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e7e2d3; background: #fff; border-radius: 4px; padding: 7px 14px; font: 600 12px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; color: #111827; cursor: pointer; }
+.ap-btn:hover { background: #f6f1e4; }
+.ap-btn:disabled { opacity: .5; cursor: default; }
+
+.ap-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.ap-table th { text-align: left; font: 400 11px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .04em; color: #9ca3af; padding: 8px 12px; }
+.ap-table td { border-top: 1px solid #f0ece0; padding: 10px 12px; height: 61px; }
+.ap-table th:first-child, .ap-table td:first-child { padding-left: 24px; }
+.ap-table tbody tr:hover td { background: #fbf9f3; }
+.ap-go { position: relative; cursor: pointer; }
+.ap-go a { font-weight: 500; color: #111827; }
+.ap-go a::after { content: ''; position: absolute; inset: 0; }
+.ap-mu { color: #6b7280; white-space: nowrap; }
+.ap-act { text-align: right; white-space: nowrap; }
+.ap-empty { margin: 4px 0 0; padding: 14px 24px; border-top: 1px solid #f0ece0; font-size: 14px; color: #9ca3af; }
+.ap-err { margin: 8px 0 0; font-size: 13px; color: #b3261e; }
+
+.ap-w-date { width: 110px; } .ap-w-size { width: 100px; } .ap-w-act { width: 104px; }
+.ap-w-status { width: 220px; } .ap-w-due { width: 110px; }
+
+.ap-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ap-name > button { min-width: 0; }
+.ap-fname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #111827; }
+.ap-ft { width: 40px; height: 40px; flex: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font: 600 10px var(--font-jetbrains), ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; background: #f4f1e8; color: #6b7280; }
+.ap-ft.pdf { background: #fdecea; color: #b3261e; }
+.ap-ft.csv, .ap-ft.xls, .ap-ft.xlsx { background: #eaf6e6; color: #2f7a22; }
+.ap-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: none; border-radius: 4px; padding: 0; color: #6b7280; cursor: pointer; }
+.ap-icon:hover { background: #efebdc; color: #111827; }
+.ap-icon:disabled { opacity: .4; cursor: default; }
+
+.ap-logo { flex: none; border-radius: 8px; background: #1f3a5f; color: #fff; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-archivo), sans-serif; font-weight: 600; }
+.ap-title { display: flex; align-items: center; gap: 16px; }
+.ap-title .ap-logo { width: calc(48px - 18px * var(--pg-p)); height: calc(48px - 18px * var(--pg-p)); font-size: calc(17px - 5px * var(--pg-p)); }
+.ap-title > span:last-child { min-width: 0; }
+
+.ap-panel-head { flex: none; padding: 14px 24px; border-bottom: 1px solid #f0ece0; font: 400 11px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .04em; color: #9ca3af; }
+.ap-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
+.ap-logorow { display: flex; align-items: center; gap: 16px; }
+.ap-logorow .ap-logo { width: 72px; height: 72px; font-size: 22px; }
+.ap-logorow p { margin: 8px 0 0; font-size: 12px; color: #9ca3af; }
+.ap-f { display: block; margin-top: 20px; }
+.ap-f span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: #111827; }
+.ap-f input { width: 100%; border: 1px solid #e7e2d3; border-radius: 4px; padding: 8px 12px; font-size: 14px; line-height: 20px; color: #111827; background: #fff; outline: none; }
+.ap-f input:focus { border-color: #111827; }
+.ap-save { display: flex; justify-content: flex-end; margin-top: 20px; }
+.ap-save button { background: #f7cf4a; border: 0; border-radius: 4px; padding: 9px 18px; font: 600 12px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; color: #000; cursor: pointer; }
+.ap-save button:disabled { opacity: .6; cursor: default; }
+.ap-panel-foot { flex: none; border-top: 1px solid #f0ece0; padding: 14px 24px; }
+.ap-quiet { border: 0; background: none; padding: 0; font-family: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; color: #6b7280; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ap-quiet:hover { color: #111827; }
+
+@media (max-width: 1023px) {
+  .pg-side:has(.ap-panel-body) { max-height: none; min-height: 0; }
+}
+@media (max-width: 767px) {
+  .ap-table th:first-child, .ap-table td:first-child { padding-left: 0; }
+  .ap-w-date, .ap-w-size, .ap-col-wide { display: none; }
+  .ap-w-status { width: 130px; }
+  .ap-w-act { width: 84px; }
+}

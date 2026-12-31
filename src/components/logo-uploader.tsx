@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 // Center-crops an image to a square client-side so we never have to store
 // or reason about arbitrary aspect ratios -- takes the largest square that
@@ -34,10 +35,13 @@ async function cropToSquare(file: File): Promise<Blob> {
 export function LogoUploader({
   accountId,
   currentUrl,
+  initials,
 }: {
   accountId: string
   currentUrl: string | null
+  initials: string
 }) {
+  const router = useRouter()
   const [preview, setPreview] = useState(currentUrl)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,6 +59,7 @@ export function LogoUploader({
       if (!res.ok) throw new Error('Upload failed')
       const data = await res.json()
       setPreview(data.url)
+      router.refresh() // so the logo beside the title changes too
     } catch {
       setError('Could not upload that image. Try a different file.')
     } finally {
@@ -63,44 +68,30 @@ export function LogoUploader({
   }
 
   return (
-    <div>
-      <p className="text-sm font-medium text-gray-700">Logo</p>
-      <div className="mt-1 flex items-center gap-4">
-        {preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview}
-            alt=""
-            className="h-20 w-20 shrink-0 rounded object-cover ring-1 ring-[#e7e2d3]"
-          />
-        ) : (
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center bg-[#f6f1e4] text-xs text-gray-400 ring-1 ring-[#e7e2d3]">
-            No logo
-          </div>
-        )}
-        <div>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={uploading}
-            className="border border-[#e7e2d3] px-3 py-1.5 text-sm text-gray-700 hover:bg-[#f6f1e4] disabled:opacity-50"
-          >
-            {uploading ? 'Uploading…' : preview ? 'Change logo' : 'Upload logo'}
-          </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) handleFile(file)
-            }}
-          />
-          <p className="mt-1 text-xs text-gray-400">Automatically cropped to a square.</p>
-          {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-        </div>
+    <div className="ap-logorow">
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt="" className="ap-logo" />
+      ) : (
+        <span className="ap-logo">{initials}</span>
+      )}
+      <div>
+        <button type="button" className="ap-btn" onClick={() => inputRef.current?.click()} disabled={uploading}>
+          {uploading ? 'Uploading…' : preview ? 'Change logo' : 'Upload logo'}
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) handleFile(file)
+          }}
+        />
+        <p>Automatically cropped to a square.</p>
+        {error && <p className="ap-err">{error}</p>}
       </div>
     </div>
   )

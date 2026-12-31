@@ -314,3 +314,21 @@ export async function getProjectAnswers(projectId: string): Promise<Answer[]> {
   if (error) throw new Error(`Could not load the form answers: ${error.message}`)
   return (data?.answers as Answer[] | undefined) ?? []
 }
+
+// ---- account profile (migration 0046) ----
+
+export type AccountProfile = { name: string; website: string | null; logo_url: string | null }
+export type AccountProfileFile = { id: string; file_name: string; size_bytes: number; uploaded_at: string }
+
+// Name, website, logo and files of one account, or null when this person may not see it.
+export async function getAccountProfile(accountId: string): Promise<{ profile: AccountProfile; files: AccountProfileFile[] } | null> {
+  const supabase = await createClient()
+  const [{ data: rows, error }, { data: files, error: filesError }] = await Promise.all([
+    supabase.rpc('team_account_profile', { p_account: accountId }),
+    supabase.from('account_files').select('id, file_name, size_bytes, uploaded_at').eq('account_id', accountId).eq('status', 'ready').order('uploaded_at', { ascending: false }),
+  ])
+  if (error) throw new Error(`Could not load the account: ${error.message}`)
+  if (filesError) throw new Error(`Could not load the account files: ${filesError.message}`)
+  const profile = ((rows ?? []) as AccountProfile[])[0]
+  return profile ? { profile, files: (files ?? []) as AccountProfileFile[] } : null
+}
