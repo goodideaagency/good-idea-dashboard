@@ -94,10 +94,13 @@ select t.ok('every pre-existing policy is still there, unchanged',
        and p.cmd = b.cmd and p.roles::text = b.roles
        and coalesce(p.qual, '') = b.qual and coalesce(p.with_check, '') = b.with_check)) = 0);
 
+-- One deliberate exception: migration 0046 adds a read-only rule to account_files (the workspace's own
+-- table) so the team's account quick view works. zz_account_profile_checks.sql proves what it allows.
 select t.ok('no policy was added to any table that existed before (agencies, accounts and the rest are untouched)',
   (select count(*) from pg_policies p
-   where p.schemaname = 'public' and p.tablename in (select relname from t.table_before)) =
-  (select count(*) from t.policy_before));
+   where p.schemaname = 'public' and p.tablename in (select relname from t.table_before)
+     and p.policyname <> 'account_files_team_read') =
+  (select count(*) from t.policy_before where policyname <> 'account_files_team_read'));
 
 -- One deliberate exception: migration 0030 re-creates project_internal_guard() with a single extra
 -- rule (the system's own writes after a completed cycle). projects_checks.sql still proves every
