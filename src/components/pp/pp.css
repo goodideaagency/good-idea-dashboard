@@ -223,3 +223,8 @@
 .pp-tb .pp-tbtn.pp-aa { font: 14px var(--font-hanken), Arial, sans-serif; text-transform: none; letter-spacing: 0; }
 .pp-tb .pp-tbtn[aria-pressed='true'] { background: #efebdc; color: #111827; }
 
+/* A section's heading stays just under the page header while you scroll through that section. */
+.pp-card > .pp-chd { position: sticky; top: var(--pp-hh, 0px); z-index: 6; background: #fff; margin: -8px 0; padding-top: 8px; padding-bottom: 8px; }
+.pp-card.pp-audit > .pp-chd { background: #eaf2fe; }
+.pp-card { scroll-margin-top: calc(var(--pp-hh, 65px) + 8px); }
+

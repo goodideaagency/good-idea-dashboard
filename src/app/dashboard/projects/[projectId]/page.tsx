@@ -136,7 +136,7 @@ export default async function ProjectDetailPage({
           </dl>
 
           <details open className="group mt-5 border-t border-[#ece7d8] pt-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+            <summary className="sticky top-[61px] z-10 -my-1 flex cursor-pointer list-none items-center gap-2 bg-white py-3 lg:top-[var(--banner,0px)] [&::-webkit-details-marker]:hidden">
               {caret}
               <span className="text-base font-semibold text-gray-900">Project details</span>
             </summary>
@@ -164,7 +164,7 @@ export default async function ProjectDetailPage({
 
           {clientFiles.length > 0 && (
             <details open className="group mt-6">
-              <summary className="flex cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+              <summary className="sticky top-[61px] z-10 -my-1 flex cursor-pointer list-none items-center gap-2 bg-white py-3 lg:top-[var(--banner,0px)] [&::-webkit-details-marker]:hidden">
                 {caret}
                 <span className="text-base font-semibold text-gray-900">Files</span>
                 <span className="text-sm text-gray-500">{clientFiles.length}</span>

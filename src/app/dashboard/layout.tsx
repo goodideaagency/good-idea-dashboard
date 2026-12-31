@@ -32,7 +32,7 @@ export default async function DashboardLayout({
   const isImpersonating = Boolean(cookieStore.get(IMPERSONATION_COOKIE)?.value)
 
   return (
-    <div className="min-h-screen">
+    <div className={`min-h-screen${isImpersonating ? ' [--banner:32px]' : ''}`}>
       {isImpersonating && (
         <div className="sticky top-0 z-50 flex items-center justify-center gap-3 bg-[#f7cf4a] px-4 py-2 text-center text-xs font-semibold uppercase tracking-wide text-black font-mono">
           Impersonating {agencyName}
