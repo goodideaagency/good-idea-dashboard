@@ -39,7 +39,7 @@ const ADMIN_ITEMS: { label: string; href?: string }[] = [
   { label: 'Team', href: '/team/members' },
   { label: 'Services', href: '/team/services' },
   { label: 'Products' },
-  { label: 'Transactions' },
+  { label: 'Transactions', href: '/team/transactions' },
   { label: 'Activity log' },
   { label: 'Archived' },
   { label: 'System' },

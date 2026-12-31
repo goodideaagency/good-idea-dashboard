@@ -1,0 +1,45 @@
+/* Transactions, from the approved mockup. Adds to the shared table and filter look. */
+.wb.wb-tx .bar2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 32px; min-height: 32px; }
+.wb.wb-tx .bar2 .sp { flex: 1; }
+.wb.wb-tx .chip { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; background: #f3efe5; border-radius: 4px; font-size: 13px; color: #374151; }
+.wb.wb-tx .chip button { border: 0; background: none; padding: 0; cursor: pointer; color: #9ca3af; font-size: 15px; line-height: 1; }
+.wb.wb-tx .chip button:hover { color: #111827; }
+.wb.wb-tx .pop { width: 300px; }
+.wb.wb-tx .pop input[type=date] { width: 100%; height: 34px; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; padding: 0 8px; font: 400 14px var(--font-hanken), sans-serif; color: #111827; }
+.wb.wb-tx .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -8px 0 16px; }
+.wb.wb-tx .dd { position: relative; }
+.wb.wb-tx .ddb { width: 100%; height: 34px; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-size: 14px; color: #111827; }
+.wb.wb-tx .ddb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb.wb-tx .ddb svg { flex: none; color: #9ca3af; }
+.wb.wb-tx .ddb:hover, .wb.wb-tx .dd.open .ddb { background: #f6f1e4; }
+.wb.wb-tx .ddm { position: absolute; left: 0; right: 0; top: 38px; max-height: 248px; overflow-y: auto; background: #fff; border: 1px solid #ece7d8; border-radius: 6px; box-shadow: 0 12px 32px rgba(41,41,41,.14); padding: 6px; z-index: 30; }
+.wb.wb-tx .ddm .o { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; background: none; border-radius: 4px; cursor: pointer; color: #111827; font-size: 14px; text-align: left; }
+.wb.wb-tx .ddm .o:hover { background: #f6f1e4; }
+.wb.wb-tx .ddm .box { width: 16px; height: 16px; flex: none; border: 1px solid #d6d0bd; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.wb.wb-tx .ddm .box svg { width: 12px; height: 12px; visibility: hidden; }
+.wb.wb-tx .ddm .o.on .box { background: #1a1a1a; border-color: #1a1a1a; }
+.wb.wb-tx .ddm .o.on .box svg { visibility: visible; }
+.wb.wb-tx .ddm .tk { margin-left: auto; display: inline-flex; visibility: hidden; }
+.wb.wb-tx .ddm .o.on .tk { visibility: visible; }
+.wb.wb-tx .ddm .gh { padding: 8px 8px 4px; font: 400 11px/14px var(--font-jetbrains), monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; }
+.wb.wb-tx .gmenu button.o { width: 100%; border: 0; background: none; text-align: left; font-size: 14px; }
+.wb.wb-tx .gmenu button.o:hover { background: #f6f1e4; }
+.wb.wb-tx table { margin-top: 16px; }
+.wb.wb-tx table.loading { opacity: .5; }
+.wb.wb-tx thead th { height: 44px; padding: 0 20px; border: 0; border-bottom: 1px solid #ece7d8; font: 400 12px var(--font-jetbrains), monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; text-align: left; }
+.wb.wb-tx thead th.r, .wb.wb-tx td.r { text-align: right; }
+.wb.wb-tx tr.item td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb.wb-tx tr.item td:last-child { padding: 0 12px; text-overflow: clip; }
+.wb.wb-tx tr.item.flat { cursor: default; }
+.wb.wb-tx tr.item .ttl:hover { text-decoration: none; }
+.wb.wb-tx td.when { color: #6b7280; }
+.wb.wb-tx td.money { font-variant-numeric: tabular-nums; color: #111827; font-weight: 500; }
+.wb.wb-tx .inv { display: inline-flex; vertical-align: middle; color: #9ca3af; }
+.wb.wb-tx tr.item:hover .inv { color: #111827; }
+.wb.wb-tx .pill.l.red { color: #a8322a; background: #fdecea; box-shadow: inset 0 0 0 1px #f6cdc9; }
+.wb.wb-tx .foot { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 0 20px; color: #6b7280; font-size: 13px; }
+.wb.wb-tx .foot .sp { flex: 1; }
+.wb.wb-tx .foot select { height: 30px; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; padding: 0 6px; font: 400 13px var(--font-hanken), sans-serif; color: #111827; margin-left: 8px; }
+.wb.wb-tx .pg { width: 30px; height: 30px; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; cursor: pointer; color: #374151; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.wb.wb-tx .pg:hover:not(:disabled) { background: #f6f1e4; }
+.wb.wb-tx .pg:disabled { color: #d1d5db; cursor: default; }
