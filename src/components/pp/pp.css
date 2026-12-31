@@ -182,8 +182,6 @@
   .pp-pagebody { flex-direction: column; align-items: stretch; }
   .pp-leftcol { padding: 16px 16px 24px; }
   .pp-conv { width: auto; position: static; height: 640px; border-left: 0; border-top: 1px solid #ece7d8; }
-  .pp-props { margin: 0 -8px; padding: 0 8px; }
-  .pp-pr { grid-template-columns: 130px minmax(0, 1fr); }
   .pp-fr, .pp-fa { grid-template-columns: 130px minmax(0, 1fr); }
   .pp-file { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0; }
   .pp-file .pp-by { text-align: left; }
@@ -202,3 +200,22 @@
 
 /* Tailwind's base styles make icons block-level; keep icon + text on one line inside the mono buttons */
 .pp-btn-d, .pp-btn-s, .pp-btn-y { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+
+/* The internal block is exactly as wide as the sections below it, with its padding inside. */
+.pp-props { margin: 0; padding: 4px 20px; }
+.pp-pr { grid-template-columns: 180px minmax(0, 1fr); }
+.pp-props .pp-pop { left: 180px; }
+
+/* Form answers: beside the question, under it on a phone or in a narrow column. */
+#c-details .pp-cb { container-type: inline-size; }
+.pp-answer { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+@container (max-width: 520px) {
+  #c-details .pp-fa, #c-details .pp-fr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+@media (max-width: 767px) {
+  #c-details .pp-fa, #c-details .pp-fr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .pp-props { padding: 4px 16px; }
+  .pp-pr { grid-template-columns: 110px minmax(0, 1fr); }
+  .pp-props .pp-pop { left: 0; }
+}
+

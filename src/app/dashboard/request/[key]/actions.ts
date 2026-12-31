@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getServiceByKey } from '@/lib/service-catalog'
 import { getClientForm } from '@/lib/forms-data'
 import { toIntake } from '@/lib/forms'
-import { formatIntakeSummary, formatValue } from '@/lib/intake-summary'
+import { answerRows, formatValue } from '@/lib/intake-summary'
 import { getAgencyCreditBalance, spendAgencyCredits } from '@/lib/credits'
 import {
   attachIntakeFile,
@@ -25,8 +25,8 @@ import {
 import { deleteFormDraft } from '@/lib/form-drafts'
 import { notifyAdmins, notifyCreditsBlocked, notifyIntakeFailed } from '@/lib/admin-notify'
 
-// Handles a service request: spends the credits and creates the project. The team sees the answers as
-// the project's first internal note; the agency sees the project, with no answers or notes.
+// Handles a service request: spends the credits and creates the project. The answers show
+// under the project's details, to the team and to the agency that sent them.
 export async function submitServiceRequest(formData: FormData) {
   const supabase = await createClient()
   const {
@@ -87,10 +87,12 @@ export async function submitServiceRequest(formData: FormData) {
 
   // Services with no dedicated questions fall back to a free-text description.
   const genericDescription = String(formData.get('description') || '').trim()
-  const summary =
+  const projectAnswers =
     fields.length > 0
-      ? formatIntakeSummary(fields, sections, answers)
-      : genericDescription || '_No description provided._'
+      ? answerRows(fields, sections, answers)
+      : genericDescription
+        ? [{ q: 'Description', a: genericDescription }]
+        : []
 
   // Saved before anything else happens, so the answers can never be lost -- see lib/intake-submissions.ts.
   const submissionId = await recordIntakeSubmission({
@@ -117,7 +119,7 @@ export async function submitServiceRequest(formData: FormData) {
     serviceKey: service.key,
     clientStatusKey: 'scoping',
     creditCost: service.baseCreditCost,
-    summary,
+    answers: projectAnswers,
   })
   if (!created.ok) {
     after(() =>

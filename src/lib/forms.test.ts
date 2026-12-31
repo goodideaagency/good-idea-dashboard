@@ -3,7 +3,7 @@ import { cleanBlocks, forPublishing, publishProblem, questionCount, toIntake, to
 import { builtinBlocks, builtinForms, formServices } from './forms-builtin'
 import { getServiceFields } from './service-forms'
 import { MANAGED_SERVICES, ONE_TIME_SERVICES, PAID_PROJECTS } from './service-catalog'
-import { formatIntakeSummary } from './intake-summary'
+import { answerRows } from './intake-summary'
 import { collectAnswers, formFiles } from './project-intake'
 
 const q = (id: string, t: Block['t'], text = 'Q', extra: Partial<Block> = {}): Block => ({ id, t, q: text, req: false, ...extra })
@@ -21,13 +21,13 @@ describe('built-in forms', () => {
     }
   })
 
-  it('write the same answer summary as before', () => {
+  it('give the same answers as the built-in fields', () => {
     for (const s of withQuestions) {
       const fields = getServiceFields(s.fieldIds)
       const built = toIntake(builtinBlocks(s))
       const answers = fields.map((f) => ({ id: f.id, value: f.type === 'checkbox' ? true : (f.options[0]?.id ?? 'x') }))
       const asArrays = answers.map((a, i) => (fields[i].type === 'labels' ? { ...a, value: [a.value as string] } : a))
-      expect(formatIntakeSummary(built.fields, built.sections, asArrays)).toBe(formatIntakeSummary(fields, s.sections, asArrays))
+      expect(answerRows(built.fields, built.sections, asArrays)).toEqual(answerRows(fields, s.sections, asArrays))
     }
   })
 
@@ -110,6 +110,6 @@ describe('answers', () => {
     const answers = collectAnswers(form, fields)
     expect(answers).toEqual([{ id: 'n', value: 'Hello' }, { id: 'f', value: 'brief.pdf' }, { id: 'r', value: 'y' }])
     expect(formFiles(form, fields).map((f) => f.name)).toEqual(['brief.pdf'])
-    expect(formatIntakeSummary(fields, undefined, answers)).toContain('**R:** Yes')
+    expect(answerRows(fields, undefined, answers)).toContainEqual({ q: 'R', a: 'Yes' })
   })
 })

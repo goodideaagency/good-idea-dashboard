@@ -1,3 +1,4 @@
+import type { Answer } from './intake-summary'
 import { createClient } from '@/lib/supabase/server'
 import type { StatusDef, TeamProject } from '@/lib/team-projects'
 
@@ -304,4 +305,12 @@ export async function listInternalStatusKeys(): Promise<Record<string, string>> 
   const supabase = await createClient()
   const { data } = await supabase.from('status_definitions').select('id, key').eq('kind', 'internal')
   return Object.fromEntries(((data ?? []) as { id: string; key: string }[]).map((s) => [s.id, s.key]))
+}
+
+// The submitted form's answers. Row rules give them only to people who can see the project.
+export async function getProjectAnswers(projectId: string): Promise<Answer[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('project_intake').select('answers').eq('project_id', projectId).maybeSingle()
+  if (error) throw new Error(`Could not load the form answers: ${error.message}`)
+  return (data?.answers as Answer[] | undefined) ?? []
 }

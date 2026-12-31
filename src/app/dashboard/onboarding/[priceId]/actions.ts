@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
 import { getClientForm } from '@/lib/forms-data'
 import { toIntake } from '@/lib/forms'
-import { formatIntakeSummary, formatValue } from '@/lib/intake-summary'
+import { answerRows, formatValue } from '@/lib/intake-summary'
 import { attachIntakeFile, collectAnswers, createIntakeProject, formFiles } from '@/lib/project-intake'
 import {
   recordIntakeSubmission,
@@ -17,7 +17,7 @@ import { deleteFormDraft } from '@/lib/form-drafts'
 import { notifyAdmins, notifyIntakeFailed } from '@/lib/admin-notify'
 
 // Completes setup for a just-purchased managed service: creates the project (client status "ongoing",
-// matching the Ongoing Services card) with the intake answers as its first internal note.
+// matching the Ongoing Services card) with the intake answers under its project details.
 export async function submitManagedServiceIntake(formData: FormData) {
   const supabase = await createClient()
   const {
@@ -48,7 +48,6 @@ export async function submitManagedServiceIntake(formData: FormData) {
   const answers = collectAnswers(formData, fields)
 
   const agencyName = account.agencies?.name ?? ''
-  const summary = formatIntakeSummary(fields, sections, answers)
 
   // Saved before anything else happens. A real client once lost a full intake when an expired session
   // bounced their submission before anything was persisted -- see lib/intake-submissions.ts.
@@ -73,7 +72,7 @@ export async function submitManagedServiceIntake(formData: FormData) {
     serviceKey: service.key,
     clientStatusKey: 'ongoing',
     creditCost: null,
-    summary,
+    answers: answerRows(fields, sections, answers),
   })
   if (!created.ok) {
     after(() =>

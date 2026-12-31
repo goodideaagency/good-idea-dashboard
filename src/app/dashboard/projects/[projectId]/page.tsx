@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getAgencyProject } from '@/lib/projects'
-import { listComments, listProjectFiles } from '@/lib/team-data'
+import { getProjectAnswers, listComments, listProjectFiles } from '@/lib/team-data'
+import { serviceLabel } from '@/lib/team-projects'
+import { Clamp } from '@/components/pp/clamp'
 import { ConversationPanel } from '@/components/conversation-panel'
 import { AttachmentTile } from '@/components/attachment-tile'
 import { StatusPill } from '@/components/status-pill'
@@ -45,7 +47,7 @@ export default async function ProjectDetailPage({
   const project = await getAgencyProject(projectId)
   if (!project) notFound()
 
-  const [comments, files] = await Promise.all([listComments(projectId), listProjectFiles(projectId)])
+  const [comments, files, answers] = await Promise.all([listComments(projectId), listProjectFiles(projectId), getProjectAnswers(projectId)])
   const clientFiles = files.filter((f) => f.visibility === 'client')
   const isComplete = project.statusDone
 
@@ -54,15 +56,51 @@ export default async function ProjectDetailPage({
       <path d="M9 6l6 6-6 6" stroke="#6b7280" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
-  const detailRows: { label: string; value: React.ReactNode }[] = [
-    { label: 'Status', value: <StatusPill status={project.statusLabel} color={project.statusColor} /> },
-    ...(project.assignees.length > 0
-      ? [{ label: 'Owner', value: project.assignees.join(', ') }]
-      : []),
-    ...(project.dueDate ? [{ label: 'Due', value: fmtDate(project.dueDate) }] : []),
-    ...(project.dateCreated ? [{ label: 'Added', value: fmtDate(project.dateCreated) }] : []),
-    ...(project.creditCost !== null ? [{ label: 'Credits', value: `${project.creditCost} credits` }] : []),
+  const none = <span className="text-gray-400">None</span>
+  const icon = (path: React.ReactNode) => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-gray-400" aria-hidden>
+      {path}
+    </svg>
+  )
+  const statusRows = [
+    {
+      label: 'Status',
+      icon: icon(
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+        </>
+      ),
+      value: <StatusPill status={project.statusLabel} color={project.statusColor} />,
+    },
+    {
+      label: 'Owner',
+      icon: icon(
+        <>
+          <circle cx="12" cy="8" r="3.6" />
+          <path d="M5 20c.9-3.8 3.9-5.8 7-5.8s6.1 2 7 5.8" />
+        </>
+      ),
+      value: project.assignees.length > 0 ? project.assignees.join(', ') : none,
+    },
+    {
+      label: 'Due date',
+      icon: icon(
+        <>
+          <rect x="4" y="5" width="16" height="15" rx="1" />
+          <path d="M4 10h16M9 3v4M15 3v4" />
+        </>
+      ),
+      value: project.dueDate ? fmtDate(project.dueDate) : none,
+    },
   ]
+  const metaRows = [
+    ...(project.serviceKey ? [{ label: 'Service', value: serviceLabel(project.serviceKey) }] : []),
+    ...(project.creditCost !== null ? [{ label: 'Credits', value: `${project.creditCost} ${project.creditCost === 1 ? 'credit' : 'credits'}` }] : []),
+    ...(project.dateCreated ? [{ label: 'Added', value: fmtDate(project.dateCreated) }] : []),
+  ]
+  // Question beside answer; under it on a phone or in a narrow column.
+  const row = 'grid grid-cols-[200px_minmax(0,1fr)] border-t border-[#f0ece0] py-3 text-sm max-md:grid-cols-1 max-md:gap-1 @max-[520px]:grid-cols-1 @max-[520px]:gap-1'
 
   return (
     <div>
@@ -84,20 +122,44 @@ export default async function ProjectDetailPage({
 
       <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-5">
         {/* Details: plain sections you can open and close, no boxes */}
-        <div className="lg:col-span-3">
-          <details open className="group">
+        <div className="min-w-0 lg:col-span-3">
+          <dl className="bg-[#fbf9f1] px-5 py-1 max-md:px-4">
+            {statusRows.map((r) => (
+              <div key={r.label} className="grid min-h-[52px] grid-cols-[180px_minmax(0,1fr)] items-center border-t border-[#f0ead9] text-sm first:border-t-0 max-md:grid-cols-[110px_minmax(0,1fr)]">
+                <dt className="flex items-center gap-2.5 text-gray-500">
+                  {r.icon}
+                  {r.label}
+                </dt>
+                <dd className="text-gray-900">{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <details open className="group mt-5 border-t border-[#ece7d8] pt-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
               {caret}
               <span className="text-base font-semibold text-gray-900">Project details</span>
             </summary>
-            <dl>
-              {detailRows.map((r) => (
-                <div key={r.label} className="grid grid-cols-[140px_1fr] items-center gap-4 border-t border-[#f0ece0] py-3 text-sm">
-                  <dt className="font-mono text-[11px] uppercase tracking-[.025em] text-gray-500">{r.label}</dt>
-                  <dd className="text-gray-900">{r.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="@container">
+              <Clamp rows="[data-row]" noun="field" look="plain">
+                <dl>
+                  {answers.map((r, i) => (
+                    <div key={i} data-row className={row}>
+                      <dt className="pr-4 text-gray-500">{r.q}</dt>
+                      <dd className="whitespace-pre-line text-gray-900 [overflow-wrap:anywhere]">{r.a}</dd>
+                    </div>
+                  ))}
+                  <div className={answers.length > 0 ? 'border-t border-[#ece7d8] [&>div:first-child]:border-t-0' : ''}>
+                    {metaRows.map((r) => (
+                      <div key={r.label} data-row className={row}>
+                        <dt className="text-gray-500">{r.label}</dt>
+                        <dd className="text-gray-900">{r.value}</dd>
+                      </div>
+                    ))}
+                  </div>
+                </dl>
+              </Clamp>
+            </div>
           </details>
 
           {clientFiles.length > 0 && (

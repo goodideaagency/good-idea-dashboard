@@ -18,34 +18,42 @@ export function formatValue(f: ServiceField, value: unknown): string {
   return String(value)
 }
 
-function block(fields: ServiceField[], values: Map<string, unknown>): string {
-  return fields.map((f) => `**${f.name}:** ${formatValue(f, values.get(f.id))}`).join('\n\n')
-}
+export type Answer = { q: string; a: string }
 
-// Builds a markdown summary of a submitted intake form, grouped into the
-// service's sections when it has them -- this becomes the task's
-// markdown_description so the team sees a clean, readable writeup at the top
-// of the task instead of having to scroll ClickUp's cramped, truncated
-// Custom Fields sidebar to piece the answers together.
-export function formatIntakeSummary(
+// The answered questions, in the order the form asks them, as shown under "Project details".
+// Blank ones are left out, and a run of checkboxes under one heading becomes a single row.
+export function answerRows(
   fields: ServiceField[],
   sections: FieldSection[] | undefined,
   customFields: { id: string; value: unknown }[]
-): string {
+): Answer[] {
   const values = new Map(customFields.map((cf) => [cf.id, cf.value]))
+  const groups = sections?.length
+    ? sections.map((s) => ({
+        title: s.title,
+        fields: s.fieldIds.map((id) => fields.find((f) => f.id === id)).filter((f): f is ServiceField => f !== undefined),
+      }))
+    : [{ title: '', fields }]
 
-  if (sections && sections.length > 0) {
-    return sections
-      .map((s) => {
-        const sectionFields = s.fieldIds
-          .map((id) => fields.find((f) => f.id === id))
-          .filter((f): f is ServiceField => f !== undefined)
-        if (sectionFields.length === 0) return ''
-        return s.title ? `## ${s.title}\n\n${block(sectionFields, values)}` : block(sectionFields, values)
-      })
-      .filter(Boolean)
-      .join('\n\n')
-  }
-
-  return block(fields, values)
+  return groups.flatMap(({ title, fields: list }) => {
+    const rows: Answer[] = []
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i]
+      if (f.type === 'checkbox') {
+        let end = i
+        while (list[end + 1]?.type === 'checkbox') end++
+        const ticked = list.slice(i, end + 1).filter((c) => values.get(c.id))
+        if (title && end > i) {
+          if (ticked.length > 0) rows.push({ q: title, a: ticked.map((c) => c.name.replace(/ access provided$/, '')).join(', ') })
+        } else {
+          rows.push(...ticked.map((c) => ({ q: c.name, a: 'Yes' })))
+        }
+        i = end
+        continue
+      }
+      const a = formatValue(f, values.get(f.id))
+      if (a !== '—') rows.push({ q: f.name, a })
+    }
+    return rows
+  })
 }

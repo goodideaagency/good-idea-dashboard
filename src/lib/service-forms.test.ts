@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { MANAGED_SERVICES, ONE_TIME_SERVICES } from './service-catalog'
 import { getServiceFields } from './service-forms'
-import { formatIntakeSummary, formatValue } from './intake-summary'
+import { answerRows, formatValue } from './intake-summary'
+import type { ServiceField } from './service-forms'
 
 const ALL = [...ONE_TIME_SERVICES, ...MANAGED_SERVICES]
 
@@ -42,18 +43,36 @@ describe('service intake questions live in our own code', () => {
     expect(getServiceFields([])).toEqual([])
   })
 
-  it('writes a readable summary with the option names, not their ids', () => {
+  it('lists the answered questions with option names, not their ids', () => {
     const audit = ONE_TIME_SERVICES.find((s) => s.key === 'ppc-account-audit')!
     const fields = getServiceFields(audit.fieldIds)
     const spend = fields.find((f) => f.name === 'Monthly Google Ads Spend')!
     const outsourcing = fields.find((f) => f.name === 'Currently Outsourcing PPC?')!
-    const text = formatIntakeSummary(fields, audit.sections, [
+    const rows = answerRows(fields, audit.sections, [
       { id: spend.id, value: spend.options[1].id },
       { id: outsourcing.id, value: [outsourcing.options[0].id, outsourcing.options[2].id] },
     ])
-    expect(text).toContain('## About Your Agency')
-    expect(text).toContain('**Monthly Google Ads Spend:** $1,000 - $5,000')
-    expect(text).toContain('**Currently Outsourcing PPC?:** Yes, a freelancer, No, handled in-house')
+    expect(rows).toEqual([
+      { q: 'Monthly Google Ads Spend', a: '$1,000 - $5,000' },
+      { q: 'Currently Outsourcing PPC?', a: 'Yes, a freelancer, No, handled in-house' },
+    ])
     expect(formatValue(spend, undefined)).toBe('—')
+  })
+})
+
+describe('checkboxes in the answers', () => {
+  const box = (id: string): ServiceField => ({ id, name: id, type: 'checkbox', options: [] })
+  const fields = [box('Google Ads'), box('Analytics'), box('Facebook')]
+
+  it('become one row under their heading, naming only the ticked ones', () => {
+    const sections = [{ title: 'Access Checklist', fieldIds: fields.map((f) => f.id) }]
+    expect(answerRows(fields, sections, [{ id: 'Google Ads', value: true }, { id: 'Facebook', value: true }])).toEqual([
+      { q: 'Access Checklist', a: 'Google Ads, Facebook' },
+    ])
+    expect(answerRows(fields, sections, [])).toEqual([])
+  })
+
+  it('stay as their own rows without a heading', () => {
+    expect(answerRows(fields, undefined, [{ id: 'Analytics', value: true }])).toEqual([{ q: 'Analytics', a: 'Yes' }])
   })
 })

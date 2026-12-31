@@ -1,9 +1,10 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildStoragePath, safeFileName, validateUpload } from '@/lib/files'
 import type { ServiceField } from '@/lib/service-forms'
+import type { Answer } from '@/lib/intake-summary'
 
 // What happens when an agency submits a service form: a project appears for the team to work, with the
-// answers written up as the project's first internal note (agencies never see notes).
+// answers kept under its Project details, where the team and that agency can read them.
 //
 // These run on the server with the service key, because an agency login is not allowed to create
 // projects itself. Every caller has ALREADY proved from the agency's own session that the client
@@ -54,10 +55,12 @@ export type IntakeProjectInput = {
   serviceKey: string
   clientStatusKey: 'scoping' | 'ongoing'
   creditCost: number | null
-  summary: string
+  answers: Answer[]
+  // Anything only the team should read, saved as the project's first internal note.
+  note?: string
 }
 
-// Creates the project and its first internal note. On any failure nothing is left behind.
+// Creates the project and saves the answers. On any failure nothing is left behind.
 export async function createIntakeProject(input: IntakeProjectInput): Promise<Ok | Fail> {
   const admin = createAdminClient()
   const { data: status } = await admin
@@ -83,15 +86,16 @@ export async function createIntakeProject(input: IntakeProjectInput): Promise<Ok
     .single()
   if (error || !project) return { ok: false }
 
-  // The notes view has no headings, so section titles are saved as bold lines.
-  const note = input.summary.replace(/^#{1,6}\s+(.*)$/gm, '**$1**').trim() || '_No details were provided._'
-  const { error: noteError } = await admin.from('project_notes').insert({
-    project_id: project.id,
-    author_user_id: null,
-    author_name: 'Intake form',
-    body: note.slice(0, 20000),
-  })
-  if (noteError) {
+  const saved: { error: unknown }[] = []
+  if (input.answers.length > 0) {
+    saved.push(await admin.from('project_intake').insert({ project_id: project.id, answers: input.answers }))
+  }
+  if (input.note) {
+    saved.push(
+      await admin.from('project_notes').insert({ project_id: project.id, author_user_id: null, author_name: 'Intake form', body: input.note })
+    )
+  }
+  if (saved.some((r) => r.error)) {
     // The team would have nothing to work from. Remove the project and let the caller report it.
     await admin.from('projects').delete().eq('id', project.id)
     return { ok: false }

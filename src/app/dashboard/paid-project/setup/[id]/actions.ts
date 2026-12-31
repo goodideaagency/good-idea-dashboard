@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getPaidProjectByKey } from '@/lib/service-catalog'
 import { getClientForm } from '@/lib/forms-data'
 import { toIntake } from '@/lib/forms'
-import { formatIntakeSummary, formatValue } from '@/lib/intake-summary'
+import { answerRows, formatValue } from '@/lib/intake-summary'
 import { attachIntakeFile, collectAnswers, createIntakeProject, formFiles } from '@/lib/project-intake'
 import { getPaidProject, claimPaidProject, releasePaidProject, completePaidProject } from '@/lib/paid-projects'
 import {
@@ -19,7 +19,7 @@ import { deleteFormDraft } from '@/lib/form-drafts'
 import { notifyAdmins, notifyIntakeFailed } from '@/lib/admin-notify'
 
 // The form for a one-off project that is already paid for. Creates the project for the team, with the
-// answers as its first internal note. No credits are involved.
+// answers under its project details. No credits are involved.
 export async function submitPaidProject(formData: FormData) {
   const supabase = await createClient()
   const {
@@ -52,7 +52,6 @@ export async function submitPaidProject(formData: FormData) {
   const agencyName = account.agencies?.name ?? ''
   const answers = collectAnswers(formData, fields)
   const paid = `$${(row.amount_cents / 100).toLocaleString('en-US')}`
-  const summary = `**Paid:** ${paid} (one-off project)\n\n${formatIntakeSummary(fields, sections, answers)}`
 
   // Saved before anything else happens -- see lib/intake-submissions.ts.
   const submissionId = await recordIntakeSubmission({
@@ -76,7 +75,8 @@ export async function submitPaidProject(formData: FormData) {
     serviceKey: project.key,
     clientStatusKey: 'scoping',
     creditCost: null,
-    summary,
+    answers: answerRows(fields, sections, answers),
+    note: `**Paid:** ${paid} (one-off project)`,
   })
   if (!created.ok) {
     await releasePaidProject(row.id)

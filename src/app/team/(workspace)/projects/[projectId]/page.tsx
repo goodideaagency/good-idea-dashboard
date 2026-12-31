@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { getTeamContext, ROLE_LABEL } from '@/lib/team-auth'
 import {
   getHistory,
+  getProjectAnswers,
   getRecurrence,
   getTeamProject,
   listChecklist,
@@ -107,7 +108,7 @@ export default async function TeamProjectPage({ params, searchParams }: { params
 
   const showInternal = project.internal_status_id !== null
   const target = { projectId: project.id }
-  const [clientStatuses, internalStatuses, staff, comments, notes, files, items, repeat, cycles, tasks] = await Promise.all([
+  const [clientStatuses, internalStatuses, staff, comments, notes, files, items, repeat, cycles, tasks, answers] = await Promise.all([
     listStatuses('client'),
     listStatuses('internal'),
     listStaffDirectory(),
@@ -118,6 +119,7 @@ export default async function TeamProjectPage({ params, searchParams }: { params
     showInternal ? getRecurrence(target) : Promise.resolve(null),
     showInternal ? listCycles(target) : Promise.resolve([]),
     showInternal ? listInternalTasks() : Promise.resolve([]),
+    getProjectAnswers(projectId),
   ])
 
   // Edit history, only for the items that were edited (staff only; the database refuses anyone else).
@@ -496,21 +498,13 @@ export default async function TeamProjectPage({ params, searchParams }: { params
 
       <PPSection id="c-details" title="Project details">
         <Clamp rows=".pp-fa, .pp-fr" noun="field">
-          <div className="pp-metaRows pp-lead" style={{ borderTop: 0 }}>
-            {canManage && (
-              <div className="pp-fr">
-                <span className="pp-k">Title</span>
-                <span className="pp-v">
-                  <form action={setTitle}>
-                    <input type="hidden" name="project_id" value={project.id} />
-                    <input type="text" name="title" defaultValue={project.title} maxLength={200} aria-label="Project title" />
-                    <button type="submit" className="pp-btn-s">
-                      Save
-                    </button>
-                  </form>
-                </span>
-              </div>
-            )}
+          {answers.map((r, i) => (
+            <div key={i} className="pp-fa">
+              <span className="pp-k">{r.q}</span>
+              <span className="pp-v pp-answer">{r.a}</span>
+            </div>
+          ))}
+          <div className={`pp-metaRows${answers.length > 0 ? '' : ' pp-lead'}`} style={answers.length > 0 ? undefined : { borderTop: 0 }}>
             {project.service_key && (
               <div className="pp-fr">
                 <span className="pp-k">Service</span>
@@ -533,6 +527,20 @@ export default async function TeamProjectPage({ params, searchParams }: { params
               <div className="pp-fr">
                 <span className="pp-k">Closed</span>
                 <span className="pp-v">{dateOnly(project.closed_at)}</span>
+              </div>
+            )}
+            {canManage && (
+              <div className="pp-fr">
+                <span className="pp-k">Title</span>
+                <span className="pp-v">
+                  <form action={setTitle}>
+                    <input type="hidden" name="project_id" value={project.id} />
+                    <input type="text" name="title" defaultValue={project.title} maxLength={200} aria-label="Project title" />
+                    <button type="submit" className="pp-btn-s">
+                      Save
+                    </button>
+                  </form>
+                </span>
               </div>
             )}
           </div>
