@@ -18,15 +18,13 @@ export default async function TeamArchivedPage() {
 
   const names = new Map(agencies.data!.map((a) => [a.id as string, a.name as string]))
   return (
-    <div className="wb wb-work wb-ar">
-      <ArchivedBoard
-        agencies={agencies.data!
-          .filter((a) => a.archived)
-          .map((a) => ({ id: a.id as string, name: a.name as string, detail: String(accounts.data!.filter((c) => c.agency_id === a.id).length), href: `/team/agencies/${a.id}` }))}
-        accounts={accounts.data!
-          .filter((c) => c.archived)
-          .map((c) => ({ id: c.id as string, name: c.name as string, detail: names.get(c.agency_id as string) ?? '', href: `/team/agencies/${c.agency_id}` }))}
-      />
-    </div>
+    <ArchivedBoard
+      agencies={agencies.data!
+        .filter((a) => a.archived)
+        .map((a) => ({ id: a.id as string, name: a.name as string, detail: String(accounts.data!.filter((c) => c.agency_id === a.id).length), href: `/team/agencies/${a.id}` }))}
+      accounts={accounts.data!
+        .filter((c) => c.archived)
+        .map((c) => ({ id: c.id as string, name: c.name as string, detail: names.get(c.agency_id as string) ?? '', href: `/team/agencies/${c.agency_id}` }))}
+    />
   )
 }

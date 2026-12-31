@@ -53,9 +53,5 @@ export default async function TeamServicesPage({ searchParams }: { searchParams:
 
   const { view } = await searchParams
   const { serviceRows, templateRows } = rows(await loadServices())
-  return (
-    <div className="wb wb-work wb-fm">
-      <ServiceList initialView={view === 'templates' ? 'templates' : 'services'} services={serviceRows} templates={templateRows} />
-    </div>
-  )
+  return <ServiceList initialView={view === 'templates' ? 'templates' : 'services'} services={serviceRows} templates={templateRows} />
 }

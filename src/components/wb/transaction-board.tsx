@@ -22,6 +22,7 @@ import {
   type TxType,
   type Window,
 } from '@/lib/transaction-rows'
+import { PageFrame } from '@/components/page-frame'
 import './board.css'
 import './board.generated.css'
 import './transactions.css'
@@ -174,8 +175,8 @@ export function TransactionBoard({ data, window: range, today }: { data: Transac
     ))
 
   return (
-    <div className="page">
-      <h1>Transactions</h1>
+    <PageFrame title="Transactions">
+    <div className="wb wb-work wb-tx">
       <div className="bar2">
         {chips.map(([key, label, remove]) => (
           <span key={key} className="chip">
@@ -333,5 +334,6 @@ export function TransactionBoard({ data, window: range, today }: { data: Transac
         </button>
       </div>
     </div>
+    </PageFrame>
   )
 }

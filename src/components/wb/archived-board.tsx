@@ -5,6 +5,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { unarchive } from '@/app/team/(workspace)/archived/actions'
+import { PageFrame } from '@/components/page-frame'
 import './board.css'
 import './board.generated.css'
 import './archived.css'
@@ -31,8 +32,8 @@ export function ArchivedBoard({ agencies, accounts }: { agencies: ArchivedRow[];
   }
 
   return (
-    <div className="page">
-      <h1>Archived</h1>
+    <PageFrame title="Archived">
+    <div className="wb wb-work wb-ar">
       <div className="tabs">
         <div className="seg">
           {(
@@ -96,5 +97,6 @@ export function ArchivedBoard({ agencies, accounts }: { agencies: ArchivedRow[];
         </tbody>
       </table>
     </div>
+    </PageFrame>
   )
 }

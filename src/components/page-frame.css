@@ -21,6 +21,8 @@
 .pg-left { flex: 1; min-width: 0; padding: 24px 40px 56px; }
 .pg-side { width: clamp(400px, 28vw, 520px); flex: none; position: sticky; top: calc(var(--pg-top) + var(--pg-hh)); height: calc(100vh - var(--pg-top) - var(--pg-hh)); display: flex; flex-direction: column; border-left: 1px solid #ece7d8; background: #fff; }
 .pg-body > :first-child, .pg-left > :first-child { margin-top: 0; }
+/* The team pages wrap their content once, so their own first block starts level with the others. */
+.pg-body > .wb > :first-child:first-child { margin-top: 0; }
 
 @media (max-width: 1023px) {
   .pg-head { gap: calc(12px * (1 - var(--pg-p))) 24px; padding-left: 16px; padding-right: 16px; }

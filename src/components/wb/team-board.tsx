@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame } from '@/components/page-frame'
 import { Fragment, useEffect, useState, useTransition } from 'react'
 import {
   accessSummary, lastSignInLabel, MEMBER_ROLES, otherManager, splitAccess, takeovers, toggleAccess, validateInvite,
@@ -194,11 +195,15 @@ export function TeamBoard({ members, tree, today }: { members: Member[]; tree: T
   const shown = MEMBER_ROLES.map((r) => ({ ...r, rows: list.filter((m) => m.role === r.key) })).filter((r) => r.rows.length)
 
   return (
-    <div className="page">
-      <div className="head">
-        <h1>Team</h1>
-        <button type="button" className="btn-yellow btn-add" onClick={() => openDrawer(null)}>+ Add person</button>
-      </div>
+    <PageFrame
+      title="Team"
+      actions={
+        <div className="wb wb-tm">
+          <button type="button" className="btn-yellow btn-add" onClick={() => openDrawer(null)}>+ Add person</button>
+        </div>
+      }
+    >
+    <div className="wb wb-work wb-tm">
       <div className="tabs">
         <div className="seg">
           <button type="button" className={`tab${tab === 'active' ? ' on' : ''}`} onClick={() => setTab('active')}>Active<span className="c">{active.length}</span></button>
@@ -327,5 +332,6 @@ export function TeamBoard({ members, tree, today }: { members: Member[]; tree: T
 
       <div className={`toast${toast ? ' show' : ''}`} role="status">{toast}</div>
     </div>
+    </PageFrame>
   )
 }

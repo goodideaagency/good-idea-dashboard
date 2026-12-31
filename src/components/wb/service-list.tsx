@@ -5,6 +5,7 @@
 import { useRouter } from 'next/navigation'
 import { Fragment, useState, type ReactNode } from 'react'
 import { deleteTemplate } from '@/app/team/(workspace)/services/actions'
+import { PageFrame } from '@/components/page-frame'
 import './board.generated.css'
 import './services.css'
 
@@ -93,8 +94,8 @@ export function ServiceList({ initialView, services, templates }: { initialView:
   }
 
   return (
-    <div className="page">
-      <h1>Services</h1>
+    <PageFrame title="Services">
+    <div className="wb wb-work wb-fm">
       <div className="lhead">
         <div className="seg">
           {(['services', 'templates'] as const).map((v) => (
@@ -221,5 +222,6 @@ export function ServiceList({ initialView, services, templates }: { initialView:
         </>
       )}
     </div>
+    </PageFrame>
   )
 }

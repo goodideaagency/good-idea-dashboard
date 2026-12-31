@@ -19,9 +19,5 @@ export default async function TeamTransactionsPage({ searchParams }: { searchPar
     console.error('transactions:', error instanceof Error ? error.message : error)
   }
 
-  return (
-    <div className="wb wb-work wb-tx">
-      <TransactionBoard data={data} window={window} today={today} />
-    </div>
-  )
+  return <TransactionBoard data={data} window={window} today={today} />
 }

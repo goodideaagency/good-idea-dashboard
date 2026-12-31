@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { PageFrame } from '@/components/page-frame'
 import { getTeamContext } from '@/lib/team-auth'
 import { checkConnections, type ConnectionState } from '@/lib/system-status'
 import '@/components/wb/board.css'
@@ -19,9 +20,8 @@ export default async function TeamSystemPage() {
 
   const connections = await checkConnections()
   return (
+    <PageFrame title="System">
     <div className="wb wb-work wb-sys">
-      <div className="page">
-        <h1>System</h1>
         <table>
           <colgroup>
             <col style={{ width: '40%' }} />
@@ -49,7 +49,7 @@ export default async function TeamSystemPage() {
             ))}
           </tbody>
         </table>
-      </div>
     </div>
+    </PageFrame>
   )
 }

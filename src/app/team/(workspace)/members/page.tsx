@@ -11,9 +11,5 @@ export default async function TeamMembersPage() {
 
   const { members, tree } = await loadTeam(ctx.userId)
 
-  return (
-    <div className="wb wb-work wb-tm">
-      <TeamBoard members={members} tree={tree} today={todayInBusinessTime()} />
-    </div>
-  )
+  return <TeamBoard members={members} tree={tree} today={todayInBusinessTime()} />
 }
