@@ -198,6 +198,7 @@ export function CommentComposer({ projectId }: { projectId: string }) {
     ],
     editorProps: {
       attributes: {
+        'aria-label': 'Write a comment',
         class:
           'min-h-[4.5rem] px-3 py-2 text-sm text-gray-900 outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_a]:text-blue-600 [&_a]:underline',
       },
@@ -283,9 +284,7 @@ export function CommentComposer({ projectId }: { projectId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 shrink-0 border-t border-[#f0ecdf] pt-3">
-      <label className="block text-xs font-mono uppercase tracking-wide text-gray-400">Add a comment</label>
-
-      <div className="mt-1 border border-[#e7e2d3] focus-within:border-gray-900">
+      <div className="border border-[#e7e2d3] focus-within:border-gray-900">
         <EditorContent editor={editor} />
 
         {stagedFile && (

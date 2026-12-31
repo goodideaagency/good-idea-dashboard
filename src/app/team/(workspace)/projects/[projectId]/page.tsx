@@ -682,7 +682,7 @@ export default async function TeamProjectPage({ params, searchParams }: { params
       footer={footer}
       composer={
         ctx.can('post_client_comment') ? (
-          <PPComposer projectId={project.id} kind="comment" placeholder="Write a comment to the client" sendLabel="Send" />
+          <PPComposer projectId={project.id} kind="comment" placeholder="Write a comment..." sendLabel="Send" />
         ) : (
           <p className="pp-empty" style={{ padding: '16px 24px' }}>
             You can read the comments, but only account managers and admins can post them.

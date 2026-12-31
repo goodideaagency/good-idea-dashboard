@@ -36,7 +36,7 @@ const CLIP = (
 const isImage = (f: File) => /^image\/(png|jpe?g|gif|webp)$/i.test(f.type)
 
 // The writing box from the approved mockup: the text on top, files waiting to go under it, and a
-// toolbar underneath with Bold, Italic, bullets, attach and a yellow Send. Used for the comments to
+// toolbar underneath with "Aa" (which shows Bold, Italic and bullets), attach and a yellow Send. Used for the comments to
 // the agency and, with "Post update", for the team-only project updates.
 //
 // The text is stored as light markdown (**bold**, *italic*, "- " bullets, links turn clickable),
@@ -64,6 +64,7 @@ export function PPComposer({
   const [status, setStatus] = useState<string | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [warning, setWarning] = useState<string | null>(null)
+  const [formatting, setFormatting] = useState(false)
 
   // Thumbnails of images that are waiting to be sent.
   const previews = useMemo(() => files.map((f) => (isImage(f) ? URL.createObjectURL(f) : null)), [files])
@@ -230,18 +231,32 @@ export function PPComposer({
         </div>
       )}
 
+      {formatting && (
+        <div className="pp-tb">
+          <button type="button" className="pp-tbtn" title="Bold" aria-label="Bold" onClick={() => wrap('**')}>
+            {BOLD}
+          </button>
+          <button type="button" className="pp-tbtn" title="Italic" aria-label="Italic" onClick={() => wrap('*')}>
+            {ITALIC}
+          </button>
+          <span className="pp-sep" />
+          <button type="button" className="pp-tbtn" title="Bulleted list" aria-label="Bulleted list" onClick={bullets}>
+            {BULLETS}
+          </button>
+        </div>
+      )}
+
       <div className="pp-tb">
-        <button type="button" className="pp-tbtn" title="Bold" aria-label="Bold" onClick={() => wrap('**')}>
-          {BOLD}
+        <button
+          type="button"
+          className="pp-tbtn pp-aa"
+          title="Text formatting"
+          aria-label="Text formatting"
+          aria-pressed={formatting}
+          onClick={() => setFormatting((v) => !v)}
+        >
+          Aa
         </button>
-        <button type="button" className="pp-tbtn" title="Italic" aria-label="Italic" onClick={() => wrap('*')}>
-          {ITALIC}
-        </button>
-        <span className="pp-sep" />
-        <button type="button" className="pp-tbtn" title="Bulleted list" aria-label="Bulleted list" onClick={bullets}>
-          {BULLETS}
-        </button>
-        <span className="pp-sep" />
         <button type="button" className="pp-tbtn" title={`Attach files (up to 25 MB each: ${FRIENDLY_TYPES})`} aria-label="Attach files" disabled={busy} onClick={() => fileRef.current?.click()}>
           {CLIP}
         </button>

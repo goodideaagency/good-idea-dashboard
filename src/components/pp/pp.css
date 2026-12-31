@@ -219,3 +219,7 @@
   .pp-props .pp-pop { left: 0; }
 }
 
+/* "Aa" opens the formatting row */
+.pp-tb .pp-tbtn.pp-aa { font: 14px var(--font-hanken), Arial, sans-serif; text-transform: none; letter-spacing: 0; }
+.pp-tb .pp-tbtn[aria-pressed='true'] { background: #efebdc; color: #111827; }
+
