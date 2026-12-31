@@ -84,7 +84,7 @@ export default async function AccountDetailPage({
     <PageFrame
       title={account.name}
       crumbs={[{ label: 'Managed Accounts', href: '/dashboard/accounts' }]}
-      fields={account.website ? [{ label: 'Website', value: account.website }] : []}
+      fields={account.website ? [{ label: 'Website', value: <span className="max-w-[220px] truncate" title={account.website}>{account.website}</span> }] : []}
       actions={
         <Link
           href={`/dashboard/clients/${account.id}`}

@@ -72,7 +72,7 @@ export default async function ClientProfilePage({
       title={account.name}
       crumbs={[{ label: 'My Clients', href: '/dashboard/clients' }]}
       fields={[
-        ...(account.website ? [{ label: 'Website', value: account.website }] : []),
+        ...(account.website ? [{ label: 'Website', value: <span className="max-w-[220px] truncate" title={account.website}>{account.website}</span> }] : []),
         ...(account.archived ? [{ label: 'Status', value: 'Archived' }] : []),
       ]}
       actions={

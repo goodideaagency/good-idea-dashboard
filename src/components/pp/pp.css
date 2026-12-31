@@ -162,15 +162,12 @@
 /* "Comment as" drops to a second line rather than running off a narrow pane. */
 .pp-cfoot { flex-wrap: wrap; row-gap: 6px; }
 
-/* The header never overlaps: the fields keep their width, a long title wraps, and on smaller laptop
-   screens the fields drop under the title. Wide screens look as the mockup does. */
-@media (min-width: 1024px) {
+/* The fields stay to the right of the title, as in the mockup. The header never overlaps: the
+   fields keep their width and a long title wraps beside them. */
+.pp-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+@media (min-width: 768px) {
   .pp-head .pp-meta { flex: none; }
-  .pp-head .pp-h1 { white-space: normal; overflow-wrap: anywhere; }
-}
-@media (min-width: 1024px) and (max-width: 1365px) {
-  .pp-head { flex-direction: column; align-items: flex-start; gap: calc(14px - 8px * var(--pp-p)); }
-  .pp-head > div:first-child { max-width: 100%; }
+  .pp-head .pp-h1 { white-space: normal; overflow-wrap: break-word; }
 }
 
 /* narrower screens: stack the comment pane under the work instead of beside it */
@@ -228,3 +225,9 @@
 .pp-card.pp-audit > .pp-chd { background: #eaf2fe; }
 .pp-card { scroll-margin-top: calc(var(--pp-hh, 65px) + 8px); }
 
+
+/* Narrower windows: the same layout, closer together. Placed last so it wins over the stacked rules. */
+@media (min-width: 768px) and (max-width: 1365px) {
+  .pp-head { flex-wrap: nowrap; gap: 24px; padding-left: 24px; padding-right: 24px; }
+  .pp-head .pp-meta { flex-wrap: nowrap; gap: 24px; }
+}

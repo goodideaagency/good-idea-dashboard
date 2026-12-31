@@ -5,13 +5,13 @@
 @media (min-width: 1024px) { .pg { --pg-top: var(--banner, 0px); } }
 
 .pg-head { position: sticky; top: var(--pg-top); z-index: 20; background: #fff; border-bottom: 1px solid #ece7d8; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(14px - 8px * var(--pg-p)) 32px; padding: calc(28px - 16px * var(--pg-p)) 40px calc(16px - 4px * var(--pg-p)); }
-.pg-heading { flex: 1 1 360px; min-width: 0; }
+.pg-heading { flex: 1 1 260px; min-width: 0; }
 .pg-crumbs { display: flex; align-items: center; font-size: 13px; line-height: 16px; height: calc(16px * (1 - var(--pg-p))); margin-bottom: calc(8px * (1 - var(--pg-p))); overflow: hidden; opacity: calc(1 - var(--pg-p) * 1.6); white-space: nowrap; }
 .pg-crumbs a { color: #6b7280; }
 .pg-crumbs a:hover { color: #111827; text-decoration: underline; text-underline-offset: 2px; }
 .pg-crumbs .pg-here { color: #6b7280; }
 .pg-crumbs .pg-sep { margin: 0 8px; color: #cfc8b4; }
-.pg-title { font-family: var(--font-archivo), sans-serif; font-weight: 600; font-size: calc(30px - 6px * var(--pg-p)); line-height: calc(36px - 4px * var(--pg-p)); color: #1a1a1a; overflow-wrap: anywhere; }
+.pg-title { font-family: var(--font-archivo), sans-serif; font-weight: 600; font-size: calc(30px - 6px * var(--pg-p)); line-height: calc(36px - 4px * var(--pg-p)); color: #1a1a1a; overflow-wrap: break-word; }
 .pg-meta { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 48px; padding-bottom: calc(4px * (1 - var(--pg-p))); }
 .pg-fld .pg-k { display: block; font: 400 12px/16px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; height: calc(16px * (1 - var(--pg-p))); opacity: calc(1 - var(--pg-p) * 1.6); overflow: hidden; }
 .pg-fld .pg-v { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: calc(6px * (1 - var(--pg-p))); font-size: 14px; color: #111827; }
@@ -39,3 +39,17 @@
 /* Form pages: a 592px column in the middle, with the title lined up over it. */
 .pg-narrow .pg-head { padding-left: max(16px, calc((100% - 592px) / 2)); padding-right: max(16px, calc((100% - 592px) / 2)); }
 .pg-narrow .pg-body { max-width: 624px; margin: 0 auto; padding: 24px 16px 96px; }
+
+/* The fields stay to the right of the title; a long title wraps beside them. Only a phone stacks. */
+@media (min-width: 768px) {
+  .pg-head { flex-wrap: nowrap; }
+  .pg-heading { flex: 1 1 auto; }
+  .pg-meta { flex: none; flex-wrap: nowrap; }
+  .pg-v { white-space: nowrap; }
+  .pg-v > * { flex: none; }
+}
+@media (min-width: 768px) and (max-width: 1365px) {
+  .pg-head { gap: 24px; padding-left: 24px; padding-right: 24px; }
+  .pg-meta { gap: 24px; }
+  .pg-narrow .pg-head { padding-left: max(24px, calc((100% - 592px) / 2)); padding-right: max(24px, calc((100% - 592px) / 2)); }
+}
