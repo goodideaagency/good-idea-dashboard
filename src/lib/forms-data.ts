@@ -14,10 +14,12 @@ export async function getClientForm(def: BuiltinDef): Promise<Block[]> {
       .from('form_services')
       .select('form_id, form_definitions(published_version)')
       .eq('service_key', def.key)
-      .maybeSingle<{ form_id: string; form_definitions: { published_version: number | null } | null }>()
+      .maybeSingle<{ form_id: string | null; form_definitions: { published_version: number | null } | null }>()
     if (error) console.error('form_services:', error.message)
+    // A row with no form: this service has been set to ask nothing.
+    if (link && link.form_id === null) return []
     const version = link?.form_definitions?.published_version
-    if (link && version) {
+    if (link?.form_id && version) {
       const { data } = await admin
         .from('form_versions')
         .select('blocks')

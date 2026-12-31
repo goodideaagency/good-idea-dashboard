@@ -1,0 +1,42 @@
+/* The Services pages, from the approved Services mockup. Adds to the form builder's look. */
+.wb.wb-fm .lhead { display: flex; align-items: center; gap: 16px; margin-top: 24px; }
+.wb.wb-fm .lhead .sp { flex: 1; }
+.wb.wb-fm .lhead + table { margin-top: 20px; }
+.wb.wb-fm td.clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+.wb.wb-fm td .dash { color: #9ca3af; }
+.wb.wb-fm .trash { width: 28px; height: 28px; border: 0; background: none; border-radius: 4px; cursor: pointer; color: #9ca3af; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.wb.wb-fm .trash:hover { background: #f3efe5; color: #d9453b; }
+.wb.wb-fm .svc h1, .wb.wb-fm h1.ed { margin: 0; outline: none; }
+.wb.wb-fm .svc .tabs { margin: 20px 0 8px; }
+.wb.wb-fm .doc.svc .used, .wb.wb-fm .svc .used { margin: 20px 0; }
+.wb.wb-fm .rep { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
+.wb.wb-fm .rep .k { font: 400 12px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; margin-right: 4px; }
+.wb.wb-fm .rep input { width: 72px; border: 1px solid #e7e2d3; border-radius: 4px; padding: 6px 10px; font: inherit; outline: none; }
+.wb.wb-fm .items { margin-top: 16px; }
+.wb.wb-fm .rep + .items { margin-top: 0; }
+.wb.wb-fm .ci { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid #f1ecdf; position: relative; }
+.wb.wb-fm .ci .mk { margin-top: 2px; border-radius: 4px; }
+.wb.wb-fm .ci .tx { flex: 1; min-width: 0; color: #111827; }
+.wb.wb-fm .ci .grip2, .wb.wb-fm .ci .del { border: 0; background: none; padding: 0; cursor: pointer; color: #9ca3af; opacity: 0; line-height: 1; }
+.wb.wb-fm .ci .grip2 { position: absolute; left: -24px; top: 12px; cursor: grab; }
+.wb.wb-fm .ci .del { font-size: 17px; width: 20px; }
+.wb.wb-fm .ci:hover .grip2, .wb.wb-fm .ci:hover .del, .wb.wb-fm .ci:focus-within .del { opacity: 1; }
+.wb.wb-fm .ci .del:hover { color: #111827; }
+.wb.wb-fm .ci.over { box-shadow: 0 -2px 0 #f7cf4a; }
+.wb.wb-fm .ci.new .mk { border-style: dashed; }
+.wb.wb-fm .tname { font-weight: 500; color: #111827; padding: 2px 6px; border-radius: 4px; min-width: 40px; }
+.wb.wb-fm .tname[contenteditable]:hover { background: #f6f1e4; }
+.wb.wb-fm .tname.none { color: #9ca3af; font-weight: 400; }
+.wb.wb-fm .pick { width: 26px; height: 24px; margin-left: -4px; border: 0; background: none; border-radius: 4px; cursor: pointer; color: #6b7280; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.wb.wb-fm .pick:hover { background: #f3efe5; color: #111827; }
+.wb.wb-fm .used .also { margin-left: 20px; }
+.wb.wb-fm .used .tagx { padding-right: 12px; }
+.wb.wb-fm .pickmenu { width: 300px; max-height: min(440px, calc(100vh - 16px)); }
+.wb.wb-fm .slash button.o { width: 100%; border: 0; background: none; text-align: left; font-family: var(--font-hanken), sans-serif; font-size: 14px; text-transform: none; letter-spacing: normal; }
+.wb.wb-fm .slash button.o:hover { background: #f6f1e4; }
+.wb.wb-fm .slash .o .sub { margin-left: auto; font-size: 12px; color: #9ca3af; white-space: nowrap; }
+.wb.wb-fm .slash .o .tick { width: 12px; flex: none; color: #111827; }
+.wb.wb-fm .slash .sep { height: 1px; background: #ece7d8; margin: 6px 0; }
+.wb.wb-fm .newmenu { width: 200px; }
+.wb.wb-fm .btn-go:disabled, .wb.wb-fm .pick:disabled { cursor: default; }
+.wb.wb-fm .err { font-size: 13px; color: #b91c1c; }

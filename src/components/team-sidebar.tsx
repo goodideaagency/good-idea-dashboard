@@ -37,8 +37,7 @@ function Soon({ label, sub }: { label: string; sub?: boolean }) {
 
 const ADMIN_ITEMS: { label: string; href?: string }[] = [
   { label: 'Team', href: '/team/members' },
-  { label: 'Templates', href: '/team/templates' },
-  { label: 'Forms', href: '/team/forms' },
+  { label: 'Services', href: '/team/services' },
   { label: 'Products' },
   { label: 'Transactions' },
   { label: 'Activity log' },

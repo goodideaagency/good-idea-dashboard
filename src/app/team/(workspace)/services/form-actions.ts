@@ -32,10 +32,11 @@ export async function saveForm(input: {
   const blocks = cleanBlocks(input?.blocks)
   if (!blocks || typeof input.name !== 'string' || !Array.isArray(input.services)) return FAILED
   const known = serviceKeys()
+  // Which services use a form is chosen on the service's page, so editing a form never moves them.
+  const services = [...new Set(input.services.filter((k) => known.has(k)))]
   const row = {
     name: input.name.slice(0, 200),
     draft_blocks: blocks,
-    draft_services: [...new Set(input.services.filter((k) => known.has(k)))],
     has_changes: true,
     updated_at: new Date().toISOString(),
     updated_by: ctx.userId,
@@ -43,7 +44,7 @@ export async function saveForm(input: {
   const supabase = await createClient()
   const query = isUuid(input.id)
     ? supabase.from('form_definitions').update(row).eq('id', input.id)
-    : supabase.from('form_definitions').insert({ ...row, from_builtin: input.fromBuiltin === true })
+    : supabase.from('form_definitions').insert({ ...row, draft_services: services, from_builtin: input.fromBuiltin === true })
   const { data, error } = await query.select('id').single()
   if (error || !data) {
     console.error('save form:', error?.message)
@@ -69,6 +70,6 @@ export async function publishForm(id: string): Promise<SaveResult> {
     console.error('publish form:', error.message)
     return FAILED
   }
-  revalidatePath('/team/forms')
+  revalidatePath('/team/services', 'layout')
   return { ok: true, id }
 }

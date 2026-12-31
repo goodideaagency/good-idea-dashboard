@@ -273,33 +273,6 @@ export async function getInternalTask(id: string): Promise<InternalTask | null> 
   return (data as InternalTask | null) ?? null
 }
 
-export type WorkTemplate = {
-  service_key: string
-  kind: 'work' | 'audit'
-  cadence_kind: 'weekly' | 'monthly' | 'every_n_days' | 'once' // once = checklist only, no repeat
-  interval_days: number | null
-  title: string | null
-  active: boolean
-  items: string[]
-}
-
-export async function listWorkTemplates(): Promise<WorkTemplate[]> {
-  const supabase = await createClient()
-  const [t, i] = await Promise.all([
-    supabase.from('service_work_templates').select('service_key, kind, cadence_kind, interval_days, title, active').order('service_key').order('kind'),
-    supabase.from('service_template_items').select('service_key, kind, position, body').order('position'),
-  ])
-  if (t.error) {
-    if (t.error.code === '42501') return []
-    throw new Error(`Could not load templates: ${t.error.message}`)
-  }
-  const items = (i.data ?? []) as { service_key: string; kind: string; position: number; body: string }[]
-  return ((t.data ?? []) as Omit<WorkTemplate, 'items'>[]).map((row) => ({
-    ...row,
-    items: items.filter((x) => x.service_key === row.service_key && x.kind === row.kind).map((x) => x.body),
-  }))
-}
-
 // Keyed by the internal status the task or project currently has, to find "Complete" and "In Progress".
 export async function listInternalStatusKeys(): Promise<Record<string, string>> {
   const supabase = await createClient()

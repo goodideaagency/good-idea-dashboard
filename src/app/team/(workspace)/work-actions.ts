@@ -5,10 +5,10 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getTeamContext } from '@/lib/team-auth'
 import { formatDueDate, todayInBusinessTime } from '@/lib/team-projects'
-import { MAX_CHECKLIST_LINE, parseChecklistLines, parseRepeatInput } from '@/lib/work-schedule'
+import { MAX_CHECKLIST_LINE, parseRepeatInput } from '@/lib/work-schedule'
 import { finishCycle, plainDbError, REFUSED } from '@/lib/work-cycle'
 
-// Recurring work: checklists, repeat settings, finishing a cycle, internal tasks, templates.
+// Recurring work: checklists, repeat settings, finishing a cycle, internal tasks.
 // Everything goes through the signed-in person's own session, so the database rules in migration
 // 0030 decide; these actions tidy the input and turn a refusal into a plain message.
 
@@ -247,71 +247,4 @@ export async function createInternalTask(formData: FormData) {
   if (error || !data) fail(error ? plain(error.message) : 'Could not create the task.')
   revalidatePath('/team', 'layout')
   redirect(`/team/tasks/${(data as { id: string }).id}?saved=${encodeURIComponent('Task created.')}`)
-}
-
-// ---------------------------------------------------------------- templates (admin only)
-
-export async function saveTemplate(formData: FormData) {
-  await requireStaff()
-  const fail = (msg: string): never => redirect('/team/templates?error=' + encodeURIComponent(msg))
-  const service = String(formData.get('service_key') ?? '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
-  const kind = formData.get('kind') === 'audit' ? 'audit' : 'work'
-  if (!service) fail('Enter the service this is for, for example white-label-ppc.')
-  if (service.length > 80) fail('That service name is too long.')
-  // 'once' is a checklist with no repeat (one-time services).
-  const once = formData.get('cadence_kind') === 'once'
-  if (once && kind !== 'work') fail('An audit has to repeat.')
-  const repeat = once
-    ? ({ ok: true, kind: 'once', interval: null } as const)
-    : parseRepeatInput({ kind: formData.get('cadence_kind'), interval: formData.get('interval_days'), anchor: '2000-01-03' })
-  if (!repeat.ok) fail(repeat.error)
-  const lines = parseChecklistLines(String(formData.get('items') ?? ''))
-  if (!lines.ok) fail(lines.error)
-  const title = String(formData.get('title') ?? '').trim()
-  if (title.length > 200) fail('That title is too long (200 characters at most).')
-  const r = repeat as { kind: string; interval: number | null }
-  const items = (lines as { items: string[] }).items
-
-  const supabase = await createClient()
-  const { error: upErr } = await supabase.from('service_work_templates').upsert(
-    {
-      service_key: service,
-      kind,
-      cadence_kind: r.kind,
-      interval_days: r.interval,
-      title: title || null,
-      active: formData.get('active') === 'on',
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'service_key,kind' }
-  )
-  if (upErr) fail(plain(upErr.message))
-
-  // Add the new lines first, then remove the old ones, so a failure never leaves the checklist empty.
-  const { data: old } = await supabase.from('service_template_items').select('id').eq('service_key', service).eq('kind', kind)
-  if (items.length > 0) {
-    const { error: insErr } = await supabase
-      .from('service_template_items')
-      .insert(items.map((body, position) => ({ service_key: service, kind, position, body })))
-    if (insErr) fail(plain(insErr.message))
-  }
-  const oldIds = ((old ?? []) as { id: string }[]).map((o) => o.id)
-  if (oldIds.length > 0) {
-    const { error: delErr } = await supabase.from('service_template_items').delete().in('id', oldIds)
-    if (delErr) fail(plain(delErr.message))
-  }
-  revalidatePath('/team/templates')
-  redirect('/team/templates?saved=' + encodeURIComponent('Template saved. It applies to new projects and to the next round of existing ones.'))
-}
-
-export async function deleteTemplate(formData: FormData) {
-  await requireStaff()
-  const service = String(formData.get('service_key') ?? '')
-  const kind = formData.get('kind') === 'audit' ? 'audit' : 'work'
-  const supabase = await createClient()
-  const { data, error } = await supabase.from('service_work_templates').delete().eq('service_key', service).eq('kind', kind).select('service_key')
-  if (error) redirect('/team/templates?error=' + encodeURIComponent(plain(error.message)))
-  if (!data || data.length === 0) redirect('/team/templates?error=' + encodeURIComponent(REFUSED))
-  revalidatePath('/team/templates')
-  redirect('/team/templates?saved=' + encodeURIComponent('Template removed. Projects keep their current checklists.'))
 }

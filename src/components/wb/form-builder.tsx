@@ -4,13 +4,14 @@
 // handle drags a block or changes its type. Built to the approved form-builder mockup.
 
 import Link from 'next/link'
-import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react'
+import { createContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { FormRenderer } from '@/components/form-renderer'
 import { cleanBlocks, forPublishing, isChoice, isQuestion, publishProblem, type Block, type BlockType } from '@/lib/forms'
 import type { FormState, FormSummary } from '@/lib/forms-data'
-import type { ServiceRef } from '@/lib/forms-builtin'
-import { publishForm, saveForm } from '@/app/team/(workspace)/forms/actions'
+import { publishForm, saveForm } from '@/app/team/(workspace)/services/form-actions'
+import { Editable } from './editable'
 import './board.generated.css'
+import './services.css'
 
 // 'line' is the empty row you type into. It exists only while editing.
 type Draft = Omit<Block, 't'> & { t: BlockType | 'line' }
@@ -76,26 +77,25 @@ const fresh = (t: BlockType): Draft => ({
   ...(isChoice(t) ? { o: [option()] } : {}),
 })
 
-// Text you edit in place. The DOM owns the caret; React only writes when the value differs.
-function Editable({ value, onText, ...rest }: { value: string; onText: (v: string) => void } & HTMLAttributes<HTMLSpanElement>) {
-  const ref = useRef<HTMLSpanElement>(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (el && el.textContent !== value) el.textContent = value
-  }, [value])
-  return (
-    <span
-      ref={ref}
-      contentEditable="plaintext-only"
-      suppressContentEditableWarning
-      spellCheck={false}
-      onInput={(e) => onText((e.currentTarget.textContent ?? '').replace(/\n/g, ' '))}
-      {...rest}
-    />
-  )
+// The form's name, for what a service's page draws above the questions.
+export const FormName = createContext<{ name: string; setName: (name: string) => void }>({ name: '', setName: () => {} })
+
+type Props = {
+  initial: FormSummary
+  back: { label: string; href: string }
+  here?: string // the last part of the trail; the form's name when not given
+  previewTitle?: string
+  monthly: boolean
+  // On a service's page this replaces the form's title and "Used by".
+  head?: ReactNode
+  usedBy?: string[]
+  actions?: ReactNode
+  idRef?: RefObject<string | null> // the saved form's id, once there is one
+  keepAddress?: boolean // the template's own page: put the new id in the address once saved
+  flushRef?: RefObject<(() => Promise<boolean>) | null>
 }
 
-export function FormBuilder({ initial, services }: { initial: FormSummary; services: ServiceRef[] }) {
+export function FormBuilder({ initial, back, here, previewTitle, monthly, head, usedBy = [], actions, keepAddress, flushRef, idRef }: Props) {
   const [doc, setDoc] = useState<Doc>(() => ({
     name: initial.name,
     services: initial.services,
@@ -106,7 +106,6 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState(false)
   const [menu, setMenu] = useState<Menu | null>(null)
-  const [picking, setPicking] = useState<{ top: number; left: number } | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
 
@@ -138,8 +137,9 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
       }
       if (!savedId.current) {
         savedId.current = res.id
-        window.history.replaceState(null, '', `/team/forms/${res.id}`)
+        if (keepAddress) window.history.replaceState(null, '', `/team/services/templates/form/${res.id}`)
       }
+      if (idRef) idRef.current = savedId.current
       setError('')
       return true
     })
@@ -148,6 +148,8 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
   const saveRef = useRef(save)
   useEffect(() => {
     saveRef.current = save
+    if (flushRef) flushRef.current = save
+    if (idRef) idRef.current = savedId.current
   })
 
   useEffect(() => {
@@ -232,11 +234,6 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
   const indexOf = (id: string) => latest.current.blocks.findIndex((b) => b.id === id)
 
   // ---- the block menu -------------------------------------------------------------------------
-  const placeFor = (el: Element) => {
-    const r = el.getBoundingClientRect()
-    const below = r.bottom + 6
-    return { top: below + 340 > window.innerHeight && r.top - 346 > 60 ? r.top - 346 : below, left: r.left }
-  }
   const items = (m: Menu): [string, [BlockType, string][]][] => {
     const match = (list: [BlockType, string][]) => list.filter(([, name]) => name.toLowerCase().includes(m.filter.toLowerCase()))
     if (m.mode === 'turn') {
@@ -264,11 +261,10 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
   }
 
   useEffect(() => {
-    if (!menu && !picking) return
+    if (!menu) return
     const close = (e: Event) => {
       if (e.target instanceof Element && e.target.closest('.slash')) return
       setMenu(null)
-      setPicking(null)
     }
     document.addEventListener('mousedown', close)
     window.addEventListener('wheel', close, true)
@@ -278,7 +274,7 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
       window.removeEventListener('wheel', close, true)
       window.removeEventListener('touchmove', close, true)
     }
-  }, [menu, picking])
+  }, [menu])
 
   useEffect(() => {
     root.current?.querySelector('.slash .o.sel')?.scrollIntoView({ block: 'nearest' })
@@ -358,19 +354,17 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
   }
 
   // ---- drawing --------------------------------------------------------------------------------
-  const used = doc.services.map((k) => services.find((s) => s.key === k)).filter((s) => s !== undefined)
   const title = doc.name || 'Untitled form'
   const crumb = (
     <div className="crumb">
-      <Link href="/team/forms">Forms</Link>
+      <Link href={back.href}>{back.label}</Link>
       <span>/</span>
-      <b>{title}</b>
+      <b>{here ?? title}</b>
     </div>
   )
 
   if (preview) {
     const blocks = forPublishing(cleanBlocks(doc.blocks.filter((b) => b.t !== 'line')) ?? [])
-    const monthly = used.some((s) => s.monthly)
     return (
       <div>
         <div className="bar">
@@ -382,7 +376,7 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
           </button>
         </div>
         <div className="mx-auto max-w-xl px-6 py-12">
-          <p className="text-[28px] font-semibold tracking-tight text-gray-900">{used[0]?.label ?? title}</p>
+          <p className="text-[28px] font-semibold tracking-tight text-gray-900">{previewTitle ?? title}</p>
           <form className="mt-6 rounded-md border border-[#e7e2d3] bg-white p-6" onSubmit={(e) => e.preventDefault()}>
             <FormRenderer blocks={blocks}>
               <button type="submit" className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95">
@@ -410,6 +404,7 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
           </span>
         )}
         <span className="state">{state === 'live' ? 'Published' : state === 'changed' ? 'Unpublished changes' : 'Draft'}</span>
+        {actions}
         <button type="button" className="btn-s" onClick={() => setPreview(true)}>
           Preview
         </button>
@@ -418,42 +413,46 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
         </button>
       </div>
 
-      <div className="doc">
-        <div
-          className="ftitle"
-          data-f="title"
-          data-ph="Form title"
-          contentEditable="plaintext-only"
-          suppressContentEditableWarning
-          spellCheck={false}
-          ref={(el) => {
-            if (el && el.textContent !== doc.name) el.textContent = doc.name
-          }}
-          onInput={(e) => {
-            const name = (e.currentTarget.textContent ?? '').replace(/\n/g, ' ')
-            change((d) => ({ ...d, name }))
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              addLine(0)
-            }
-          }}
-        />
-        <div className="used">
-          <span className="k">Used for</span>
-          {used.map((s) => (
-            <span key={s.key} className="tagx">
-              {s.label}
-              <button type="button" aria-label={`Remove ${s.label}`} onClick={() => change((d) => ({ ...d, services: d.services.filter((k) => k !== s.key) }))}>
-                ×
-              </button>
-            </span>
-          ))}
-          <button type="button" className="addsvc" onClick={(e) => setPicking(picking ? null : placeFor(e.currentTarget))} onMouseDown={(e) => e.stopPropagation()}>
-            + Service
-          </button>
-        </div>
+      <div className={`doc${head ? ' svc' : ''}`}>
+        {head ? (
+          <FormName.Provider value={{ name: doc.name, setName: (name) => change((d) => ({ ...d, name })) }}>{head}</FormName.Provider>
+        ) : (
+          <>
+          <div
+            className="ftitle"
+            data-f="title"
+            data-ph="Form title"
+            contentEditable="plaintext-only"
+            suppressContentEditableWarning
+            spellCheck={false}
+            ref={(el) => {
+              if (el && el.textContent !== doc.name) el.textContent = doc.name
+            }}
+            onInput={(e) => {
+              const name = (e.currentTarget.textContent ?? '').replace(/\n/g, ' ')
+              change((d) => ({ ...d, name }))
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                addLine(0)
+              }
+            }}
+          />
+            <div className="used">
+              <span className="k">Used by</span>
+              {usedBy.length ? (
+                usedBy.map((label) => (
+                  <span key={label} className="tagx">
+                    {label}
+                  </span>
+                ))
+              ) : (
+                <span className="tname none">None</span>
+              )}
+            </div>
+          </>
+        )}
 
         {doc.blocks.map((b, i) => {
           const tools = (
@@ -659,24 +658,6 @@ export function FormBuilder({ initial, services }: { initial: FormSummary; servi
               ))}
             </div>
           ))}
-        </div>
-      )}
-      {picking && (
-        <div className="slash show" style={{ position: 'fixed', top: picking.top, left: picking.left }}>
-          {services
-            .filter((s) => !doc.services.includes(s.key))
-            .map((s) => (
-              <div
-                key={s.key}
-                className="o"
-                onClick={() => {
-                  setPicking(null)
-                  change((d) => ({ ...d, services: [...d.services, s.key] }))
-                }}
-              >
-                {s.label}
-              </div>
-            ))}
         </div>
       )}
     </div>
