@@ -2,9 +2,11 @@
 
 // Admin -> Products: the live admin's Products page in the team design.
 
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react'
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { saveProduct, saveTopup, type SaveState } from '@/app/team/(workspace)/products/actions'
-import { isShown, priceLabel, type ProductCardData, type ProductGroups } from '@/lib/products'
+import { PageFrame } from '@/components/page-frame'
+import { Dropdown } from './dropdown'
+import { isCreditPlan, isShown, priceLabel, type ProductCardData, type ProductGroups } from '@/lib/products'
 import './board.css'
 import './board.generated.css'
 import './products.css'
@@ -32,6 +34,8 @@ function useSave(action: (state: SaveState, data: FormData) => Promise<SaveState
     pending,
     error: state.error,
     label: pending ? 'Saving…' : !state.error && state.saved > editedAfter ? 'Saved' : 'Save',
+    // For controls that do not fire the form's change event.
+    touch: () => setEditedAfter(state.saved),
     formProps: {
       onSubmit: (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
@@ -58,8 +62,8 @@ function Foot({ label, pending, error }: { label: string; pending: boolean; erro
   )
 }
 
-function ProductForm({ product, agencyNames, testMode, oneOff = false }: { product: ProductCardData; agencyNames: string[]; testMode: boolean; oneOff?: boolean }) {
-  const { formProps, ...foot } = useSave(saveProduct)
+function ProductForm({ product, agencyNames, testMode }: { product: ProductCardData; agencyNames: string[]; testMode: boolean }) {
+  const { formProps, touch, ...foot } = useSave(saveProduct)
   const [all, setAll] = useState(product.visibleToAll)
   const [only, setOnly] = useState(() => {
     // A saved name matching no agency still shows in the label, as on the live page. Saving drops it.
@@ -67,6 +71,24 @@ function ProductForm({ product, agencyNames, testMode, oneOff = false }: { produ
     return product.agencies.map((a) => canonical.get(a.toLowerCase()) ?? a)
   })
   const names = foot.label === 'Saved' ? only.filter((n) => agencyNames.includes(n)) : only
+  const picked = only.filter((n) => agencyNames.includes(n))
+  const [open, setOpen] = useState(false)
+  const picker = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent) => {
+      if (!picker.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', down)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('mousedown', down)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open])
   const state = isShown({ visibleToAll: all, agencies: names })
     ? all
       ? { color: 'green', text: 'Visible to all' }
@@ -76,7 +98,6 @@ function ProductForm({ product, agencyNames, testMode, oneOff = false }: { produ
   return (
     <form className="pcard" {...formProps}>
       <input type="hidden" name="product_id" value={product.id} />
-      {oneOff && <input type="hidden" name="one_off" value="true" />}
       <div className="top">
         <Head product={product} testMode={testMode} />
         <span className={`pill l ${state.color}`} title={state.text}>
@@ -92,32 +113,31 @@ function ProductForm({ product, agencyNames, testMode, oneOff = false }: { produ
       </label>
 
       {agencyNames.length > 0 && (
-        <div className="fld">
-          <p className="gl">Or only these agencies</p>
-          <div className="names">
-            {agencyNames.map((name) => (
-              <label key={name} className="chk">
-                <input type="checkbox" name="agency" value={name} checked={only.includes(name)} onChange={(e) => setOnly((list) => (e.target.checked ? [...list, name] : list.filter((n) => n !== name)))} />
-                <span>{name}</span>
-              </label>
-            ))}
-          </div>
+        <div ref={picker}>
+          <Dropdown
+            title="Or only these agencies"
+            shown={!picked.length ? 'Select agencies' : picked.length === 1 ? picked[0] : `${picked.length} selected`}
+            options={agencyNames.map((n) => ({ value: n, label: n }))}
+            selected={picked}
+            multi
+            open={open}
+            onOpen={() => setOpen((o) => !o)}
+            onPick={(name) => {
+              setOnly((list) => (list.includes(name) ? list.filter((n) => n !== name) : [...list, name]))
+              touch()
+            }}
+          />
+          {picked.map((n) => (
+            <input key={n} type="hidden" name="agency" value={n} />
+          ))}
         </div>
       )}
 
-      {!oneOff && (
-        <>
-          <label className="fld">
-            <span className="gl">Redirect after purchase (optional)</span>
-            <input type="url" name="onboarding_url" defaultValue={product.onboardingUrl} placeholder="https://itsgoodidea.com/onboarding" />
-            <span className="help">Where buyers land after paying for this plan. Leave blank to send them to their dashboard.</span>
-          </label>
-          <label className="fld">
-            <span className="gl">Credits per cycle (optional)</span>
-            <input type="number" min={0} step={1} name="credits_per_cycle" className="short" defaultValue={product.creditsPerCycle} placeholder="e.g. 10" />
-            <span className="help">Agency credits granted on signup and every successful renewal. Leave blank if this plan doesn&apos;t grant credits.</span>
-          </label>
-        </>
+      {isCreditPlan(product) && (
+        <label className="fld">
+          <span className="gl">Credits per cycle</span>
+          <input type="number" min={1} step={1} required name="credits_per_cycle" className="short" defaultValue={product.creditsPerCycle} />
+        </label>
       )}
       <Foot {...foot} />
     </form>
@@ -125,7 +145,7 @@ function ProductForm({ product, agencyNames, testMode, oneOff = false }: { produ
 }
 
 function TopupForm({ product, testMode }: { product: ProductCardData; testMode: boolean }) {
-  const { formProps, ...foot } = useSave(saveTopup)
+  const { formProps, pending, error, label } = useSave(saveTopup)
   return (
     <form className="pcard" {...formProps}>
       <input type="hidden" name="product_id" value={product.id} />
@@ -133,9 +153,8 @@ function TopupForm({ product, testMode }: { product: ProductCardData; testMode: 
       <label className="fld">
         <span className="gl">Credits granted</span>
         <input type="number" min={0} step={1} name="credit_amount" className="short" defaultValue={product.creditAmount} placeholder="e.g. 5" />
-        <span className="help">Blank or 0 hides this from the credit top-up list.</span>
       </label>
-      <Foot {...foot} />
+      <Foot label={label} pending={pending} error={error} />
     </form>
   )
 }
@@ -162,50 +181,48 @@ function Group({ title, count, children }: { title: string; count: number; child
 }
 
 export function ProductBoard({ data }: { data: (ProductGroups & { agencyNames: string[]; testMode: boolean }) | null }) {
-  if (!data)
-    return (
-      <div className="page">
-        <h1>Products</h1>
-        <p className="none">Products could not be loaded from Stripe. Refresh the page to try again.</p>
-      </div>
-    )
-
-  const { agencyNames, testMode } = data
-  const sections = [
-    ['Active', data.active, false],
-    ['Inactive', data.inactive, false],
-    ['One-off projects', data.oneOff, true],
-  ] as const
+  const sections = data
+    ? ([
+        ['Active', data.active],
+        ['Inactive', data.inactive],
+        ['One-off projects', data.oneOff],
+      ] as const)
+    : []
 
   return (
-    <div className="page">
-      <h1>Products</h1>
-      <p className="lead">A product only appears in an agency&apos;s &ldquo;Add account&rdquo; plan list if you show it here. Turn everything off to hide it completely.</p>
-      {data.active.length + data.inactive.length === 0 && <p className="none">No active recurring products found in Stripe.</p>}
+    <PageFrame title="Products">
+      <div className="wb wb-pr">
+        {!data ? (
+          <p className="none">Products could not be loaded from Stripe. Refresh the page to try again.</p>
+        ) : (
+          <>
+            {data.active.length + data.inactive.length === 0 && <p className="none">No active recurring products found in Stripe.</p>}
 
-      {sections.map(
-        ([title, list, oneOff]) =>
-          list.length > 0 && (
-            <Group key={title} title={title} count={list.length}>
-              <div className="grid">
-                {list.map((p) => (
-                  <ProductForm key={p.id} product={p} agencyNames={agencyNames} testMode={testMode} oneOff={oneOff} />
-                ))}
-              </div>
-            </Group>
-          )
-      )}
+            {sections.map(
+              ([title, list]) =>
+                list.length > 0 && (
+                  <Group key={title} title={title} count={list.length}>
+                    <div className="grid">
+                      {list.map((p) => (
+                        <ProductForm key={p.id} product={p} agencyNames={data.agencyNames} testMode={data.testMode} />
+                      ))}
+                    </div>
+                  </Group>
+                )
+            )}
 
-      {data.topups.length > 0 && (
-        <Group title="Credit top-ups (one-time)" count={data.topups.length}>
-          <p className="note">Shown to any agency with an active credit-granting subscription, regardless of the visibility settings above.</p>
-          <div className="grid">
-            {data.topups.map((p) => (
-              <TopupForm key={p.id} product={p} testMode={testMode} />
-            ))}
-          </div>
-        </Group>
-      )}
-    </div>
+            {data.topups.length > 0 && (
+              <Group title="Credit top-ups (one-time)" count={data.topups.length}>
+                <div className="grid">
+                  {data.topups.map((p) => (
+                    <TopupForm key={p.id} product={p} testMode={data.testMode} />
+                  ))}
+                </div>
+              </Group>
+            )}
+          </>
+        )}
+      </div>
+    </PageFrame>
   )
 }

@@ -20,7 +20,6 @@ async function cards(type: 'recurring' | 'one_time'): Promise<ProductCardData[]>
       prices: [],
       visibleToAll: meta.billing_visible === 'true',
       agencies: splitNames(meta.billing_agency ?? ''),
-      onboardingUrl: meta.onboarding_url ?? '',
       creditsPerCycle: meta.credits_per_cycle ?? '',
       creditAmount: meta.credit_amount ?? '',
     }

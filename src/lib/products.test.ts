@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupProducts, isCredits, isProductId, isRedirect, priceLabel, splitNames, type ProductCardData } from './products'
+import { groupProducts, isCreditPlan, isCredits, isProductId, priceLabel, splitNames, type ProductCardData } from './products'
 
 const card = (name: string, over: Partial<ProductCardData> = {}, cents = 1000): ProductCardData => ({
   id: `prod_${name}`,
@@ -7,7 +7,6 @@ const card = (name: string, over: Partial<ProductCardData> = {}, cents = 1000): 
   prices: [{ id: `price_${name}`, cents, currency: 'USD', interval: null }],
   visibleToAll: false,
   agencies: [],
-  onboardingUrl: '',
   creditsPerCycle: '',
   creditAmount: '',
   ...over,
@@ -37,6 +36,6 @@ describe('labels and checks', () => {
     expect(isProductId('prod_Abc123')).toBe(true)
     expect(isProductId('price_1')).toBe(false)
     expect([isCredits(''), isCredits('10'), isCredits('-1'), isCredits('1.5')]).toEqual([true, true, false, false])
-    expect([isRedirect(''), isRedirect('https://itsgoodidea.com/x'), isRedirect('javascript:alert(1)'), isRedirect('nope')]).toEqual([true, true, false, false])
+    expect(['10', '', '0'].map((creditsPerCycle) => isCreditPlan({ creditsPerCycle }))).toEqual([true, false, false])
   })
 })

@@ -8,7 +8,6 @@ export type ProductCardData = {
   prices: ProductPrice[]
   visibleToAll: boolean
   agencies: string[] // the "only these agencies" list, as saved
-  onboardingUrl: string
   creditsPerCycle: string
   creditAmount: string
 }
@@ -42,13 +41,7 @@ export function priceLabel(prices: ProductPrice[]): string {
 }
 
 export const isProductId = (v: string) => /^prod_[A-Za-z0-9]+$/.test(v)
-// Blank clears the setting.
+// Top-ups: blank clears the setting.
 export const isCredits = (v: string) => v === '' || /^\d{1,6}$/.test(v)
-export function isRedirect(v: string): boolean {
-  if (!v) return true
-  try {
-    return ['http:', 'https:'].includes(new URL(v).protocol)
-  } catch {
-    return false
-  }
-}
+// A plan that grants credits each cycle. Only those show the allotment field.
+export const isCreditPlan = (p: Pick<ProductCardData, 'creditsPerCycle'>) => Number(p.creditsPerCycle) > 0

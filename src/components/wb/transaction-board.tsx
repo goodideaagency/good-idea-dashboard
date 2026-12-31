@@ -25,17 +25,18 @@ import {
 import './board.css'
 import './board.generated.css'
 import './transactions.css'
+import { Dropdown, type Option } from './dropdown'
 
 const SIZES = [25, 50, 100, 200]
 const TYPES: TxType[] = ['Monthly', 'One-time', 'Credits']
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
 const Tick = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" strokeWidth="2.5" {...stroke} aria-hidden>
     <path d="M5 12l5 5 9-10" />
   </svg>
 )
-
 const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100)
 // The year is shown only for payments from an earlier year.
 function when(ms: number, today: string) {
@@ -43,50 +44,6 @@ function when(ms: number, today: string) {
   return new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_ZONE, month: 'short', day: 'numeric', ...(year !== today.slice(0, 4) && { year: 'numeric' }) }).format(ms)
 }
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })
-
-type Option = { value: string; label: string; group?: string }
-
-// One filter field. `multi` keeps the list open and shows checkboxes.
-function Dropdown({ title, shown, options, selected, multi, open, onOpen, onPick }: { title: string; shown: string; options: Option[]; selected: string[]; multi?: boolean; open: boolean; onOpen: () => void; onPick: (value: string) => void }) {
-  return (
-    <div className="grp">
-      <div className="gl">{title}</div>
-      <div className={`dd${open ? ' open' : ''}`}>
-        <button type="button" className="ddb" aria-expanded={open} aria-label={`${title}: ${shown}`} onClick={onOpen}>
-          <span>{shown}</span>
-          <svg viewBox="0 0 24 24" width="12" height="12" strokeWidth="2.5" {...stroke} aria-hidden>
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-        {open && (
-          <div className="ddm" role="listbox" aria-multiselectable={multi}>
-            {options.map((o, i) => {
-              const on = selected.includes(o.value)
-              return (
-                <div key={o.value}>
-                  {o.group && o.group !== options[i - 1]?.group && <div className="gh">{o.group}</div>}
-                  <button type="button" role="option" aria-selected={on} className={`o${on ? ' on' : ''}`} onClick={() => onPick(o.value)}>
-                    {multi && (
-                      <span className="box">
-                        <Tick />
-                      </span>
-                    )}
-                    <span>{o.label}</span>
-                    {!multi && (
-                      <span className="tk">
-                        <Tick />
-                      </span>
-                    )}
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
 
 export function TransactionBoard({ data, window: range, today }: { data: Transactions | null; window: Window; today: string }) {
   const router = useRouter()

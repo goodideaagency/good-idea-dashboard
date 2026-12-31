@@ -6,7 +6,7 @@
 import { revalidatePath } from 'next/cache'
 import { getTeamContext } from '@/lib/team-auth'
 import { stripe } from '@/lib/stripe'
-import { isCredits, isProductId, isRedirect } from '@/lib/products'
+import { isCredits, isProductId } from '@/lib/products'
 
 export type SaveState = { saved: number; error: string | null }
 
@@ -34,18 +34,15 @@ export async function saveProduct(state: SaveState, formData: FormData): Promise
   if (!found.productId) return { ...state, error: found.error! }
 
   const metadata: Record<string, string> = {
-    // An empty value removes the setting in Stripe (hidden, or no redirect).
+    // An empty value removes the setting in Stripe, which hides the product.
     billing_visible: formData.get('visible') === 'on' ? 'true' : '',
     billing_agency: formData.getAll('agency').map((v) => String(v).trim()).filter(Boolean).join(', '),
   }
-  // One-off projects have no renewal, so their cards carry visibility only.
-  if (formData.get('one_off') !== 'true') {
-    const onboarding = String(formData.get('onboarding_url') ?? '').trim()
-    const credits = String(formData.get('credits_per_cycle') ?? '').trim()
-    if (!isRedirect(onboarding)) return { ...state, error: 'The redirect must be a web address starting with https://.' }
-    if (!isCredits(credits)) return { ...state, error: 'Credits must be a whole number.' }
-    metadata.onboarding_url = onboarding
-    metadata.credits_per_cycle = credits
+  // Only credit plans send an allotment. Anything not sent is left as it is in Stripe.
+  const credits = formData.get('credits_per_cycle')
+  if (credits !== null) {
+    if (!/^[1-9]\d{0,5}$/.test(String(credits).trim())) return { ...state, error: 'Credits must be a whole number above 0.' }
+    metadata.credits_per_cycle = String(credits).trim()
   }
   return save(state, found.productId, metadata)
 }

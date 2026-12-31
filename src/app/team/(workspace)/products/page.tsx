@@ -15,9 +15,5 @@ export default async function TeamProductsPage() {
     console.error('products:', error instanceof Error ? error.message : error)
   }
 
-  return (
-    <div className="wb wb-work wb-pr">
-      <ProductBoard data={data} />
-    </div>
-  )
+  return <ProductBoard data={data} />
 }
