@@ -43,7 +43,7 @@ export async function createClientProfile(formData: FormData) {
   if (!name) {
     redirect(
       `/dashboard/clients/new?${next ? `next=${encodeURIComponent(next)}&` : ''}error=` +
-        encodeURIComponent('Please enter a client name.')
+        encodeURIComponent('Please enter an account name.')
     )
   }
 

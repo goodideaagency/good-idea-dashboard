@@ -265,7 +265,7 @@ const PPC_MANAGEMENT_LIST_ID = '901418378713' // Recurring Services > PPC Manage
 
 const PPC_SECTIONS: FieldSection[] = [
   {
-    title: 'Client Info',
+    title: 'Account Info',
     fieldIds: [
       // "Your Name" and "The name of your Client Company" are left out on purpose: ClickUp never
       // returned them for this form's list, so the live form has never shown them.
@@ -352,7 +352,7 @@ const META_ADS_LIST_ID = '901418998137' // Recurring Services > Meta Ads Managem
 
 const META_ADS_SECTIONS: FieldSection[] = [
   {
-    title: 'Client Info',
+    title: 'Account Info',
     fieldIds: [
       '991c0ad2-2c3a-49cf-b0ce-0b659e58fa12', // Your Name
       'eb602b39-d957-45c5-863d-f09c58672048', // Your Company

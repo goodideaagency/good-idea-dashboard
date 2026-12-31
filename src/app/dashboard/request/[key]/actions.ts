@@ -55,7 +55,7 @@ export async function submitServiceRequest(formData: FormData) {
     .eq('id', accountId)
     .maybeSingle<{ id: string; name: string }>()
   if (!account) {
-    redirect(`/dashboard/request/${serviceKey}?error=` + encodeURIComponent('That client could not be found.'))
+    redirect(`/dashboard/request/${serviceKey}?error=` + encodeURIComponent('That account could not be found.'))
   }
 
   // A cheap up-front check so an obviously insufficient balance never creates a project. The atomic

@@ -79,10 +79,10 @@ export function AddServiceForm({
       {showToggle && (
         <div className="flex gap-2">
           <button type="button" onClick={() => setMode('existing')} className={toggleCls(mode === 'existing')}>
-            Existing client
+            Existing account
           </button>
           <button type="button" onClick={() => setMode('new')} className={toggleCls(mode === 'new')}>
-            New client
+            New account
           </button>
         </div>
       )}
@@ -90,7 +90,7 @@ export function AddServiceForm({
       {showExisting && (
         <div>
           <label className={FORM_LABEL} htmlFor="account_id">
-            Client
+            Account
           </label>
           <select
             id="account_id"

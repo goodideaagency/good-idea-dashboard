@@ -39,13 +39,13 @@ export async function prepareAccountUpload(input: {
 }): Promise<{ ok: true; fileId: string; path: string; token: string } | Fail> {
   const supabase = await signedIn()
   if (!supabase) return { ok: false, error: 'Please sign in again.' }
-  if (!isUuid(input.accountId)) return { ok: false, error: 'That client could not be found.' }
+  if (!isUuid(input.accountId)) return { ok: false, error: 'That account could not be found.' }
   const check = validateUpload({ name: String(input.fileName ?? ''), size: Number(input.size), type: String(input.type ?? '') })
   if (!check.ok) return check
 
   // Only returns the client if this person may see it.
   const { data: account } = await supabase.from('accounts').select('id, agency_id').eq('id', input.accountId).maybeSingle()
-  if (!account) return { ok: false, error: 'That client could not be found.' }
+  if (!account) return { ok: false, error: 'That account could not be found.' }
 
   const fileId = crypto.randomUUID()
   const path = buildAccountStoragePath(account.agency_id as string, account.id as string, fileId, check.fileName)

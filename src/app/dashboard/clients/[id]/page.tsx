@@ -70,7 +70,7 @@ export default async function ClientProfilePage({
   return (
     <PageFrame
       title={account.name}
-      crumbs={[{ label: 'My Clients', href: '/dashboard/clients' }]}
+      crumbs={[{ label: 'My Accounts', href: '/dashboard/clients' }]}
       fields={[
         ...(account.website ? [{ label: 'Website', value: <span className="max-w-[220px] truncate" title={account.website}>{account.website}</span> }] : []),
         ...(account.archived ? [{ label: 'Status', value: 'Archived' }] : []),
@@ -83,7 +83,7 @@ export default async function ClientProfilePage({
             pendingText="Working…"
             className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {account.archived ? 'Restore client' : 'Archive client'}
+            {account.archived ? 'Restore account' : 'Archive account'}
           </SubmitButton>
         </form>
       }
@@ -93,7 +93,7 @@ export default async function ClientProfilePage({
       )}
 
       <div className="mt-6">
-        <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Client profile</p>
+        <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Account profile</p>
         <div className="mt-4 bg-white p-5 rounded-md border border-[#e7e2d3]">
           <LogoUploader accountId={account.id} currentUrl={account.logo_url} />
 
@@ -101,7 +101,7 @@ export default async function ClientProfilePage({
             <input type="hidden" name="account_id" value={account.id} />
             <div>
               <label className="block text-sm font-medium text-gray-700" htmlFor="name">
-                Client company name
+                Account name
               </label>
               <input
                 id="name"
@@ -148,7 +148,7 @@ export default async function ClientProfilePage({
             Couldn&apos;t load projects right now — try refreshing.
           </p>
         ) : projectTasks.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">No projects yet for this client.</p>
+          <p className="mt-4 text-sm text-gray-500">No projects yet for this account.</p>
         ) : (
           <div className="mt-4 space-y-3">
             {projectTasks.map((t) => (

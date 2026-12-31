@@ -32,24 +32,24 @@ export default async function ClientsPage() {
   const archivedList = (accounts ?? []).filter((a) => a.archived)
 
   return (
-    <PageFrame title="My Clients" fields={[{ label: 'Total clients', value: accountList.length }]}>
+    <PageFrame title="My Accounts" fields={[{ label: 'Total accounts', value: accountList.length }]}>
 
       <div className="mt-10 flex items-baseline justify-between">
         <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
-          Client profiles
+          Account profiles
         </p>
         <Link
           href="/dashboard/clients/new"
           className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-xs text-gray-700 hover:border-gray-400"
         >
-          + New client profile
+          + New account profile
         </Link>
       </div>
 
       {accountList.length === 0 ? (
         <div className="mt-4 border border-dashed border-[#e7e2d3] bg-white p-8 text-center">
           <p className="text-sm text-gray-500">
-            No client profiles yet.{' '}
+            No account profiles yet.{' '}
             <Link href="/dashboard/clients/new" className="underline underline-offset-2">
               Add your first one.
             </Link>
@@ -94,7 +94,7 @@ export default async function ClientsPage() {
       {archivedList.length > 0 && (
         <details className="mt-10">
           <summary className="cursor-pointer text-xs font-mono uppercase tracking-wide text-gray-400">
-            Archived clients ({archivedList.length})
+            Archived accounts ({archivedList.length})
           </summary>
           <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {archivedList.map((a) => (

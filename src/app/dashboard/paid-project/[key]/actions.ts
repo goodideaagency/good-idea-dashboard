@@ -50,7 +50,7 @@ export async function startPaidProjectCheckout(formData: FormData) {
   // Stop before taking money for a client that is not this agency's.
   if (!account) {
     redirect(
-      `/dashboard/paid-project/${project.key}?error=` + encodeURIComponent('That client could not be found.')
+      `/dashboard/paid-project/${project.key}?error=` + encodeURIComponent('That account could not be found.')
     )
   }
 

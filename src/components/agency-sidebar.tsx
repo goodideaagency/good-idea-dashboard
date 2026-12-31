@@ -56,7 +56,7 @@ export function AgencySidebar({
         Services
       </Link>
       <Link href="/dashboard/clients" className={navCls(pathname.startsWith('/dashboard/clients'))}>
-        My Clients
+        My Accounts
       </Link>
     </nav>
   )

@@ -83,7 +83,7 @@ export default async function RequestServiceFormPage({
 
         {profiles.length === 0 ? (
           <p className="text-sm text-gray-500">
-            You don&apos;t have any client profiles yet.{' '}
+            You don&apos;t have any account profiles yet.{' '}
             <Link href={newClientHref} className="underline underline-offset-2">
               Create one first.
             </Link>
@@ -100,7 +100,7 @@ export default async function RequestServiceFormPage({
 
             <div>
               <label className={FORM_LABEL} htmlFor="account_id">
-                Which client is this for?<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
+                Which account is this for?<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
               </label>
               <select
                 id="account_id"
@@ -125,7 +125,7 @@ export default async function RequestServiceFormPage({
               <p className="mt-1 text-xs text-gray-400">
                 Don&apos;t see them?{' '}
                 <Link href={newClientHref} className="underline underline-offset-2">
-                  Create a new client profile
+                  Create a new account profile
                 </Link>
                 .
               </p>

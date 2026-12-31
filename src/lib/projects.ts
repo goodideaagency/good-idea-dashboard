@@ -172,7 +172,7 @@ export async function listIncompleteForms(
 
     results.push({
       label: service.label,
-      accountName: (sub.accounts as { name?: string } | null)?.name ?? 'Unknown client',
+      accountName: (sub.accounts as { name?: string } | null)?.name ?? 'Unknown account',
       status: matchingDraft ? 'draft' : 'not_started',
       updatedAt: matchingDraft?.updatedAt ?? null,
       href: `/dashboard/onboarding/${priceId}?account_id=${accountId}`,
@@ -186,7 +186,7 @@ export async function listIncompleteForms(
     const draft = drafts.find((d) => d.kind === 'service_request' && d.context.paid_project_id === paid.id)
     results.push({
       label: project.label,
-      accountName: (paid.accounts as { name?: string } | null)?.name ?? 'Unknown client',
+      accountName: (paid.accounts as { name?: string } | null)?.name ?? 'Unknown account',
       status: draft ? 'draft' : 'not_started',
       updatedAt: draft?.updatedAt ?? null,
       href: `/dashboard/paid-project/setup/${paid.id}`,
@@ -204,7 +204,7 @@ export async function listIncompleteForms(
 
     results.push({
       label: service.label,
-      accountName: draft.accountName ?? 'Unknown client',
+      accountName: draft.accountName ?? 'Unknown account',
       status: 'draft',
       updatedAt: draft.updatedAt,
       href: `/dashboard/request/${serviceKey}`,

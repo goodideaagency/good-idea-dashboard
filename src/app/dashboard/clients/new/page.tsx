@@ -20,7 +20,7 @@ export default async function NewClientProfilePage({
   const backHref = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard/clients'
 
   return (
-    <PageFrame narrow title="New client profile" crumbs={[{ label: backHref.startsWith('/dashboard/request') ? 'Services' : 'My Clients', href: backHref }]}>
+    <PageFrame narrow title="New account profile" crumbs={[{ label: backHref.startsWith('/dashboard/request') ? 'Services' : 'My Accounts', href: backHref }]}>
       <p className="mt-1 text-sm text-gray-500">
         No payment required -- add this once, then use it for any service you request.
       </p>
@@ -32,7 +32,7 @@ export default async function NewClientProfilePage({
           {next && <input type="hidden" name="next" value={next} />}
           <div>
             <label className={FORM_LABEL} htmlFor="name">
-              Client company name<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
+              Account name<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
             </label>
             <input id="name" name="name" type="text" required placeholder="Joe's Plumbing" className={FORM_INPUT} />
           </div>

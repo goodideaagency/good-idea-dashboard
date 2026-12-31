@@ -39,7 +39,7 @@ export async function submitManagedServiceIntake(formData: FormData) {
   if (!account) {
     redirect(
       `/dashboard/onboarding/${priceId}?account_id=${accountId}&error=` +
-        encodeURIComponent('That client could not be found.')
+        encodeURIComponent('That account could not be found.')
     )
   }
 

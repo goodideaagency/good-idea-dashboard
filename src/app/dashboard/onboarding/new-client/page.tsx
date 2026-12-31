@@ -22,7 +22,7 @@ export default async function NewClientSetupPage({
   if (!price_id) redirect('/dashboard')
 
   return (
-    <PageFrame narrow title="Tell us about your client">
+    <PageFrame narrow title="Tell us about the account">
       <p className="mt-1 text-sm text-gray-500">
         Payment received -- just need a couple of details to get this started.
       </p>

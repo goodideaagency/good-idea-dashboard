@@ -23,7 +23,7 @@ type Row = [id: string, name: string, type: string, options?: [id: string, name:
 
 const ROWS: Row[] = [
   ['2b376e76-e730-4bb4-8090-fee40af9c582', 'Monthly Google Ads Spend', 'drop_down', [['207b815f-7851-4f16-99f7-cb1efe708c8a', 'Less than $1,000'], ['3a9a0e5f-7ea9-4dd5-b33b-21e87b66d35a', '$1,000 - $5,000'], ['b734ccb9-3a06-41ab-b5f3-91ee657c5931', '$5,000 - $15,000'], ['a00cb789-d48f-4139-ab94-830f063d82d2', '$15,000 - $50,000'], ['251c4986-dc65-4757-a38c-1e2ee2219411', '$50,000+']]],
-  ['c7e47d37-d27a-4bc8-9f0b-56857099d5f9', 'Client Accounts Managed', 'drop_down', [['0abcebca-11b6-4cd0-ba5d-dd98ed1d1d9a', '1-3'], ['5a873971-85ff-4e2a-9695-1de25c66acbc', '4-10'], ['18f7ba37-7f1d-4e7a-bb6c-ea8e523c598b', '11-25'], ['41ce958a-42da-4056-95ac-493585e083ca', '25+']]],
+  ['c7e47d37-d27a-4bc8-9f0b-56857099d5f9', 'Accounts Managed', 'drop_down', [['0abcebca-11b6-4cd0-ba5d-dd98ed1d1d9a', '1-3'], ['5a873971-85ff-4e2a-9695-1de25c66acbc', '4-10'], ['18f7ba37-7f1d-4e7a-bb6c-ea8e523c598b', '11-25'], ['41ce958a-42da-4056-95ac-493585e083ca', '25+']]],
   ['db4b6770-6f05-43a1-a3bc-1b4cf353308d', 'Access Granted for Audit?', 'drop_down', [['e214246b-7b2d-4683-b5ed-901e244d4a19', 'Yes, all access has been granted'], ['702028bf-45af-4e22-97df-e5118d5653dd', 'Partially, some has been granted'], ['fe028a23-3665-47ad-9e5e-96fe47d62907', 'Not yet, I will add access after submitting'], ['495cc07d-9379-4006-81c1-d636aed19ec1', 'I need help adding access']]],
   ['2ea64bc0-86f8-4a77-b072-12fd722acd53', 'Currently Outsourcing PPC?', 'labels', [['9d06f34a-5f27-4521-917e-d92b9a957043', 'Yes, a freelancer'], ['f10b090e-b99c-490e-8c63-0a34a66e953e', 'Yes, a sister agency'], ['f17510be-7fc6-4318-a5ff-79b1394b568f', 'No, handled in-house'], ['6c8c9e57-cfba-4a95-af37-ca6fdd238b79', 'No, currently offering PPC']]],
   ['a9358ca9-eca6-457d-931a-88e702d3ff35', 'Primary Goal with PPC Support', 'labels', [['c1e2d1a6-374a-42e0-bd23-fde458c73424', 'Improve performance for existing clients'], ['07d02d21-8329-45e7-b271-4acbe1039f16', 'Scale and add more clients'], ['495c681d-c246-4250-be4c-d14dbcf9cf24', 'Expand service offerings'], ['f24af01b-dfce-4f8f-aed8-86e77655c1bf', 'Reduce internal workload'], ['2ecd175b-41ac-43e5-bcc0-bbab7de1e691', 'Reduce costs'], ['913df964-1878-4b94-98e2-5a5cbe9942c9', 'Other']]],
@@ -47,10 +47,10 @@ const ROWS: Row[] = [
   ['48aa015f-41b0-460f-80f3-51265b6dc240', 'Needed by', 'date'],
   ['991c0ad2-2c3a-49cf-b0ce-0b659e58fa12', 'Your Name', 'text'],
   ['eb602b39-d957-45c5-863d-f09c58672048', 'Your Company', 'text'],
-  ['90ed1917-d502-4a88-a2a3-3b6db82986a7', 'The name of your Client Company', 'text'],
+  ['90ed1917-d502-4a88-a2a3-3b6db82986a7', 'The name of the account company', 'text'],
   ['218cf45d-7ec2-4984-af38-4d595f5583d2', 'Who is the contact person for this account?', 'text'],
   ['e45f193c-26f1-4b40-b687-d8eb9420febf', 'Email address for lead notifications', 'email'],
-  ['0b662f3d-79db-4b16-b3ed-2c0651bf91da', 'How many years has the client been in business?', 'text'],
+  ['0b662f3d-79db-4b16-b3ed-2c0651bf91da', 'How many years has the account been in business?', 'text'],
   ['b0322111-ba6f-4593-ab4a-748afdf655e9', 'Please tell us about the business as if we had never heard of it before', 'text'],
   ['4d234b43-2ba1-4d4b-ab0e-443502c9728c', 'What are the services you want to advertise?', 'text'],
   ['741fa6b3-aab9-47da-b049-20b24da814d4', 'Which of those services are the top 1-3 most profitable?', 'text'],
