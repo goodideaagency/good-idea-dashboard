@@ -2,7 +2,7 @@
 
 // Admin -> Products: the live admin's Products page in the team design.
 
-import { startTransition, useActionState, useState, type FormEvent } from 'react'
+import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react'
 import { saveProduct, saveTopup, type SaveState } from '@/app/team/(workspace)/products/actions'
 import { isShown, priceLabel, type ProductCardData, type ProductGroups } from '@/lib/products'
 import './board.css'
@@ -140,6 +140,27 @@ function TopupForm({ product, testMode }: { product: ProductCardData; testMode: 
   )
 }
 
+// Closing a group only hides it, so anything typed but not yet saved is kept.
+function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <section className={open ? undefined : 'shut'}>
+      <h2>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <span className="caret">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden>
+              <path d="M5.5 8.5h13L12 16z" />
+            </svg>
+          </span>
+          {title}
+          <span className="cnt">{count}</span>
+        </button>
+      </h2>
+      <div className="secb">{children}</div>
+    </section>
+  )
+}
+
 export function ProductBoard({ data }: { data: (ProductGroups & { agencyNames: string[]; testMode: boolean }) | null }) {
   if (!data)
     return (
@@ -165,33 +186,25 @@ export function ProductBoard({ data }: { data: (ProductGroups & { agencyNames: s
       {sections.map(
         ([title, list, oneOff]) =>
           list.length > 0 && (
-            <section key={title}>
-              <h2>
-                {title}
-                <span className="cnt">{list.length}</span>
-              </h2>
+            <Group key={title} title={title} count={list.length}>
               <div className="grid">
                 {list.map((p) => (
                   <ProductForm key={p.id} product={p} agencyNames={agencyNames} testMode={testMode} oneOff={oneOff} />
                 ))}
               </div>
-            </section>
+            </Group>
           )
       )}
 
       {data.topups.length > 0 && (
-        <section>
-          <h2>
-            Credit top-ups (one-time)
-            <span className="cnt">{data.topups.length}</span>
-          </h2>
+        <Group title="Credit top-ups (one-time)" count={data.topups.length}>
           <p className="note">Shown to any agency with an active credit-granting subscription, regardless of the visibility settings above.</p>
           <div className="grid">
             {data.topups.map((p) => (
               <TopupForm key={p.id} product={p} testMode={testMode} />
             ))}
           </div>
-        </section>
+        </Group>
       )}
     </div>
   )

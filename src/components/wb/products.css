@@ -3,7 +3,11 @@
 .wb.wb-pr .none { margin-top: 24px; color: #6b7280; }
 .wb.wb-pr section { margin-top: 32px; }
 .wb.wb-pr h2 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid #ece7d8; font: 600 16px/24px var(--font-hanken), sans-serif; color: #1a1a1a; }
-.wb.wb-pr h2 .cnt { margin-left: 8px; font-weight: 400; color: #9ca3af; }
+.wb.wb-pr h2 button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; user-select: none; }
+.wb.wb-pr h2 .caret { display: inline-flex; flex: none; color: #6b7280; transition: transform .15s; }
+.wb.wb-pr h2 .cnt { font-weight: 400; color: #9ca3af; }
+.wb.wb-pr section.shut .caret { transform: rotate(-90deg); }
+.wb.wb-pr section.shut .secb { display: none; }
 .wb.wb-pr .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
 .wb.wb-pr .pcard { border: 1px solid #ece7d8; border-radius: 6px; background: #fff; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .wb.wb-pr .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
