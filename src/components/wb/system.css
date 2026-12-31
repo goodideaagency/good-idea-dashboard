@@ -1,0 +1,6 @@
+/* System, from the approved mockup. */
+.wb.wb-sys table { margin-top: 24px; }
+.wb.wb-sys thead th { height: 44px; padding: 0 20px; border: 0; border-bottom: 1px solid #ece7d8; font: 400 12px var(--font-jetbrains), monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; text-align: left; }
+.wb.wb-sys tr.item { cursor: default; }
+.wb.wb-sys tr.item .ttl:hover { text-decoration: none; }
+.wb.wb-sys .pill.l.red { color: #a8322a; background: #fdecea; box-shadow: inset 0 0 0 1px #f6cdc9; }

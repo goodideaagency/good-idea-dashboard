@@ -41,7 +41,7 @@ const ADMIN_ITEMS: { label: string; href?: string }[] = [
   { label: 'Products' },
   { label: 'Transactions', href: '/team/transactions' },
   { label: 'Activity log' },
-  { label: 'System' },
+  { label: 'System', href: '/team/system' },
 ]
 
 export function TeamSidebar({

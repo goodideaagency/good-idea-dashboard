@@ -358,6 +358,12 @@ async function runCheck(c: Check): Promise<CheckResult> {
   }
 }
 
+// Runs chosen checks for the team's System page: no saved state and no alert emails.
+export function runChecksByKey(keys: string[], extra: Pick<Check, 'key' | 'label' | 'run'>[] = []): Promise<CheckResult[]> {
+  const all = [...CHECKS, ...extra.map((c) => ({ ...c, tier: 'frequent' as const }))]
+  return Promise.all(all.filter((c) => keys.includes(c.key)).map(runCheck))
+}
+
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
