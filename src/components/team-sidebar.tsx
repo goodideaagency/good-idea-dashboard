@@ -43,7 +43,9 @@ export function TeamSidebar({
   unread,
   pendingIntake,
   signout,
+  photo,
 }: {
+  photo: string | null
   name: string
   roleLabel: string
   role: 'admin' | 'account_manager' | 'ads_manager'
@@ -82,6 +84,11 @@ export function TeamSidebar({
           Audits
         </Link>
       )}
+
+      <Link href="/team/notifications" className={`${ITEM} ${on(pathname === '/team/notifications')}`}>
+        <span>Notifications</span>
+        {unread > 0 && <span className="text-[13px] font-semibold text-gray-900">{unread}</span>}
+      </Link>
 
       <div className={`${ITEM} ${on(pathname === '/team/agencies')}`}>
         <Link href="/team/agencies" className="min-w-0 flex-1">
@@ -123,11 +130,6 @@ export function TeamSidebar({
         </div>
       )}
 
-      <Link href="/team/notifications" className={`${ITEM} ${on(pathname === '/team/notifications')}`}>
-        <span>Notifications</span>
-        {unread > 0 && <span className="text-[13px] font-semibold text-gray-900">{unread}</span>}
-      </Link>
-
       {role === 'admin' && (
         <>
           <button type="button" onClick={() => setAdminOpen((o) => !o)} aria-expanded={adminOpen} style={PLAIN} className={`${ITEM} w-full ${on(false)}`}>
@@ -152,6 +154,7 @@ export function TeamSidebar({
         name={name}
         detail={roleLabel}
         signout={signout}
+        photo={photo}
         sections={[{ heading: 'Account', links: [{ href: '/team/account', label: 'Account details' }] }]}
       />
     </div>

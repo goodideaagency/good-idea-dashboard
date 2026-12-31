@@ -25,3 +25,27 @@ export type ArchivedIds = { agencies: Set<string>; accounts: Set<string> }
 export function withoutArchived<T extends { agency_id: string; account_id: string | null }>(list: T[], archived: ArchivedIds): T[] {
   return list.filter((x) => !archived.agencies.has(x.agency_id) && !(x.account_id && archived.accounts.has(x.account_id)))
 }
+
+type PlanProject = { id: string; account_id: string; title: string; client_status_key: string; client_status_done: boolean }
+
+// The accounts being actively managed, each with what is run for it: an ongoing or repeating project
+// that is not finished, or a live subscription (named only when no project says it already).
+export function activePlans(
+  projects: PlanProject[],
+  repeating: Set<string>,
+  subscriptions: { account_id: string; product_name: string | null }[],
+): Map<string, string[]> {
+  const plans = new Map<string, string[]>()
+  const add = (account: string, name: string) => {
+    const list = plans.get(account) ?? []
+    if (!list.includes(name)) list.push(name)
+    plans.set(account, list)
+  }
+  for (const p of projects) {
+    if (p.client_status_done) continue
+    if (p.client_status_key === 'ongoing' || repeating.has(p.id)) add(p.account_id, p.title)
+  }
+  const named = new Set(plans.keys())
+  for (const s of subscriptions) if (!named.has(s.account_id)) add(s.account_id, s.product_name ?? 'Subscription')
+  return plans
+}

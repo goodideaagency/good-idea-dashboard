@@ -12,6 +12,8 @@ import { archiveAgency } from '../../archived/actions'
 import { setAgencyAccountManager } from '../../actions'
 import { AgencyShell } from '@/components/wb/agency-header'
 import { AccountSections, AgencySections } from '@/components/wb/agency-sections'
+import { AccountList } from '@/components/wb/account-list'
+import { getActivePlans } from '@/lib/team-plans'
 import { Board } from '@/components/wb/board'
 
 // One agency, built to the Agency page mockup.
@@ -42,10 +44,11 @@ export default async function TeamAgencyPage({
   const projects = allProjects.filter((p) => p.agency_id === agencyId)
 
   // On one account, a Super Admin sees its services; on the agency, its billing and logins.
-  const [people, billing, services] = await Promise.all([
+  const [people, billing, services, plans] = await Promise.all([
     getAgencyPeople(agencyId, myAccounts.map((c) => c.id), projects),
     isAdminRole ? getAgencyBilling(agencyId) : null,
     isAdminRole && account ? getAccountServices(account.id) : null,
+    account ? null : getActivePlans(myAccounts.map((c) => c.id), projects),
   ])
 
   const owners = new Map<string, string>()
@@ -72,6 +75,9 @@ export default async function TeamAgencyPage({
         statuses={[...client, ...internal]}
         owners={[...owners].map(([id, name]) => ({ id, name }))}
       />
+      {plans && myAccounts.length > 0 && (
+        <AccountList agencyId={agency.id} accounts={myAccounts.map((c) => ({ id: c.id, name: c.name, plans: plans.get(c.id) ?? [] }))} />
+      )}
       {account && services && (
         <AccountSections key={account.id} account={{ id: account.id, name: account.name }} services={services} />
       )}

@@ -36,6 +36,7 @@ import {
   setInternalStatus,
   setSyncStatus,
   setTitle,
+  setCreditCost,
 } from '../../actions'
 import { PPShell, QuickChip } from '@/components/pp/shell'
 import { Popover } from '@/components/pp/popover'
@@ -43,6 +44,7 @@ import { CHEV } from '@/components/pp/icons'
 import { PPSection } from '@/components/pp/section'
 import { Clamp } from '@/components/pp/clamp'
 import { DateField } from '@/components/pp/date-field'
+import { InlineEdit } from '@/components/pp/inline-edit'
 import { PPPill, LOCK, CHECK_SM, TICK, Icon16 } from '@/components/pp/pill'
 import { RepeatPopover } from '@/components/pp/repeat'
 import { CheckRows, PastRounds } from '@/components/pp/checklist'
@@ -544,7 +546,20 @@ export default async function TeamProjectPage({ params, searchParams }: { params
               <div className="pp-fr">
                 <span className="pp-k">Credits</span>
                 <span className="pp-v">
-                  {project.credit_cost} {project.credit_cost === 1 ? 'credit' : 'credits'}
+                  {canManage ? (
+                    <InlineEdit
+                      key={project.credit_cost}
+                      action={setCreditCost}
+                      projectId={project.id}
+                      name="credits"
+                      value={String(project.credit_cost)}
+                      text={`${project.credit_cost} ${project.credit_cost === 1 ? 'credit' : 'credits'}`}
+                      label="credits"
+                      numeric
+                    />
+                  ) : (
+                    `${project.credit_cost} ${project.credit_cost === 1 ? 'credit' : 'credits'}`
+                  )}
                 </span>
               </div>
             )}
@@ -562,13 +577,7 @@ export default async function TeamProjectPage({ params, searchParams }: { params
               <div className="pp-fr">
                 <span className="pp-k">Title</span>
                 <span className="pp-v">
-                  <form action={setTitle}>
-                    <input type="hidden" name="project_id" value={project.id} />
-                    <input type="text" name="title" defaultValue={project.title} maxLength={200} aria-label="Project title" />
-                    <button type="submit" className="pp-btn-s">
-                      Save
-                    </button>
-                  </form>
+                  <InlineEdit key={project.title} action={setTitle} projectId={project.id} name="title" value={project.title} text={project.title} label="title" />
                 </span>
               </div>
             )}

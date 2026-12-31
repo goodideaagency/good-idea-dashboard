@@ -31,12 +31,17 @@ export function PPShell({
       const p = Math.min(1, Math.max(0, window.scrollY / 44))
       root.style.setProperty('--pp-p', p.toFixed(3))
       root.style.setProperty('--pp-hh', head.offsetHeight + 'px')
+      // Judged on the work column alone, so the header shrinking cannot flip the answer.
+      const work = root.querySelector<HTMLElement>('.pp-leftcol')
+      root.classList.toggle('pp-long', !!work && work.offsetHeight + 120 > window.innerHeight)
     }
     apply()
     window.addEventListener('scroll', apply, { passive: true })
     window.addEventListener('resize', apply)
     const ro = new ResizeObserver(apply)
     ro.observe(head)
+    const work = root.querySelector('.pp-leftcol')
+    if (work) ro.observe(work) // sections open and close
     if (document.fonts?.ready) document.fonts.ready.then(apply)
     return () => {
       window.removeEventListener('scroll', apply)

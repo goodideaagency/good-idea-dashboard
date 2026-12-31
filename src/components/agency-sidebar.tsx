@@ -18,7 +18,9 @@ export function AgencySidebar({
   signout,
   unreadCount,
   creditBalance,
+  photo,
 }: {
+  photo?: string | null
   agencyName: string
   userEmail: string
   signout: () => void | Promise<void>
@@ -135,6 +137,7 @@ export function AgencySidebar({
             name={agencyName}
             detail={userEmail}
             signout={signout}
+            photo={photo}
             sections={[
               { heading: 'Billing', links: [{ href: '/dashboard/accounts', label: 'Managed Accounts' }, { href: '/dashboard/transactions', label: 'Transactions' }] },
               { heading: 'Account', links: [{ href: '/dashboard/settings', label: 'Agency Details' }] },

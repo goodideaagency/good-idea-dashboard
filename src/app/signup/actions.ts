@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { stripe } from '@/lib/stripe'
 import { listSignupPlans } from '@/lib/plans'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ensureIntroCoupon, getAffiliateByCode, normalizeCode, type Affiliate } from '@/lib/affiliates'
+import { ensureIntroCoupon, getAffiliateByCode, normalizeCode, type Affiliate, hasIntroDiscount } from '@/lib/affiliates'
 
 // Starts a signup Checkout Session -- no Supabase user or agency exists yet.
 // Everything (agency, subscription, owner login) gets
@@ -67,7 +67,7 @@ export async function startSignupCheckout(formData: FormData) {
   // Intro rate: a Stripe coupon limited to this plan's own product, so it only
   // ever discounts the base management rate (never credit plans or add-ons).
   let couponId: string | null = null
-  if (affiliate && plan.kind === 'managed' && affiliate.intro_discount_cents > 0) {
+  if (affiliate && plan.kind === 'managed' && hasIntroDiscount(affiliate)) {
     try {
       couponId = await ensureIntroCoupon(affiliate, plan.productId)
     } catch {

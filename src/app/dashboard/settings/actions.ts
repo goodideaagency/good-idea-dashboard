@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function updateName(formData: FormData) {
   const supabase = await createClient()
@@ -21,6 +22,8 @@ export async function updateName(formData: FormData) {
   if (error) {
     redirect('/dashboard/settings?error=' + encodeURIComponent(error.message))
   }
+
+  await createAdminClient().from('user_photos').update({ name }).eq('user_id', user.id)
 
   revalidatePath('/', 'layout')
   redirect('/dashboard/settings?saved=name')

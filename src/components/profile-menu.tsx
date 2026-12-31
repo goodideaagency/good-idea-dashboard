@@ -12,7 +12,9 @@ export function ProfileMenu({
   detail,
   sections,
   signout,
+  photo,
 }: {
+  photo?: string | null
   name: string
   detail: string
   sections: MenuSection[]
@@ -62,9 +64,14 @@ export function ProfileMenu({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 px-2 py-1 -mx-2 hover:bg-[#f6f1e4]"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f7cf4a] text-sm font-semibold text-black">
-          {initial}
-        </span>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- served by our own signed-in route
+          <img src={photo} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full object-cover" />
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#f7cf4a] text-sm font-semibold text-black">
+            {initial}
+          </span>
+        )}
         <div className="min-w-0 flex-1 text-left">
           <p className="truncate text-sm font-medium text-gray-900">{name}</p>
           <p className="truncate text-xs text-gray-500">{detail}</p>

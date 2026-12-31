@@ -73,6 +73,24 @@ describe('add affiliate form', () => {
   it('refuses amounts that do not make sense', () => {
     expect(readAffiliateForm(form({ commission_value: '' })).ok).toBe(false)
     expect(readAffiliateForm(form({ commission_value: '150' })).ok).toBe(false)
-    expect(readAffiliateForm(form({ intro_discount_dollars: '50' })).ok).toBe(false)
+    expect(readAffiliateForm(form({ discount_type: 'amount', discount_value: '50' })).ok).toBe(false)
   })
 })
+
+describe('percentage discounts', () => {
+  const form = (extra: Record<string, string>) => {
+    const f = new FormData()
+    for (const [k, v] of Object.entries({ name: 'P', code: 'PART1', commission_type: 'percent', commission_value: '10', intro_discount_months: '3', ...extra })) f.set(k, v)
+    return f
+  }
+
+  it('saves a percentage or an amount, never both', () => {
+    const pct = readAffiliateForm(form({ discount_type: 'percent', discount_value: '20' }))
+    expect(pct.ok && pct.row).toMatchObject({ intro_discount_percent: 20, intro_discount_cents: 0, intro_discount_months: 3 })
+    const amt = readAffiliateForm(form({ discount_type: 'amount', discount_value: '50' }))
+    expect(amt.ok && amt.row).toMatchObject({ intro_discount_percent: 0, intro_discount_cents: 5000 })
+    expect(readAffiliateForm(form({ discount_type: 'percent', discount_value: '120' })).ok).toBe(false)
+    expect(readAffiliateForm(form({ discount_type: 'percent', discount_value: '' })).ok).toBe(false)
+  })
+})
+

@@ -7,6 +7,8 @@ import { PageFrame } from '@/components/page-frame'
 import { createAffiliate, markStatementPaid, updateAffiliate } from '@/app/team/(workspace)/affiliates/actions'
 import { Drawer, Field, useNote } from './admin-dialogs'
 
+const MONTHS = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24, 36]
+
 export function AffiliateList({ rows }: {
   rows: { id: string; name: string; code: string; active: boolean; terms: string; referred: number }[]
 }) {
@@ -14,6 +16,8 @@ export function AffiliateList({ rows }: {
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
   const [busy, start] = useTransition()
+  const [commission, setCommission] = useState('percent')
+  const [discount, setDiscount] = useState('none')
 
   const add = (data: FormData) =>
     start(async () => {
@@ -26,7 +30,7 @@ export function AffiliateList({ rows }: {
   return (
     <PageFrame
       title="Affiliates"
-      actions={<div className="wb"><button type="button" className="btn-new" onClick={() => { setError(''); setAdding(true) }}>+ Add affiliate</button></div>}
+      actions={<div className="wb"><button type="button" className="btn-new" onClick={() => { setError(''); setCommission('percent'); setDiscount('none'); setAdding(true) }}>+ Add affiliate</button></div>}
     >
       <div className="wb wb-work wb-adm">
         <table>
@@ -51,18 +55,42 @@ export function AffiliateList({ rows }: {
       {adding && (
         <Drawer title="Add affiliate" submit="Add affiliate" busy={busy} error={error} onClose={() => setAdding(false)} onSubmit={add}>
           <Field label="Name"><input className="inp" name="name" required autoFocus autoComplete="off" /></Field>
-          <Field label="Referral code"><input className="inp" name="code" required autoComplete="off" autoCapitalize="characters" /></Field>
+          <Field label="Referral code"><input className="inp" name="code" required minLength={3} maxLength={32} pattern="[A-Za-z0-9_\-]+" title="Letters, numbers, dashes and underscores" autoComplete="off" autoCapitalize="characters" /></Field>
           <Field label="Contact email (optional)"><input className="inp" name="contact_email" type="email" autoComplete="off" /></Field>
           <Field label="Commission type">
-            <select className="inp" name="commission_type" defaultValue="percent">
-              <option value="percent">Percent of fees</option>
-              <option value="flat">Flat $ per agency per month</option>
+            <select className="inp" name="commission_type" value={commission} onChange={(e) => setCommission(e.target.value)}>
+              <option value="percent">% of fees</option>
+              <option value="flat">$ per agency per month</option>
             </select>
           </Field>
-          <Field label="Amount (% or $)"><input className="inp" name="commission_value" inputMode="decimal" required /></Field>
-          <Field label="Months of commission (blank = while they pay)"><input className="inp" name="commission_months" inputMode="numeric" /></Field>
-          <Field label="Intro discount per account, $ off (optional)"><input className="inp" name="intro_discount_dollars" inputMode="decimal" /></Field>
-          <Field label="Discount lasts (months)"><input className="inp" name="intro_discount_months" inputMode="numeric" /></Field>
+          <Field label={commission === 'percent' ? 'Commission (%)' : 'Commission ($)'}>
+            <input className="inp" name="commission_value" type="number" min={0} max={commission === 'percent' ? 100 : undefined} step="0.01" required />
+          </Field>
+          <Field label="Commission lasts">
+            <select className="inp" name="commission_months" defaultValue="">
+              <option value="">While they keep paying</option>
+              {MONTHS.map((m) => <option key={m} value={m}>{m} {m === 1 ? 'month' : 'months'}</option>)}
+            </select>
+          </Field>
+          <Field label="Intro discount type">
+            <select className="inp" name="discount_type" value={discount} onChange={(e) => setDiscount(e.target.value)}>
+              <option value="none">No discount</option>
+              <option value="percent">% off</option>
+              <option value="amount">$ off</option>
+            </select>
+          </Field>
+          {discount !== 'none' && (
+            <>
+              <Field label={discount === 'percent' ? 'Discount (%) per account' : 'Discount ($) per account'}>
+                <input className="inp" name="discount_value" type="number" min={0.01} max={discount === 'percent' ? 100 : undefined} step="0.01" required />
+              </Field>
+              <Field label="Discount lasts">
+                <select className="inp" name="intro_discount_months" defaultValue="3">
+                  {MONTHS.map((m) => <option key={m} value={m}>{m} {m === 1 ? 'month' : 'months'}</option>)}
+                </select>
+              </Field>
+            </>
+          )}
           <Field label="Notes (optional)"><input className="inp" name="notes" autoComplete="off" /></Field>
           <p style={{ color: '#6b7280', fontSize: 13 }}>Commission terms can’t be changed after the affiliate is added.</p>
         </Drawer>

@@ -10,7 +10,7 @@ import { ensureAgencyStripeCustomer } from '@/lib/subscriptions'
 import { getActiveCreditSubscription } from '@/lib/credits'
 import { IMPERSONATION_COOKIE } from '@/lib/impersonation'
 import { isActiveStaff } from '@/lib/team-staff'
-import { ensureIntroCoupon, getAffiliateById } from '@/lib/affiliates'
+import { ensureIntroCoupon, getAffiliateById, hasIntroDiscount } from '@/lib/affiliates'
 
 // Ends an admin's impersonation session and logs them back into their own
 // admin account. The cookie only carries an opaque token -- the admin's
@@ -205,7 +205,7 @@ export async function addServiceAndCheckout(formData: FormData) {
     const { data: ref } = await admin.from('agencies').select('affiliate_id').eq('id', agency.id).maybeSingle()
     if (ref?.affiliate_id) {
       const affiliate = await getAffiliateById(ref.affiliate_id as string)
-      if (affiliate?.active && affiliate.intro_discount_cents > 0) {
+      if (affiliate?.active && hasIntroDiscount(affiliate)) {
         try {
           couponId = await ensureIntroCoupon(affiliate, productId)
         } catch {

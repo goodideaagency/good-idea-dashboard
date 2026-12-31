@@ -25,6 +25,7 @@ export type Affiliate = {
   commission_months: number | null
   intro_discount_cents: number
   intro_discount_months: number
+  intro_discount_percent?: number // instead of a dollar amount, never both
   active: boolean
   notes: string | null
   created_at: string
@@ -85,10 +86,22 @@ export function termsSummary(a: Affiliate): string {
   return `${value}, ${span}`
 }
 
+export function hasIntroDiscount(a: Affiliate): boolean {
+  return (a.intro_discount_cents > 0 || Number(a.intro_discount_percent ?? 0) > 0) && a.intro_discount_months > 0
+}
+
+// "$50 off" or "20% off".
+export function introDiscountText(a: Affiliate): string {
+  const percent = Number(a.intro_discount_percent ?? 0)
+  return percent > 0 ? `${percent}% off` : `${moneyExact(a.intro_discount_cents)} off`
+}
+
 // "$350 for your first 3 months" style copy for a plan priced at `amountCents`.
 export function introRateCopy(aff: Affiliate, amountCents: number): string | null {
-  if (aff.intro_discount_cents <= 0 || aff.intro_discount_months <= 0) return null
-  const discounted = Math.max(0, amountCents - aff.intro_discount_cents)
+  if (!hasIntroDiscount(aff)) return null
+  const percent = Number(aff.intro_discount_percent ?? 0)
+  const off = percent > 0 ? Math.round((amountCents * percent) / 100) : aff.intro_discount_cents
+  const discounted = Math.max(0, amountCents - off)
   return `${moneyExact(discounted)}/mo for your first ${aff.intro_discount_months} month${
     aff.intro_discount_months === 1 ? '' : 's'
   }`
@@ -98,7 +111,7 @@ export function introRateCopy(aff: Affiliate, amountCents: number): string | nul
 // Introductory-rate coupon
 // ---------------------------------------------------------------------------
 
-// A repeating Stripe coupon ($X off for N months) restricted to ONE product,
+// A repeating Stripe coupon (an amount or a percentage off for N months) restricted to ONE product,
 // created on first use and reused after. Restricting to the plan's own
 // product is what keeps the discount on the base management rate only --
 // surcharges/add-ons/credit plans are different products and never discounted.
@@ -108,7 +121,9 @@ export function introRateCopy(aff: Affiliate, amountCents: number): string | nul
 // out at full price after they were promised the intro rate is worse than
 // showing an error they can retry.
 export async function ensureIntroCoupon(aff: Affiliate, productId: string): Promise<string> {
-  const id = `aff-${aff.code.toLowerCase()}-${aff.intro_discount_cents}c-${aff.intro_discount_months}m-${productId}`
+  const percent = Number(aff.intro_discount_percent ?? 0)
+  const size = percent > 0 ? `${String(percent).replace('.', '_')}p` : `${aff.intro_discount_cents}c`
+  const id = `aff-${aff.code.toLowerCase()}-${size}-${aff.intro_discount_months}m-${productId}`
   try {
     const existing = await stripe.coupons.retrieve(id)
     if (existing.valid) return existing.id
@@ -119,8 +134,7 @@ export async function ensureIntroCoupon(aff: Affiliate, productId: string): Prom
     const created = await stripe.coupons.create({
       id,
       name: `${aff.name} introductory rate`,
-      amount_off: aff.intro_discount_cents,
-      currency: 'usd',
+      ...(percent > 0 ? { percent_off: percent } : { amount_off: aff.intro_discount_cents, currency: 'usd' }),
       duration: 'repeating',
       duration_in_months: aff.intro_discount_months,
       applies_to: { products: [productId] },

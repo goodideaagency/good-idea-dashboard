@@ -1,10 +1,7 @@
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
-import {
-  buildStatement, getAffiliateById, hasLiveManagedAccount, listStoredStatements, loadCommissionData,
-  moneyExact, monthKey, periodLabel, previousMonthKey, termsSummary,
-} from '@/lib/affiliates'
+import { buildStatement, getAffiliateById, hasLiveManagedAccount, listStoredStatements, loadCommissionData, moneyExact, monthKey, periodLabel, previousMonthKey, termsSummary, hasIntroDiscount, introDiscountText } from '@/lib/affiliates'
 import { AffiliateDetail } from '@/components/wb/affiliate-boards'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
@@ -32,8 +29,8 @@ export default async function AffiliatePage({
 
   const host = (await headers()).get('host') ?? ''
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? `${host.includes('localhost') ? 'http' : 'https'}://${host}`
-  const discount = affiliate.intro_discount_cents > 0
-    ? `${moneyExact(affiliate.intro_discount_cents)} off each managed account for ${affiliate.intro_discount_months} month${affiliate.intro_discount_months === 1 ? '' : 's'}`
+  const discount = hasIntroDiscount(affiliate)
+    ? `${introDiscountText(affiliate)} each managed account for ${affiliate.intro_discount_months} month${affiliate.intro_discount_months === 1 ? '' : 's'}`
     : 'None'
 
   return (

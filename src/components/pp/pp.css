@@ -11,10 +11,16 @@
   font-size: 14px;
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
-  /* The header shrinks as you scroll, which shortens the page. Always leave enough room to scroll
-     so shrinking it can never push the page back up and make it flicker. */
-  min-height: calc(100vh + 140px);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+/* The work and comment columns always reach the bottom of the page, so nothing shows under the
+   comments. */
+.pp-pagebody { flex: 1 0 auto; }
+/* Only a page long enough to scroll gets spare room: the header shrinks as you scroll, which
+   shortens the page, and without it a barely-scrolling page would be pushed back up and flicker. */
+.pp.pp-long { min-height: calc(100vh + 140px); }
 
 /* The site-wide rule makes every button mono and uppercase. Only the three mono button styles of
    this page (dark, outline, yellow) and Send keep that. */
@@ -71,6 +77,10 @@
 
 /* details rows with a form */
 .pp-fr form { margin: 0; display: flex; align-items: center; gap: 8px; width: 100%; }
+.pp-fr input[type='number'].pp-num { width: 110px; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; padding: 6px 10px; font: 14px var(--font-hanken), Arial, sans-serif; color: #111827; outline: none; }
+.pp-inl { display: inline-flex; align-items: center; gap: 8px; }
+.pp button.pp-pen { flex: none; display: inline-flex; padding: 4px; border: 0; background: none; color: #9ca3af; cursor: pointer; border-radius: 4px; }
+.pp button.pp-pen:hover { color: #1a1a1a; background: #f6f1e4; }
 .pp-fr input[type='text'] { flex: 1; min-width: 0; border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; padding: 6px 10px; font: 14px var(--font-hanken), Arial, sans-serif; color: #111827; outline: none; }
 .pp-fr input[type='text']:focus { border-color: #1a1a1a; }
 
@@ -172,7 +182,7 @@
 
 /* narrower screens: stack the comment pane under the work instead of beside it */
 @media (max-width: 1023px) {
-  .pp { min-height: 100vh; }
+  .pp, .pp.pp-long { min-height: 100vh; }
   .pp-head { flex-wrap: wrap; gap: 12px 24px; padding-left: 16px; padding-right: 16px; }
   .pp-meta { flex-wrap: wrap; gap: 16px 28px; }
   .pp-h1 { white-space: normal; }

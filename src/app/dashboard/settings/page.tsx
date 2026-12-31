@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { updateName, updateEmail, sendPasswordReset } from './actions'
 import { PageFrame } from '@/components/page-frame'
+import { PhotoUpload } from '@/components/photo-upload'
+import { loadPhotos } from '@/lib/photos'
 
 const inputCls =
   'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
@@ -25,6 +27,7 @@ export default async function AccountSettingsPage({
   if (!user) redirect('/login')
 
   const currentName = (user.user_metadata as { full_name?: string })?.full_name ?? ''
+  const { mine } = await loadPhotos({ userId: user.id })
 
   return (
     <PageFrame title="Account settings">
@@ -34,6 +37,11 @@ export default async function AccountSettingsPage({
         {saved && SAVED_MESSAGES[saved] && (
           <p className="bg-green-50 px-3 py-2 text-sm text-green-700">{SAVED_MESSAGES[saved]}</p>
         )}
+
+        <div className="bg-white p-5 rounded-md border border-[#e7e2d3]">
+          <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Profile photo</p>
+          <PhotoUpload photo={mine} initial={(currentName || user.email || '?').charAt(0).toUpperCase()} />
+        </div>
 
         <div className="bg-white p-5 rounded-md border border-[#e7e2d3]">
           <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Your name</p>

@@ -183,6 +183,23 @@ export async function setTitle(formData: FormData) {
   await updateProject(id, { title }, 'Title updated.')
 }
 
+// What a credit-paid project costs. The database moves the agency's balance by the difference.
+export async function setCreditCost(formData: FormData) {
+  await requireStaff()
+  const id = uuid(formData.get('project_id'))
+  if (!id) redirect('/team')
+  const raw = String(formData.get('credits') ?? '').trim()
+  if (!/^\d{1,5}$/.test(raw)) backToProject(id, { error: 'Enter a whole number of credits.' })
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('set_project_credit_cost', { p_project: id, p_cost: Number(raw) })
+  if (error) backToProject(id, { error: error.message })
+  const r = data as { ok: boolean; change?: number; needed?: number; available?: number }
+  if (!r.ok) backToProject(id, { error: `They only have ${r.available} credits left, and this needs ${r.needed} more.` })
+  const n = Math.abs(r.change ?? 0)
+  const credits = `${n} ${n === 1 ? 'credit' : 'credits'}`
+  backToProject(id, { saved: !n ? 'No change.' : (r.change ?? 0) > 0 ? `${credits} taken from their balance.` : `${credits} returned to their balance.` })
+}
+
 export async function setClientAssignee(formData: FormData) {
   await requireStaff()
   const id = uuid(formData.get('project_id'))
