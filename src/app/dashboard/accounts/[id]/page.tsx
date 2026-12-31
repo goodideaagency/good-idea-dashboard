@@ -7,6 +7,7 @@ import { AccountServices, type AccountService } from '@/components/account-servi
 import { AddServiceForm } from '@/components/add-service-form'
 import { addServiceAndCheckout } from '../../actions'
 import { updateSubscriptionState } from './actions'
+import { PageFrame } from '@/components/page-frame'
 
 type AccountRow = {
   id: string
@@ -80,7 +81,19 @@ export default async function AccountDetailPage({
     .find((t) => t.status === 'open')?.url
 
   return (
-    <div>
+    <PageFrame
+      title={account.name}
+      crumbs={[{ label: 'Managed Accounts', href: '/dashboard/accounts' }]}
+      fields={account.website ? [{ label: 'Website', value: account.website }] : []}
+      actions={
+        <Link
+          href={`/dashboard/clients/${account.id}`}
+          className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
+        >
+          Profile
+        </Link>
+      }
+    >
       {failedInvoiceUrl && (
         <div className="mb-6 border-l-4 border-[#E0521B] bg-[#FDEDE3] p-4 ring-1 ring-[#F3C7AC]">
           <p className="text-sm font-medium text-[#9A3412]">
@@ -97,28 +110,7 @@ export default async function AccountDetailPage({
           </a>
         </div>
       )}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{account.name}</h1>
-          {account.website && <p className="mt-1 text-sm text-gray-500">{account.website}</p>}
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/dashboard/clients/${account.id}`}
-            className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
-          >
-            Profile
-          </Link>
-          <Link
-            href="/dashboard/accounts"
-            className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
-          >
-            Back to accounts
-          </Link>
-        </div>
-      </div>
-
-      <div className="mx-auto mt-8 max-w-3xl">
+      <div className="mt-6">
         <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
           Services{services.length > 0 ? ` (${services.length})` : ''}
         </p>
@@ -142,6 +134,6 @@ export default async function AccountDetailPage({
           />
         </div>
       </div>
-    </div>
+    </PageFrame>
   )
 }

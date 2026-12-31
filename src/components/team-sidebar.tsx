@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Logo } from './logo'
+import { ProfileMenu } from './profile-menu'
 
 // The team workspace's side menu, built to the approved design
 // (docs/projects/clickup-replacement/design): Work, Audits (account managers and above), the
@@ -62,7 +63,6 @@ export function TeamSidebar({
 }) {
   const pathname = usePathname()
   const account = useSearchParams().get('account')
-  const initial = name.trim().charAt(0).toUpperCase() || '?'
   const [open, setOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(true)
   const [agenciesOpen, setAgenciesOpen] = useState(true)
@@ -149,18 +149,12 @@ export function TeamSidebar({
 
   const footer = (
     <div className="mt-auto border-t border-[#ece7d8] pt-4">
-      <div className="flex items-center gap-3">
-        <span className="flex h-8 w-8 flex-none items-center justify-center bg-[#f7cf4a] font-mono text-xs font-semibold text-black">{initial}</span>
-        <div className="min-w-0">
-          <p className="truncate font-mono text-xs font-medium uppercase tracking-[.025em] text-gray-900">{name}</p>
-          <p className="truncate font-mono text-[11px] uppercase text-gray-500">{roleLabel}</p>
-        </div>
-      </div>
-      <form action={signout}>
-        <button type="submit" style={PLAIN} className="mt-3 inline-block text-xs text-gray-600 underline underline-offset-2 hover:text-gray-900">
-          Sign out
-        </button>
-      </form>
+      <ProfileMenu
+        name={name}
+        detail={roleLabel}
+        signout={signout}
+        sections={[{ heading: 'Account', links: [{ href: '/team/account', label: 'Account details' }] }]}
+      />
     </div>
   )
 

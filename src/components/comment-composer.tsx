@@ -131,7 +131,7 @@ function FormatRow({ editor }: { editor: Editor | null }) {
   if (!editor) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-t border-[#e7e2d3] bg-[#faf7f0] px-2 py-1">
+    <div className="flex flex-wrap items-center gap-0.5 border-t border-[#ece7d8] bg-[#fbf9f3] px-4 py-1.5">
       <ToolbarButton title="Bold" active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
         <span className="font-bold">B</span>
       </ToolbarButton>
@@ -200,7 +200,7 @@ export function CommentComposer({ projectId }: { projectId: string }) {
       attributes: {
         'aria-label': 'Write a comment',
         class:
-          'min-h-[4.5rem] px-3 py-2 text-sm text-gray-900 outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_a]:text-blue-600 [&_a]:underline',
+          'max-h-[220px] min-h-24 overflow-y-auto px-6 py-4 text-sm text-gray-900 outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_a]:text-blue-600 [&_a]:underline',
       },
     },
     // Tiptap doesn't re-render this component on every keystroke on its
@@ -283,12 +283,12 @@ export function CommentComposer({ projectId }: { projectId: string }) {
   const canSubmit = Boolean(editor) && (!isEmpty || !!stagedFile)
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 shrink-0 border-t border-[#f0ecdf] pt-3">
-      <div className="border border-[#e7e2d3] focus-within:border-gray-900">
+    <form onSubmit={handleSubmit} className="shrink-0 border-t border-[#ece7d8]">
+      <div>
         <EditorContent editor={editor} />
 
         {stagedFile && (
-          <div className="flex items-start gap-2 border-t border-[#f0ecdf] px-3 py-2">
+          <div className="flex items-start gap-2 border-t border-[#f0ecdf] px-6 py-3">
             <div className="relative">
               <FileTileVisual title={stagedFile.name} extension={stagedFile.name.split('.').pop()} thumbnail={previewUrl} />
               <button
@@ -306,7 +306,7 @@ export function CommentComposer({ projectId }: { projectId: string }) {
 
         {formatting && <FormatRow editor={editor} />}
 
-        <div className="flex items-center gap-2 border-t border-[#e7e2d3] bg-[#faf7f0] px-2 py-1">
+        <div className="flex items-center gap-2 border-t border-[#ece7d8] bg-[#fbf9f3] px-4 py-1.5">
           <div className="flex items-center gap-0.5">
             <ToolbarButton title="Text formatting" active={formatting} onClick={() => setFormatting((v) => !v)}>
               <span className="normal-case tracking-normal [font-family:var(--font-hanken),Arial,sans-serif]">Aa</span>
@@ -319,7 +319,7 @@ export function CommentComposer({ projectId }: { projectId: string }) {
           <button
             type="submit"
             disabled={posting || !canSubmit}
-            className="ml-auto shrink-0 bg-[#f7cf4a] px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="ml-auto shrink-0 bg-[#f7cf4a] rounded px-5 py-2 text-xs font-semibold uppercase tracking-wide text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {posting ? 'Posting…' : 'Send'}
           </button>
@@ -337,8 +337,8 @@ export function CommentComposer({ projectId }: { projectId: string }) {
         }}
       />
 
-      {notice && <p className="mt-2 bg-amber-50 px-3 py-2 text-xs text-amber-900">{notice}</p>}
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {notice && <p className="bg-amber-50 px-3 py-2 text-xs text-amber-900">{notice}</p>}
+      {error && <p className="px-6 py-2 text-xs text-red-600">{error}</p>}
     </form>
   )
 }

@@ -2,35 +2,33 @@
 
 import { useState } from 'react'
 import { SubmitButton } from '@/components/submit-button'
+import { FORM_FIXED, FORM_INPUT, FORM_LABEL, FORM_SUBMIT } from '@/lib/form-styles'
 
 type Plan = { id: string; label: string }
 type Acct = { id: string; name: string }
 
 function toggleCls(active: boolean) {
-  return `px-3 py-1.5 text-sm font-mono uppercase tracking-wide ${
+  return `rounded px-3 py-1.5 text-sm font-mono uppercase tracking-wide ${
     active
       ? 'bg-gray-900 text-white'
       : 'border border-[#e7e2d3] text-gray-700 hover:bg-[#f6f1e4]'
   }`
 }
 
-const inputCls =
-  'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
-
 function NewClientFields() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <label className="block text-sm font-medium text-gray-700" htmlFor="name">
-          Business name
+        <label className={FORM_LABEL} htmlFor="name">
+          Business name<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
         </label>
-        <input id="name" name="name" type="text" required placeholder="Joe's Plumbing" className={inputCls} />
+        <input id="name" name="name" type="text" required placeholder="Joe's Plumbing" className={FORM_INPUT} />
       </div>
       <div>
-        <label className="block text-sm font-medium text-gray-700" htmlFor="website">
-          Website <span className="font-normal text-gray-400">(optional)</span>
+        <label className={FORM_LABEL} htmlFor="website">
+          Website
         </label>
-        <input id="website" name="website" type="text" placeholder="joesplumbing.com" className={inputCls} />
+        <input id="website" name="website" type="text" placeholder="joesplumbing.com" className={FORM_INPUT} />
       </div>
     </div>
   )
@@ -75,7 +73,7 @@ export function AddServiceForm({
   const lockedPlan = defaultPlanId ? plans.find((p) => p.id === defaultPlanId) : undefined
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-5">
       {fixedAccountId && <input type="hidden" name="account_id" value={fixedAccountId} />}
 
       {showToggle && (
@@ -91,7 +89,7 @@ export function AddServiceForm({
 
       {showExisting && (
         <div>
-          <label className="block text-sm font-medium text-gray-700" htmlFor="account_id">
+          <label className={FORM_LABEL} htmlFor="account_id">
             Client
           </label>
           <select
@@ -99,7 +97,7 @@ export function AddServiceForm({
             name="account_id"
             required
             defaultValue={accounts[0].id}
-            className={inputCls}
+            className={FORM_INPUT}
           >
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
@@ -114,20 +112,20 @@ export function AddServiceForm({
 
       {lockedPlan ? (
         <div>
-          <p className="text-sm font-medium text-gray-700">Service</p>
+          <p className={FORM_LABEL}>Service</p>
           <input type="hidden" name="priceId" value={lockedPlan.id} />
-          <div className="mt-2 border border-[#e7e2d3] bg-[#f6f1e4] px-3 py-2 text-sm text-gray-900">
+          <div className={FORM_FIXED}>
             {lockedPlan.label}
           </div>
         </div>
       ) : (
         <div>
-          <p className="text-sm font-medium text-gray-700">Choose a plan</p>
-          <div className="mt-2 space-y-2">
+          <p className={FORM_LABEL}>Choose a plan</p>
+          <div className="space-y-2">
             {plans.map((plan, i) => (
               <label
                 key={plan.id}
-                className="flex cursor-pointer items-center gap-3 border border-[#e7e2d3] px-3 py-2 text-sm has-[:checked]:border-gray-900 has-[:checked]:bg-gray-50"
+                className="flex cursor-pointer items-center gap-3 rounded border border-[#e7e2d3] px-3 py-2 text-sm has-[:checked]:border-gray-900 has-[:checked]:bg-gray-50"
               >
                 <input type="radio" name="priceId" value={plan.id} defaultChecked={i === 0} required />
                 <span className="text-gray-900">{plan.label}</span>
@@ -137,12 +135,14 @@ export function AddServiceForm({
         </div>
       )}
 
-      <SubmitButton
-        pendingText="Redirecting to payment…"
-        className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {lockedPlan ? 'Continue to payment' : 'Add & continue to payment'}
-      </SubmitButton>
+      <div className="flex justify-end pt-4">
+        <SubmitButton
+          pendingText="Redirecting to payment…"
+          className={FORM_SUBMIT}
+        >
+          {lockedPlan ? 'Continue to payment' : 'Add & continue to payment'}
+        </SubmitButton>
+      </div>
     </form>
   )
 }

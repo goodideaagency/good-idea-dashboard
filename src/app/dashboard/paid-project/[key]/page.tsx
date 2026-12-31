@@ -5,9 +5,8 @@ import { getPaidProjectByKey } from '@/lib/service-catalog'
 import { getPaidProjectOffer } from '@/lib/paid-projects'
 import { SubmitButton } from '@/components/submit-button'
 import { startPaidProjectCheckout } from './actions'
-
-const inputCls =
-  'mt-1 w-full rounded border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
+import { PageFrame } from '@/components/page-frame'
+import { FORM_INPUT, FORM_LABEL, FORM_SUBMIT } from '@/lib/form-styles'
 
 export default async function PaidProjectPage({
   params,
@@ -43,22 +42,13 @@ export default async function PaidProjectPage({
   const newClientHref = `/dashboard/clients/new?next=${encodeURIComponent(`/dashboard/paid-project/${key}`)}`
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{offer.name}</h1>
-        <Link
-          href="/dashboard/request"
-          className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
-        >
-          Back
-        </Link>
-      </div>
+    <PageFrame narrow title={offer.name} crumbs={[{ label: 'Services', href: '/dashboard/request' }]}>
 
       <p className="mt-2 text-sm text-gray-500">
         Costs <span className="font-semibold text-gray-900">${(offer.amount / 100).toLocaleString('en-US')}</span>
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
+      <div className="mt-6">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {profiles.length === 0 ? (
           <p className="text-sm text-gray-500">
@@ -68,11 +58,11 @@ export default async function PaidProjectPage({
             </Link>
           </p>
         ) : (
-          <form action={startPaidProjectCheckout} className="space-y-4">
+          <form action={startPaidProjectCheckout} className="space-y-5">
             <input type="hidden" name="project_key" value={project.key} />
             <div>
-              <label className="block text-sm font-medium text-gray-700" htmlFor="account_id">
-                Which client is this for?
+              <label className={FORM_LABEL} htmlFor="account_id">
+                Which client is this for?<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
               </label>
               <select
                 id="account_id"
@@ -83,7 +73,7 @@ export default async function PaidProjectPage({
                     ? preselectedAccountId
                     : profiles[0].id
                 }
-                className={inputCls}
+                className={FORM_INPUT}
               >
                 {profiles.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -99,15 +89,17 @@ export default async function PaidProjectPage({
                 .
               </p>
             </div>
-            <SubmitButton
-              pendingText="Redirecting to payment…"
-              className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Continue to payment
-            </SubmitButton>
+            <div className="flex justify-end pt-4">
+              <SubmitButton
+                pendingText="Redirecting to payment…"
+                className={FORM_SUBMIT}
+              >
+                Continue to payment
+              </SubmitButton>
+            </div>
           </form>
         )}
       </div>
-    </div>
+    </PageFrame>
   )
 }

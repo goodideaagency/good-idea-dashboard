@@ -6,9 +6,7 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { fieldType, MAX_FILE_BYTES, toPages, type Block } from '@/lib/forms'
-
-const inputCls =
-  'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
+import { FORM_FILE, FORM_INPUT, FORM_LABEL } from '@/lib/form-styles'
 
 // `draft` is a previously autosaved answer (see lib/form-drafts.ts): the plain string(s) the browser
 // would have posted.
@@ -16,7 +14,7 @@ function Control({ b, draft }: { b: Block; draft?: unknown }) {
   const id = `field-${b.id}`
   const name = `field_${b.id}`
   if (b.t === 'check') {
-    return <input id={id} name={name} type="checkbox" required={b.req} defaultChecked={draft === 'on'} className="mt-1 h-4 w-4" />
+    return <input id={id} name={name} type="checkbox" required={b.req} defaultChecked={draft === 'on'} className="mt-0.5 h-4 w-4 flex-none accent-[#1a1a1a]" />
   }
   if (b.t === 'file') {
     return (
@@ -25,7 +23,7 @@ function Control({ b, draft }: { b: Block; draft?: unknown }) {
         name={name}
         type="file"
         required={b.req}
-        className="mt-1 block text-sm text-gray-700"
+        className={FORM_FILE}
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.setCustomValidity(file && file.size > MAX_FILE_BYTES ? 'Files must be under 4 MB.' : '')
@@ -37,7 +35,7 @@ function Control({ b, draft }: { b: Block; draft?: unknown }) {
   const value = typeof draft === 'string' ? draft : undefined
   if (b.t === 'drop') {
     return (
-      <select id={id} name={name} required={b.req} defaultValue={value ?? ''} className={inputCls}>
+      <select id={id} name={name} required={b.req} defaultValue={value ?? ''} className={FORM_INPUT}>
         <option value="">Select...</option>
         {b.o?.map((o) => (
           <option key={o.id} value={o.id}>
@@ -47,9 +45,9 @@ function Control({ b, draft }: { b: Block; draft?: unknown }) {
       </select>
     )
   }
-  if (b.t === 'long') return <textarea id={id} name={name} rows={3} required={b.req} defaultValue={value} className={inputCls} />
+  if (b.t === 'long') return <textarea id={id} name={name} rows={4} required={b.req} defaultValue={value} className={`${FORM_INPUT} min-h-24 resize-y`} />
   const type = b.t === 'short' ? 'text' : fieldType(b.t)
-  return <input id={id} name={name} type={type} required={b.req} defaultValue={value} className={inputCls} />
+  return <input id={id} name={name} type={type} required={b.req} defaultValue={value} className={FORM_INPUT} />
 }
 
 function Choices({ b, draft }: { b: Block; draft?: unknown }) {
@@ -62,17 +60,20 @@ function Choices({ b, draft }: { b: Block; draft?: unknown }) {
   }
   return (
     <fieldset ref={(el) => void (el && several && b.req && enforce(el))} onChange={(e) => several && b.req && enforce(e.currentTarget)}>
-      <legend className="block text-sm font-medium text-gray-700">{b.q}</legend>
-      <div className="mt-1 space-y-1.5">
+      <legend className={FORM_LABEL}>
+        {b.q}
+        {b.req && <Star />}
+      </legend>
+      <div className="space-y-1.5">
         {b.o?.map((o) => (
-          <label key={o.id} className="flex items-center gap-2 text-sm text-gray-700">
+          <label key={o.id} className="flex cursor-pointer items-start gap-2.5 text-sm text-gray-800">
             <input
               type={several ? 'checkbox' : 'radio'}
               name={`field_${b.id}`}
               value={o.id}
               required={!several && b.req}
               defaultChecked={checked.includes(o.id)}
-              className="h-4 w-4"
+              className="mt-0.5 h-4 w-4 flex-none accent-[#1a1a1a]"
             />
             {o.name}
           </label>
@@ -82,14 +83,34 @@ function Choices({ b, draft }: { b: Block; draft?: unknown }) {
   )
 }
 
+function Star() {
+  return (
+    <span className="ml-1 text-[#d9453b]" aria-hidden>
+      *
+    </span>
+  )
+}
+
 function Item({ b, draft }: { b: Block; draft?: unknown }) {
   if (b.t === 'text') return <p className="whitespace-pre-line text-sm text-gray-600">{b.q}</p>
   if (b.t === 'one' || b.t === 'many') return <Choices b={b} draft={draft} />
+  // A single checkbox sits beside its own words.
+  if (b.t === 'check') {
+    return (
+      <label className="flex cursor-pointer items-start gap-2.5 text-sm font-medium text-gray-900" htmlFor={`field-${b.id}`}>
+        <Control b={b} draft={draft} />
+        <span>
+          {b.q}
+          {b.req && <Star />}
+        </span>
+      </label>
+    )
+  }
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700" htmlFor={`field-${b.id}`}>
+      <label className={FORM_LABEL} htmlFor={`field-${b.id}`}>
         {b.q}
-        {!b.req && b.t !== 'check' && <span className="font-normal text-gray-400"> (optional)</span>}
+        {b.req && <Star />}
       </label>
       <Control b={b} draft={draft} />
     </div>
@@ -126,7 +147,7 @@ export function FormRenderer({
   return (
     <div
       ref={root}
-      className="space-y-4"
+      className="space-y-5"
       onKeyDown={(e) => {
         const t = e.target as HTMLElement
         if (!last && e.key === 'Enter' && t.tagName === 'INPUT') {
@@ -157,14 +178,14 @@ export function FormRenderer({
         </div>
       )}
       {pages.map((p, i) => (
-        <div key={i} data-page={i} hidden={multi && i !== step} className="space-y-6">
-          {multi && p.title && <h2 className="text-lg font-semibold text-gray-900">{p.title}</h2>}
+        <div key={i} data-page={i} hidden={multi && i !== step} className="space-y-7">
+          {multi && p.title && <h2 className="text-[22px] font-semibold leading-7 text-gray-900 [font-family:var(--font-archivo),sans-serif]">{p.title}</h2>}
           {p.groups
             .filter((g) => g.items.length > 0)
             .map((g, j) => (
               <div key={j}>
-                {g.title && <p className="text-xs font-mono uppercase tracking-wide text-gray-400">{g.title}</p>}
-                <div className={`space-y-4 ${g.title ? 'mt-3' : ''}`}>
+                {g.title && <h3 className="text-lg font-semibold leading-6 text-gray-900 [font-family:var(--font-archivo),sans-serif]">{g.title}</h3>}
+                <div className={`space-y-5 ${g.title ? 'mt-4' : ''}`}>
                   {g.items.map((b) => (
                     <Item key={b.id} b={b} draft={defaultValues?.[`field_${b.id}`]} />
                   ))}
@@ -174,7 +195,7 @@ export function FormRenderer({
         </div>
       ))}
       {multi && (
-        <div className="flex justify-between">
+        <div className="flex justify-between pt-4">
           {step > 0 ? (
             <button type="button" onClick={() => go(step - 1)} className="rounded border border-[#e7e2d3] bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-[#f6f1e4]">
               Back
@@ -189,7 +210,7 @@ export function FormRenderer({
           )}
         </div>
       )}
-      <div hidden={!last} className="space-y-4">
+      <div hidden={!last} className="space-y-5">
         {children}
       </div>
     </div>

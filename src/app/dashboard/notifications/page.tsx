@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { feedTime, groupFeed } from '@/lib/notification-feed'
 import { markAllNotificationsRead, markNotificationUnread } from './actions'
+import { PageFrame } from '@/components/page-frame'
 
 // What each kind of notification looks like: a tinted round icon (same palette as the status pills).
 const ICONS: Record<string, { bg: string; fg: string; path: ReactNode }> = {
@@ -42,19 +43,18 @@ export default async function NotificationsPage() {
   const groups = groupFeed(list)
 
   return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Notifications</h1>
-        </div>
-        {unreadCount > 0 && (
+    <PageFrame
+      title="Notifications"
+      actions={
+        unreadCount > 0 && (
           <form action={markAllNotificationsRead}>
             <button className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-800 hover:border-gray-400">
               Mark all read
             </button>
           </form>
-        )}
-      </div>
+        )
+      }
+    >
 
       {list.length === 0 ? (
         <div className="mt-8 rounded-md border border-dashed border-[#e7e2d3] bg-white p-8 text-center">
@@ -105,6 +105,6 @@ export default async function NotificationsPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageFrame>
   )
 }

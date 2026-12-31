@@ -3,18 +3,24 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
+export type MenuSection = { heading: string; links: { href: string; label: string }[] }
+
+// The icon and name at the bottom of a side menu; clicking it opens account links and Sign out.
+// Used by both the agency side and the team workspace.
 export function ProfileMenu({
-  agencyName,
-  userEmail,
+  name,
+  detail,
+  sections,
   signout,
 }: {
-  agencyName: string
-  userEmail: string
+  name: string
+  detail: string
+  sections: MenuSection[]
   signout: () => void | Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const initial = agencyName.trim().charAt(0).toUpperCase() || '?'
+  const initial = name.trim().charAt(0).toUpperCase() || '?'
 
   useEffect(() => {
     if (!open) return
@@ -29,31 +35,23 @@ export function ProfileMenu({
     <div ref={ref} className="relative">
       {open && (
         <div className="absolute bottom-full left-0 mb-2 w-full border border-[#ece7d8] bg-white shadow-sm">
-          <p className="px-3 pt-3 pb-1 text-xs font-mono uppercase tracking-wide text-gray-400">Billing</p>
-          <Link
-            href="/dashboard/accounts"
-            onClick={() => setOpen(false)}
-            className="block px-3 py-2 text-sm text-gray-700 hover:bg-[#f6f1e4]"
-          >
-            Managed Accounts
-          </Link>
-          <Link
-            href="/dashboard/transactions"
-            onClick={() => setOpen(false)}
-            className="block px-3 py-2 text-sm text-gray-700 hover:bg-[#f6f1e4]"
-          >
-            Transactions
-          </Link>
-          <p className="px-3 pt-3 pb-1 text-xs font-mono uppercase tracking-wide text-gray-400">Account</p>
-          <Link
-            href="/dashboard/settings"
-            onClick={() => setOpen(false)}
-            className="block px-3 py-2 text-sm text-gray-700 hover:bg-[#f6f1e4]"
-          >
-            Agency Details
-          </Link>
+          {sections.map((section) => (
+            <div key={section.heading}>
+              <p className="px-3 pt-3 pb-1 text-xs font-mono uppercase tracking-wide text-gray-400">{section.heading}</p>
+              {section.links.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className="block px-3 py-2 text-sm text-gray-700 hover:bg-[#f6f1e4]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          ))}
           <form action={signout}>
-            <button className="block w-full border-t border-[#ece7d8] px-3 py-2 text-left text-sm text-gray-700 hover:bg-[#f6f1e4]">
+            <button className="block w-full border-t border-[#ece7d8] px-3 py-2 text-left font-sans! text-sm normal-case! tracking-normal! text-gray-700 hover:bg-[#f6f1e4]">
               Sign out
             </button>
           </form>
@@ -68,8 +66,8 @@ export function ProfileMenu({
           {initial}
         </span>
         <div className="min-w-0 flex-1 text-left">
-          <p className="truncate text-sm font-medium text-gray-900">{agencyName}</p>
-          <p className="truncate text-xs text-gray-500">{userEmail}</p>
+          <p className="truncate text-sm font-medium text-gray-900">{name}</p>
+          <p className="truncate text-xs text-gray-500">{detail}</p>
         </div>
       </button>
     </div>

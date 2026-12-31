@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { StatusBadges, planLabel } from '@/components/status-badge'
 import { getCreditsPriceIds } from '@/lib/subscriptions'
+import { PageFrame } from '@/components/page-frame'
 
 const ACTIVE = new Set(['active', 'trialing'])
 // Stripe's own grace period -- a card decline doesn't cancel a subscription
@@ -85,16 +86,7 @@ export default async function AccountsPage() {
     .filter((a) => a.subscriptions.some((s) => s.status && STILL_BILLED.has(s.status)))
 
   return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Managed Accounts</h1>
-        <div className="text-right">
-          <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
-            Total accounts
-          </p>
-          <p className="text-3xl font-semibold text-gray-900">{accountList.length}</p>
-        </div>
-      </div>
+    <PageFrame title="Managed Accounts" fields={[{ label: 'Total accounts', value: accountList.length }]}>
       <p className="mt-1 text-sm text-gray-500">Manage subscriptions and billing.</p>
 
       <div className="mt-10 flex items-baseline justify-between">
@@ -156,6 +148,6 @@ export default async function AccountsPage() {
           })}
         </div>
       )}
-    </div>
+    </PageFrame>
   )
 }

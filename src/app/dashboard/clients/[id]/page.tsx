@@ -8,6 +8,7 @@ import { SubmitButton } from '@/components/submit-button'
 import { listProjectTasksForAgency } from '@/lib/projects'
 import type { AccountFileRow } from '@/components/account-files'
 import { updateClientProfile, setAccountArchived } from '../actions'
+import { PageFrame } from '@/components/page-frame'
 
 const inputCls =
   'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
@@ -67,44 +68,31 @@ export default async function ClientProfilePage({
   }))
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{account.name}</h1>
-            {account.archived && (
-              <span className="rounded border border-[#e7e2d3] bg-white px-2 py-0.5 text-xs text-gray-500">
-                Archived
-              </span>
-            )}
-          </div>
-          {account.website && <p className="mt-1 text-sm text-gray-500">{account.website}</p>}
-        </div>
-        <div className="flex items-center gap-2">
-          <form action={setAccountArchived}>
-            <input type="hidden" name="account_id" value={account.id} />
-            <input type="hidden" name="archived" value={account.archived ? 'false' : 'true'} />
-            <SubmitButton
-              pendingText="Working…"
-              className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {account.archived ? 'Restore client' : 'Archive client'}
-            </SubmitButton>
-          </form>
-          <Link
-            href="/dashboard/clients"
-            className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
+    <PageFrame
+      title={account.name}
+      crumbs={[{ label: 'My Clients', href: '/dashboard/clients' }]}
+      fields={[
+        ...(account.website ? [{ label: 'Website', value: account.website }] : []),
+        ...(account.archived ? [{ label: 'Status', value: 'Archived' }] : []),
+      ]}
+      actions={
+        <form action={setAccountArchived}>
+          <input type="hidden" name="account_id" value={account.id} />
+          <input type="hidden" name="archived" value={account.archived ? 'false' : 'true'} />
+          <SubmitButton
+            pendingText="Working…"
+            className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-700 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Back
-          </Link>
-        </div>
-      </div>
-
+            {account.archived ? 'Restore client' : 'Archive client'}
+          </SubmitButton>
+        </form>
+      }
+    >
       {error && (
         <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
 
-      <div className="mx-auto mt-8 max-w-3xl">
+      <div className="mt-6">
         <p className="text-xs font-mono uppercase tracking-wide text-gray-400">Client profile</p>
         <div className="mt-4 bg-white p-5 rounded-md border border-[#e7e2d3]">
           <LogoUploader accountId={account.id} currentUrl={account.logo_url} />
@@ -179,6 +167,6 @@ export default async function ClientProfilePage({
           </div>
         )}
       </div>
-    </div>
+    </PageFrame>
   )
 }

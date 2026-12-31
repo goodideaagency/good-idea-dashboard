@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { listTransactionsForCustomers } from '@/lib/transactions'
 import { TransactionsTable } from '@/components/transactions-table'
+import { PageFrame } from '@/components/page-frame'
 
 export default async function TransactionsPage() {
   const supabase = await createClient()
@@ -51,16 +52,15 @@ export default async function TransactionsPage() {
   const txns = await listTransactionsForCustomers(customerIds)
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Transactions</h1>
+    <PageFrame title="Transactions">
       <p className="mt-2 text-sm text-gray-500">Every payment across all your accounts.</p>
-      <div className="mt-6 max-w-4xl">
+      <div className="mt-6">
         <TransactionsTable
           txns={txns}
           accountFor={(subId) => (subId ? nameBySub.get(subId) : undefined)}
           emptyText="No payments yet. They'll appear here after the first subscription is charged."
         />
       </div>
-    </div>
+    </PageFrame>
   )
 }

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { listProjectTasksForAgency, listIncompleteForms } from '@/lib/projects'
 import { IncompleteFormsBand, OngoingTiles, ProjectBand } from '@/components/agency-ui'
 import { todayInBusinessTime } from '@/lib/team-projects'
+import { PageFrame } from '@/components/page-frame'
 
 const IN_PROGRESS = new Set(['in progress'])
 const REVIEWING = new Set(['reviewing', 'revising'])
@@ -39,8 +40,7 @@ export default async function DashboardPage() {
   const today = todayInBusinessTime()
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Welcome back, {agencyName}!</h1>
+    <PageFrame title={`Welcome back, ${agencyName}!`}>
 
       {failedAccountNames.length > 0 && (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -57,6 +57,6 @@ export default async function DashboardPage() {
       <ProjectBand title="In Progress" status="in progress" rows={inProgress} today={today} />
       <ProjectBand title="Ready to Review" status="reviewing" rows={reviewing} today={today} />
       <ProjectBand title="Upcoming" status="queue" rows={upcoming} today={today} />
-    </div>
+    </PageFrame>
   )
 }

@@ -192,9 +192,11 @@ export function ConversationPanel({
 
   return (
     <div className={fill ? 'flex min-h-0 flex-1 flex-col' : ''}>
-      <StickToBottom className={fill ? 'min-h-0 flex-1 overflow-y-auto pr-1' : ''}>
+      <StickToBottom className={fill ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5' : ''}>
+      {/* In a full-height pane the newest comments sit just above the writing box. */}
+      <div className={fill ? 'mt-auto' : ''}>
       {visible === 0 ? (
-        <p className="mt-4 text-sm text-gray-500">
+        <p className={fill ? 'text-center text-sm text-gray-500' : 'mt-4 text-sm text-gray-500'}>
           {kind === 'comment' ? 'No comments yet.' : 'No notes yet.'}
         </p>
       ) : (
@@ -207,9 +209,10 @@ export function ConversationPanel({
               <ol className="mt-4 space-y-4">{older.map(renderItem)}</ol>
             </details>
           )}
-          <ol className="mt-4 space-y-4">{recent.map(renderItem)}</ol>
+          <ol className={fill ? 'space-y-5' : 'mt-4 space-y-4'}>{recent.map(renderItem)}</ol>
         </>
       )}
+      </div>
       </StickToBottom>
 
       {canPost && kind === 'comment' && area === 'agency' ? (
@@ -222,7 +225,7 @@ export function ConversationPanel({
           buttonLabel={kind === 'comment' ? 'Post comment' : 'Add note'}
         />
       ) : (
-        <p className="mt-4 text-xs text-gray-500">{readOnlyNote}</p>
+        <p className={fill ? 'border-t border-[#ece7d8] px-6 py-3 text-xs text-gray-500' : 'mt-4 text-xs text-gray-500'}>{readOnlyNote}</p>
       )}
       {afterComposer}
     </div>

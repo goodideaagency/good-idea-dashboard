@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { ONE_TIME_SERVICES } from '@/lib/service-catalog'
 import { listPlansForAgency } from '@/lib/plans'
 import { listPaidProjectOffers } from '@/lib/paid-projects'
+import { PageFrame } from '@/components/page-frame'
 
 function money(cents: number) {
   return `$${(cents / 100).toLocaleString('en-US')}`
@@ -31,9 +32,7 @@ export default async function RequestServicePage() {
   const plans = allPlans.filter((p) => p.creditsPerCycle === 0)
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Start a new project</h1>
-      <p className="mt-1 text-sm text-gray-500">Select a service below to start your new project.</p>
+    <PageFrame title="Start a new project">
 
       <p className="mt-10 text-xs font-mono uppercase tracking-wide text-gray-400">Services</p>
       <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -102,6 +101,6 @@ export default async function RequestServicePage() {
           ))}
         </div>
       )}
-    </div>
+    </PageFrame>
   )
 }

@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getAgencyProject } from '@/lib/projects'
@@ -6,6 +5,8 @@ import { getProjectAnswers, listComments, listProjectFiles } from '@/lib/team-da
 import { serviceLabel } from '@/lib/team-projects'
 import { Clamp } from '@/components/pp/clamp'
 import { ConversationPanel } from '@/components/conversation-panel'
+import { PageFrame } from '@/components/page-frame'
+import { Avatar } from '@/components/team-ui'
 import { AttachmentTile } from '@/components/attachment-tile'
 import { StatusPill } from '@/components/status-pill'
 import { SubmitButton } from '@/components/submit-button'
@@ -57,42 +58,21 @@ export default async function ProjectDetailPage({
     </svg>
   )
   const none = <span className="text-gray-400">None</span>
-  const icon = (path: React.ReactNode) => (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-gray-400" aria-hidden>
-      {path}
-    </svg>
-  )
-  const statusRows = [
-    {
-      label: 'Status',
-      icon: icon(
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
-        </>
-      ),
-      value: <StatusPill status={project.statusLabel} color={project.statusColor} />,
-    },
+  const headerFields = [
     {
       label: 'Owner',
-      icon: icon(
-        <>
-          <circle cx="12" cy="8" r="3.6" />
-          <path d="M5 20c.9-3.8 3.9-5.8 7-5.8s6.1 2 7 5.8" />
-        </>
-      ),
-      value: project.assignees.length > 0 ? project.assignees.join(', ') : none,
+      value:
+        project.assignees.length > 0 ? (
+          <>
+            <Avatar name={project.assignees[0]} size={28} />
+            {project.assignees.join(', ')}
+          </>
+        ) : (
+          none
+        ),
     },
-    {
-      label: 'Due date',
-      icon: icon(
-        <>
-          <rect x="4" y="5" width="16" height="15" rx="1" />
-          <path d="M4 10h16M9 3v4M15 3v4" />
-        </>
-      ),
-      value: project.dueDate ? fmtDate(project.dueDate) : none,
-    },
+    { label: 'Status', value: <StatusPill status={project.statusLabel} color={project.statusColor} /> },
+    { label: 'Due date', value: project.dueDate ? fmtDate(project.dueDate) : none },
   ]
   const metaRows = [
     ...(project.serviceKey ? [{ label: 'Service', value: serviceLabel(project.serviceKey) }] : []),
@@ -102,41 +82,52 @@ export default async function ProjectDetailPage({
   // Question beside answer; under it on a phone or in a narrow column.
   const row = 'grid grid-cols-[200px_minmax(0,1fr)] border-t border-[#f0ece0] py-3 text-sm max-md:grid-cols-1 max-md:gap-1 @max-[520px]:grid-cols-1 @max-[520px]:gap-1'
 
-  return (
-    <div>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{project.name}</h1>
-          <p className="mt-1 text-sm text-gray-500">{project.accountName}</p>
-        </div>
-        <Link
-          href="/dashboard/projects"
-          className="rounded border border-[#e7e2d3] bg-white px-3 py-1.5 text-sm text-gray-800 hover:border-gray-400"
-        >
-          Back to projects
-        </Link>
+  const commentPane = (
+    <>
+      <div className="flex min-h-[52px] flex-none items-center border-b border-[#ece7d8] px-6">
+        <p className="font-mono text-xs uppercase tracking-[.025em] text-gray-400">Comments</p>
       </div>
+      <ConversationPanel
+        projectId={projectId}
+        kind="comment"
+        items={comments}
+        files={files}
+        history={{}}
+        isAdmin={false}
+        canPost={!isComplete}
+        area="agency"
+        fill
+        readOnlyNote="This project is marked complete, so comments are closed. Reopen it if the team needs to pick it back up."
+      />
+      {isComplete && (
+        <form action={reopenProject} className="flex-none border-t border-[#ece7d8] px-6 py-3">
+          <input type="hidden" name="project_id" value={projectId} />
+          <SubmitButton
+            pendingText="Reopening…"
+            className="rounded border border-[#e7e2d3] bg-white px-4 py-1.5 text-sm text-gray-800 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Reopen service
+          </SubmitButton>
+        </form>
+      )}
+    </>
+  )
 
-      {error && <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {saved && !error && <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{saved}</p>}
+  return (
+    <PageFrame
+      title={project.name}
+      crumbs={[
+        { label: 'Projects', href: '/dashboard/projects' },
+        { label: project.accountName, href: `/dashboard/clients/${project.accountId}` },
+      ]}
+      fields={headerFields}
+      side={commentPane}
+    >
+      {error && <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {saved && !error && <p className="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{saved}</p>}
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-5">
-        {/* Details: plain sections you can open and close, no boxes */}
-        <div className="min-w-0 lg:col-span-3">
-          <dl className="bg-[#fbf9f1] px-5 py-1 max-md:px-4">
-            {statusRows.map((r) => (
-              <div key={r.label} className="grid min-h-[52px] grid-cols-[180px_minmax(0,1fr)] items-center border-t border-[#f0ead9] text-sm first:border-t-0 max-md:grid-cols-[110px_minmax(0,1fr)]">
-                <dt className="flex items-center gap-2.5 text-gray-500">
-                  {r.icon}
-                  {r.label}
-                </dt>
-                <dd className="text-gray-900">{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <details open className="group mt-5 border-t border-[#ece7d8] pt-3">
-            <summary className="sticky top-[61px] z-10 -my-1 flex cursor-pointer list-none items-center gap-2 bg-white py-3 lg:top-[var(--banner,0px)] [&::-webkit-details-marker]:hidden">
+          <details open className="group">
+            <summary className="sticky top-[calc(var(--pg-top)+var(--pg-hh))] z-10 -my-1 flex cursor-pointer list-none items-center gap-2 bg-white py-3 [&::-webkit-details-marker]:hidden">
               {caret}
               <span className="text-base font-semibold text-gray-900">Project details</span>
             </summary>
@@ -164,7 +155,7 @@ export default async function ProjectDetailPage({
 
           {clientFiles.length > 0 && (
             <details open className="group mt-6">
-              <summary className="sticky top-[61px] z-10 -my-1 flex cursor-pointer list-none items-center gap-2 bg-white py-3 lg:top-[var(--banner,0px)] [&::-webkit-details-marker]:hidden">
+              <summary className="sticky top-[calc(var(--pg-top)+var(--pg-hh))] z-10 -my-1 flex cursor-pointer list-none items-center gap-2 bg-white py-3 [&::-webkit-details-marker]:hidden">
                 {caret}
                 <span className="text-base font-semibold text-gray-900">Files</span>
                 <span className="text-sm text-gray-500">{clientFiles.length}</span>
@@ -176,37 +167,6 @@ export default async function ProjectDetailPage({
               </div>
             </details>
           )}
-        </div>
-
-        {/* Comments: one pane the full height of the screen, writing box pinned at the bottom */}
-        <div className="flex flex-col lg:sticky lg:top-6 lg:col-span-2 lg:h-[calc(100vh-13rem)] lg:border-l lg:border-[#f0ece0] lg:pl-8">
-          <p className="text-base font-semibold text-gray-900">Comments</p>
-          <ConversationPanel
-            projectId={projectId}
-            kind="comment"
-            items={comments}
-            files={files}
-            history={{}}
-            isAdmin={false}
-            canPost={!isComplete}
-            area="agency"
-            fill
-            readOnlyNote="This project is marked complete, so comments are closed. Reopen it if the team needs to pick it back up."
-          />
-
-          {isComplete && (
-            <form action={reopenProject} className="mt-4 shrink-0 border-t border-[#f0ece0] pt-3">
-              <input type="hidden" name="project_id" value={projectId} />
-              <SubmitButton
-                pendingText="Reopening…"
-                className="rounded border border-[#e7e2d3] bg-white px-4 py-1.5 text-sm text-gray-800 hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Reopen service
-              </SubmitButton>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+    </PageFrame>
   )
 }

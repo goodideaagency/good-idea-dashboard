@@ -12,9 +12,8 @@ import { DraftAutosave } from '@/components/draft-autosave'
 import { DraftRestoredBanner } from '@/components/draft-restored-banner'
 import { SubmitButton } from '@/components/submit-button'
 import { submitServiceRequest } from './actions'
-
-const inputCls =
-  'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
+import { PageFrame } from '@/components/page-frame'
+import { FORM_FILE, FORM_INPUT, FORM_LABEL, FORM_SUBMIT } from '@/lib/form-styles'
 
 export default async function RequestServiceFormPage({
   params,
@@ -57,16 +56,7 @@ export default async function RequestServiceFormPage({
   const canAfford = balance >= service.baseCreditCost
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">{service.label}</h1>
-        <Link
-          href="/dashboard/request"
-          className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
-        >
-          Back
-        </Link>
-      </div>
+    <PageFrame narrow title={service.label} crumbs={[{ label: 'Services', href: '/dashboard/request' }]}>
 
       <p className="mt-2 text-sm text-gray-500">
         Costs <span className="font-semibold text-gray-900">{service.baseCreditCost} credits</span> — you
@@ -76,7 +66,7 @@ export default async function RequestServiceFormPage({
         </Link>
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
+      <div className="mt-6">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {draft && (
           <DraftRestoredBanner kind="service_request" context={draftContext} updatedAt={draft.updatedAt} />
@@ -103,14 +93,14 @@ export default async function RequestServiceFormPage({
             id="request-form"
             action={submitServiceRequest}
             encType="multipart/form-data"
-            className="space-y-4"
+            className="space-y-5"
           >
             <UnsavedFormGuard formId="request-form" />
             <input type="hidden" name="service_key" value={service.key} />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700" htmlFor="account_id">
-                Which client is this for?
+              <label className={FORM_LABEL} htmlFor="account_id">
+                Which client is this for?<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
               </label>
               <select
                 id="account_id"
@@ -124,7 +114,7 @@ export default async function RequestServiceFormPage({
                       ? preselectedAccountId
                       : profiles[0].id
                 }
-                className={inputCls}
+                className={FORM_INPUT}
               >
                 {profiles.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -144,18 +134,18 @@ export default async function RequestServiceFormPage({
             <FormRenderer blocks={blocks} defaultValues={draft?.formEntries}>
               {!genericIntake && !ownUpload && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700" htmlFor="attachment">
-                    Attach a brief or file <span className="font-normal text-gray-400">(optional)</span>
+                  <label className={FORM_LABEL} htmlFor="attachment">
+                    Attach a brief or file
                   </label>
-                  <input id="attachment" name="attachment" type="file" className="mt-1 text-sm text-gray-700" />
+                  <input id="attachment" name="attachment" type="file" className={FORM_FILE} />
                 </div>
               )}
 
               {genericIntake && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700" htmlFor="description">
-                      Describe the work
+                    <label className={FORM_LABEL} htmlFor="description">
+                      Describe the work<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
                     </label>
                     <textarea
                       id="description"
@@ -165,32 +155,34 @@ export default async function RequestServiceFormPage({
                       defaultValue={
                         typeof draft?.formEntries.description === 'string' ? draft.formEntries.description : undefined
                       }
-                      className={inputCls}
+                      className={FORM_INPUT}
                       placeholder="What do you need for this request?"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700" htmlFor="attachment">
-                      Attach a file <span className="font-normal text-gray-400">(optional)</span>
+                    <label className={FORM_LABEL} htmlFor="attachment">
+                      Attach a file
                     </label>
-                    <input id="attachment" name="attachment" type="file" className="mt-1 text-sm text-gray-700" />
+                    <input id="attachment" name="attachment" type="file" className={FORM_FILE} />
                   </div>
                 </>
               )}
 
               <DraftAutosave formId="request-form" kind="service_request" context={draftContext} />
 
-              <SubmitButton
-                disabled={!canAfford}
-                pendingText="Submitting…"
-                className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Start This Service
-              </SubmitButton>
+              <div className="flex justify-end pt-4">
+                <SubmitButton
+                  disabled={!canAfford}
+                  pendingText="Submitting…"
+                  className={FORM_SUBMIT}
+                >
+                  Start This Service
+                </SubmitButton>
+              </div>
             </FormRenderer>
           </form>
         )}
       </div>
-    </div>
+    </PageFrame>
   )
 }

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { setAccountArchived } from './actions'
+import { PageFrame } from '@/components/page-frame'
 
 type AccountRow = {
   id: string
@@ -31,16 +32,7 @@ export default async function ClientsPage() {
   const archivedList = (accounts ?? []).filter((a) => a.archived)
 
   return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">My Clients</h1>
-        <div className="text-right">
-          <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
-            Total clients
-          </p>
-          <p className="text-3xl font-semibold text-gray-900">{accountList.length}</p>
-        </div>
-      </div>
+    <PageFrame title="My Clients" fields={[{ label: 'Total clients', value: accountList.length }]}>
 
       <div className="mt-10 flex items-baseline justify-between">
         <p className="text-xs font-mono uppercase tracking-wide text-gray-400">
@@ -142,6 +134,6 @@ export default async function ClientsPage() {
           </div>
         </details>
       )}
-    </div>
+    </PageFrame>
   )
 }

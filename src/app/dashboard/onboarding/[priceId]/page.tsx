@@ -9,6 +9,8 @@ import { DraftAutosave } from '@/components/draft-autosave'
 import { DraftRestoredBanner } from '@/components/draft-restored-banner'
 import { SubmitButton } from '@/components/submit-button'
 import { submitManagedServiceIntake } from './actions'
+import { PageFrame } from '@/components/page-frame'
+import { FORM_SUBMIT } from '@/lib/form-styles'
 
 // Lands here right after a successful Stripe Checkout for a managed/recurring
 // service -- the in-platform intake form, same Custom-Field-driven pattern as
@@ -45,14 +47,13 @@ export default async function ManagedServiceOnboardingPage({
   const blocks = await getClientForm(service)
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Set up {service.label}</h1>
+    <PageFrame narrow title={`Set up ${service.label}`} crumbs={[{ label: 'Services', href: '/dashboard/request' }]}>
       <p className="mt-1 text-sm text-gray-500">
         Payment received for <span className="font-medium text-gray-700">{account.name}</span> --
         a few quick questions to get this started.
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
+      <div className="mt-6">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {draft && (
           <DraftRestoredBanner
@@ -78,15 +79,17 @@ export default async function ManagedServiceOnboardingPage({
               <DraftAutosave formId="onboarding-form" kind="managed_service_intake" context={draftContext} />
             )}
 
-            <SubmitButton
-              pendingText="Finishing…"
-              className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Finish setup
-            </SubmitButton>
+            <div className="flex justify-end pt-4">
+              <SubmitButton
+                pendingText="Finishing…"
+                className={FORM_SUBMIT}
+              >
+                Finish setup
+              </SubmitButton>
+            </div>
           </FormRenderer>
         </form>
       </div>
-    </div>
+    </PageFrame>
   )
 }

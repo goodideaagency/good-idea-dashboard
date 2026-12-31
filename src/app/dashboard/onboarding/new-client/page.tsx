@@ -2,9 +2,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { SubmitButton } from '@/components/submit-button'
 import { completeNewClientSetup } from './actions'
-
-const inputCls =
-  'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
+import { PageFrame } from '@/components/page-frame'
+import { FORM_INPUT, FORM_LABEL, FORM_SUBMIT } from '@/lib/form-styles'
 
 // The one thing signup deliberately didn't ask for: who is this managed
 // service actually for. Lands here right after payment, before the
@@ -23,38 +22,39 @@ export default async function NewClientSetupPage({
   if (!price_id) redirect('/dashboard')
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Tell us about your client</h1>
+    <PageFrame narrow title="Tell us about your client">
       <p className="mt-1 text-sm text-gray-500">
         Payment received -- just need a couple of details to get this started.
       </p>
 
-      <div className="mt-6 max-w-xl bg-white p-6 rounded-md border border-[#e7e2d3]">
+      <div className="mt-6">
         {error && <p className="mb-4 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-        <form action={completeNewClientSetup} className="space-y-4">
+        <form action={completeNewClientSetup} className="space-y-5">
           <input type="hidden" name="price_id" value={price_id} />
           <div>
-            <label className="block text-sm font-medium text-gray-700" htmlFor="name">
-              Business name
+            <label className={FORM_LABEL} htmlFor="name">
+              Business name<span className="ml-1 text-[#d9453b]" aria-hidden>*</span>
             </label>
-            <input id="name" name="name" type="text" required placeholder="Joe's Plumbing" className={inputCls} />
+            <input id="name" name="name" type="text" required placeholder="Joe's Plumbing" className={FORM_INPUT} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700" htmlFor="website">
-              Website <span className="font-normal text-gray-400">(optional)</span>
+            <label className={FORM_LABEL} htmlFor="website">
+              Website
             </label>
-            <input id="website" name="website" type="text" placeholder="joesplumbing.com" className={inputCls} />
+            <input id="website" name="website" type="text" placeholder="joesplumbing.com" className={FORM_INPUT} />
           </div>
 
-          <SubmitButton
-            pendingText="Continuing…"
-            className="rounded bg-[#f7cf4a] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Continue
-          </SubmitButton>
+          <div className="flex justify-end pt-4">
+            <SubmitButton
+              pendingText="Continuing…"
+              className={FORM_SUBMIT}
+            >
+              Continue
+            </SubmitButton>
+          </div>
         </form>
       </div>
-    </div>
+    </PageFrame>
   )
 }

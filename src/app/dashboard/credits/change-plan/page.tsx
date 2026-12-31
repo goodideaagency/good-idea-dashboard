@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveCreditSubscription } from '@/lib/credits'
@@ -6,6 +5,7 @@ import { listPlansForAgency } from '@/lib/plans'
 import { CreditPlanActions } from '@/components/credit-plan-actions'
 import { SubmitButton } from '@/components/submit-button'
 import { switchCreditPlan, updateCreditPlanCancelation } from '../actions'
+import { PageFrame } from '@/components/page-frame'
 
 function money(cents: number) {
   return `$${(cents / 100).toLocaleString('en-US')}`
@@ -44,18 +44,9 @@ export default async function ChangeCreditPlanPage() {
   const periodEndLabel = activeSub.currentPeriodEnd ? fmtDate(activeSub.currentPeriodEnd) : null
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Change Your Plan</h1>
-        <Link
-          href="/dashboard/credits"
-          className="text-sm text-gray-700 hover:text-gray-900 font-mono uppercase tracking-wide"
-        >
-          Back
-        </Link>
-      </div>
+    <PageFrame title="Change Your Plan" crumbs={[{ label: 'Credits', href: '/dashboard/credits' }]}>
 
-      <div className="mt-6 max-w-2xl">
+      <div className="mt-6">
         <div className="bg-white p-6 rounded-md border border-[#e7e2d3]">
           <p className="text-xs uppercase tracking-wide text-gray-400">Current plan</p>
           <p className="mt-1 text-xl font-semibold text-gray-900">{activeSub.productName ?? 'Agency Support'}</p>
@@ -108,6 +99,6 @@ export default async function ChangeCreditPlanPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageFrame>
   )
 }

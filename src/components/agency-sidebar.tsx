@@ -131,7 +131,15 @@ export function AgencySidebar({
         </Link>
 
         <div className="border-t border-[#ece7d8] pt-4">
-          <ProfileMenu agencyName={agencyName} userEmail={userEmail} signout={signout} />
+          <ProfileMenu
+            name={agencyName}
+            detail={userEmail}
+            signout={signout}
+            sections={[
+              { heading: 'Billing', links: [{ href: '/dashboard/accounts', label: 'Managed Accounts' }, { href: '/dashboard/transactions', label: 'Transactions' }] },
+              { heading: 'Account', links: [{ href: '/dashboard/settings', label: 'Agency Details' }] },
+            ]}
+          />
         </div>
       </aside>
     </>

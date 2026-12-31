@@ -1,0 +1,41 @@
+/* The agency side's page frame. Same measurements as the team project page header
+   (components/pp/pp.generated.css): it stays at the top, and over the first 44px of scrolling the
+   page map and small labels fold away and the title shrinks. */
+.pg { --pg-p: 0; --pg-hh: 90px; --pg-top: 61px; overflow-anchor: none; }
+@media (min-width: 1024px) { .pg { --pg-top: var(--banner, 0px); } }
+
+.pg-head { position: sticky; top: var(--pg-top); z-index: 20; background: #fff; border-bottom: 1px solid #ece7d8; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(14px - 8px * var(--pg-p)) 32px; padding: calc(28px - 16px * var(--pg-p)) 40px calc(16px - 4px * var(--pg-p)); }
+.pg-heading { flex: 1 1 360px; min-width: 0; }
+.pg-crumbs { display: flex; align-items: center; font-size: 13px; line-height: 16px; height: calc(16px * (1 - var(--pg-p))); margin-bottom: calc(8px * (1 - var(--pg-p))); overflow: hidden; opacity: calc(1 - var(--pg-p) * 1.6); white-space: nowrap; }
+.pg-crumbs a { color: #6b7280; }
+.pg-crumbs a:hover { color: #111827; text-decoration: underline; text-underline-offset: 2px; }
+.pg-crumbs .pg-here { color: #6b7280; }
+.pg-crumbs .pg-sep { margin: 0 8px; color: #cfc8b4; }
+.pg-title { font-family: var(--font-archivo), sans-serif; font-weight: 600; font-size: calc(30px - 6px * var(--pg-p)); line-height: calc(36px - 4px * var(--pg-p)); color: #1a1a1a; overflow-wrap: anywhere; }
+.pg-meta { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 48px; padding-bottom: calc(4px * (1 - var(--pg-p))); }
+.pg-fld .pg-k { display: block; font: 400 12px/16px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; height: calc(16px * (1 - var(--pg-p))); opacity: calc(1 - var(--pg-p) * 1.6); overflow: hidden; }
+.pg-fld .pg-v { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: calc(6px * (1 - var(--pg-p))); font-size: 14px; color: #111827; }
+
+.pg-body { padding: 24px 40px 56px; }
+.pg-split { display: flex; align-items: flex-start; }
+.pg-left { flex: 1; min-width: 0; padding: 24px 40px 56px; }
+.pg-side { width: clamp(400px, 28vw, 520px); flex: none; position: sticky; top: calc(var(--pg-top) + var(--pg-hh)); height: calc(100vh - var(--pg-top) - var(--pg-hh)); display: flex; flex-direction: column; border-left: 1px solid #ece7d8; background: #fff; }
+.pg-body > :first-child, .pg-left > :first-child { margin-top: 0; }
+
+@media (max-width: 1023px) {
+  .pg-head { gap: calc(12px * (1 - var(--pg-p))) 24px; padding-left: 16px; padding-right: 16px; }
+  .pg-meta { gap: 12px 28px; }
+  .pg-body { padding: 16px 16px 40px; }
+  .pg-split { flex-direction: column; align-items: stretch; }
+  .pg-left { padding: 16px 16px 24px; }
+  .pg-side { width: auto; position: static; height: auto; min-height: 360px; max-height: 640px; border-left: 0; border-top: 1px solid #ece7d8; }
+}
+
+/* A phone has little room: the fields fold away completely as you scroll, leaving the title. */
+@media (max-width: 767px) {
+  .pg-meta { max-height: calc(140px * (1 - var(--pg-p))); opacity: calc(1 - var(--pg-p) * 1.6); overflow: hidden; padding-bottom: 0; }
+}
+
+/* Form pages: a 592px column in the middle, with the title lined up over it. */
+.pg-narrow .pg-head { padding-left: max(16px, calc((100% - 592px) / 2)); padding-right: max(16px, calc((100% - 592px) / 2)); }
+.pg-narrow .pg-body { max-width: 624px; margin: 0 auto; padding: 24px 16px 96px; }

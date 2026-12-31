@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { updateName, updateEmail, sendPasswordReset } from './actions'
+import { PageFrame } from '@/components/page-frame'
 
 const inputCls =
   'mt-1 w-full border border-[#e7e2d3] px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900'
@@ -26,11 +27,9 @@ export default async function AccountSettingsPage({
   const currentName = (user.user_metadata as { full_name?: string })?.full_name ?? ''
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Account settings</h1>
-      <p className="mt-1 text-sm text-gray-500">Update your name, email, and password.</p>
+    <PageFrame title="Account settings">
 
-      <div className="mx-auto mt-8 max-w-xl space-y-6">
+      <div className="max-w-3xl space-y-6">
         {error && <p className="bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {saved && SAVED_MESSAGES[saved] && (
           <p className="bg-green-50 px-3 py-2 text-sm text-green-700">{SAVED_MESSAGES[saved]}</p>
@@ -88,6 +87,6 @@ export default async function AccountSettingsPage({
           </form>
         </div>
       </div>
-    </div>
+    </PageFrame>
   )
 }

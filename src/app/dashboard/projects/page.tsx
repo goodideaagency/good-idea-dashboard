@@ -4,6 +4,7 @@ import { listProjectTasksForAgency, listIncompleteForms, type ProjectTask } from
 import { CompletedServicesAccordion } from '@/components/completed-services-accordion'
 import { IncompleteFormsBand, OngoingTiles, ProjectBand } from '@/components/agency-ui'
 import { todayInBusinessTime } from '@/lib/team-projects'
+import { PageFrame } from '@/components/page-frame'
 
 const SCOPING = new Set(['scoping'])
 const QUEUE = new Set(['to do', 'queue'])
@@ -46,9 +47,7 @@ export default async function ProjectsPage() {
     completed.length === 0
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Projects</h1>
-      <p className="mt-1 text-sm text-gray-500">Every project task across your accounts.</p>
+    <PageFrame title="Projects">
 
       {failedAccountNames.length > 0 && (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -68,6 +67,6 @@ export default async function ProjectsPage() {
       <ProjectBand title="Queue" status="queue" rows={queue} today={today} />
       <OngoingTiles rows={ongoing} showOwner />
       <CompletedServicesAccordion rows={completed} today={today} />
-    </div>
+    </PageFrame>
   )
 }

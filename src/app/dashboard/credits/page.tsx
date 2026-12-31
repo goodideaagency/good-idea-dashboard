@@ -12,6 +12,7 @@ import {
 import { listPlansForAgency } from '@/lib/plans'
 import { SubmitButton } from '@/components/submit-button'
 import { buyCreditTopup } from './actions'
+import { PageFrame } from '@/components/page-frame'
 
 function money(cents: number, currency: string) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(
@@ -93,14 +94,13 @@ export default async function CreditsPage() {
   const creditPlans = allPlans.filter((p) => p.creditsPerCycle > 0)
 
   return (
-    <div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-gray-900">Credits</h1>
+    <PageFrame title="Credits">
       <p className="mt-2 text-sm text-gray-500">
         Used to request one-time services. Plan credits roll over for 30 days and expire 60 days after
         they&apos;re added. Credit packs marked &quot;never expires&quot; stay until used.
       </p>
 
-      <div className="mt-6 max-w-4xl">
+      <div className="mt-6">
         <div className={`grid grid-cols-1 gap-4 ${activeSub ? 'sm:grid-cols-2' : ''}`}>
           <div className="bg-white p-6 rounded-md border border-[#e7e2d3]">
             <p className="text-xs uppercase tracking-wide text-gray-400">Current balance</p>
@@ -196,6 +196,6 @@ export default async function CreditsPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageFrame>
   )
 }
