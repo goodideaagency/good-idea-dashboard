@@ -9,7 +9,6 @@ import { ProfileMenu } from './profile-menu'
 // The team workspace's side menu, built to the approved design
 // (docs/projects/clickup-replacement/design): Work, Audits (account managers and above), the
 // Agencies tree (agency, then its clients), Notifications and, for admins, the Admin group.
-// Pages that are not built yet show as "Soon" instead of linking to nowhere.
 
 export type NavAgency = { id: string; name: string; accounts: { id: string; name: string }[] }
 
@@ -26,21 +25,11 @@ function Chev({ open }: { open: boolean }) {
   )
 }
 
-function Soon({ label, sub }: { label: string; sub?: boolean }) {
-  return (
-    <span className={`${ITEM} cursor-default text-gray-400 ${sub ? 'pl-7 font-normal' : ''}`} title="Not built yet">
-      {label}
-      <span className="font-mono text-[9px] uppercase tracking-wide">Soon</span>
-    </span>
-  )
-}
-
-const ADMIN_ITEMS: { label: string; href?: string }[] = [
+const ADMIN_ITEMS: { label: string; href: string }[] = [
   { label: 'Team', href: '/team/members' },
   { label: 'Services', href: '/team/services' },
-  { label: 'Products' },
+  { label: 'Products', href: '/team/products' },
   { label: 'Transactions', href: '/team/transactions' },
-  { label: 'Activity log' },
   { label: 'System', href: '/team/system' },
 ]
 
@@ -138,15 +127,11 @@ export function TeamSidebar({
             <Chev open={adminOpen} />
           </button>
           {adminOpen &&
-            ADMIN_ITEMS.map((it) =>
-              it.href ? (
-                <Link key={it.label} href={it.href} className={`${ITEM} pl-7 font-normal ${on(pathname.startsWith(it.href))}`}>
-                  {it.label}
-                </Link>
-              ) : (
-                <Soon key={it.label} label={it.label} sub />
-              )
-            )}
+            ADMIN_ITEMS.map((it) => (
+              <Link key={it.label} href={it.href} className={`${ITEM} pl-7 font-normal ${on(pathname.startsWith(it.href))}`}>
+                {it.label}
+              </Link>
+            ))}
         </>
       )}
     </nav>
