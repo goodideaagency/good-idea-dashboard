@@ -176,7 +176,7 @@ export async function submitServiceRequest(formData: FormData) {
     baseCreditCost: service.baseCreditCost,
   })
 
-  // Files sent with the form stay internal. Never fails the request.
+  // Files sent with the form show under Files on the project. Never fails the request.
   const extra = formData.get('attachment')
   for (const attachment of [...formFiles(formData, fields), ...(extra instanceof File && extra.size > 0 ? [extra] : [])]) {
     await attachIntakeFile({

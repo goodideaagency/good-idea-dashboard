@@ -52,7 +52,6 @@ export default async function RequestServiceFormPage({
   // Services without dedicated intake questions fall back to a plain
   // description + file upload instead of a blank form.
   const genericIntake = questionCount(blocks) === 0
-  const ownUpload = blocks.some((b) => b.t === 'file')
   const canAfford = balance >= service.baseCreditCost
 
   return (
@@ -132,15 +131,6 @@ export default async function RequestServiceFormPage({
             </div>
 
             <FormRenderer blocks={blocks} defaultValues={draft?.formEntries}>
-              {!genericIntake && !ownUpload && (
-                <div>
-                  <label className={FORM_LABEL} htmlFor="attachment">
-                    Attach a brief or file
-                  </label>
-                  <input id="attachment" name="attachment" type="file" className={FORM_FILE} />
-                </div>
-              )}
-
               {genericIntake && (
                 <>
                   <div>

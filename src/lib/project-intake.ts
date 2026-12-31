@@ -129,8 +129,8 @@ export async function linkServiceRequest(input: {
   if (request) await admin.from('projects').update({ service_request_id: request.id }).eq('id', input.projectId)
 }
 
-// An optional file sent along with the form is kept as an INTERNAL file on the project. Returns an error
-// message for the caller to log, or null.
+// A file the agency sends with a form is shared with them and the team, and listed under Files on the
+// project. Returns an error message for the caller to log, or null.
 export async function attachIntakeFile(input: {
   agencyId: string
   projectId: string
@@ -150,7 +150,7 @@ export async function attachIntakeFile(input: {
   const { error } = await admin.from('project_files').insert({
     id: fileId,
     project_id: input.projectId,
-    visibility: 'internal',
+    visibility: 'client',
     file_name: safeFileName(check.fileName),
     size_bytes: input.file.size,
     content_type: check.contentType,

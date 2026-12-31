@@ -91,7 +91,7 @@ export async function submitManagedServiceIntake(formData: FormData) {
     )
   }
 
-  // Files sent with the form stay internal. Never fails the setup.
+  // Files sent with the form show under Files on the project. Never fails the setup.
   for (const file of formFiles(formData, fields)) {
     await attachIntakeFile({
       agencyId: account.agency_id,
