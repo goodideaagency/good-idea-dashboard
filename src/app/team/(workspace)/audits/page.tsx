@@ -1,3 +1,4 @@
+import { PageFrame } from '@/components/page-frame'
 import { redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
 import { listStatuses } from '@/lib/team-data'
@@ -17,9 +18,10 @@ export default async function TeamAuditsPage() {
   const [rows, statuses] = await Promise.all([listAuditRows(today), listStatuses('internal')])
 
   return (
-    <div className="wb wb-work wb-au">
-      <h1>Audits</h1>
-      <AuditBoard rows={rows} today={today} statuses={statuses} />
-    </div>
+    <PageFrame title="Audits">
+      <div className="wb wb-work wb-au">
+        <AuditBoard rows={rows} today={today} statuses={statuses} />
+      </div>
+    </PageFrame>
   )
 }

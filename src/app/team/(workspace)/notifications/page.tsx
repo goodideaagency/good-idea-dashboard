@@ -13,9 +13,5 @@ export default async function TeamNotificationsPage() {
   await wakeDueWork()
   const rows = await listTeamNotifications(ctx.userId, todayInBusinessTime())
 
-  return (
-    <div className="wb wb-work wb-nt">
-      <NotificationBoard rows={rows} now={new Date().toISOString()} types={typesFor(ctx.role)} />
-    </div>
-  )
+  return <NotificationBoard rows={rows} now={new Date().toISOString()} types={typesFor(ctx.role)} />
 }

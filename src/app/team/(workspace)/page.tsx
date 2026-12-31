@@ -1,3 +1,4 @@
+import { PageFrame } from '@/components/page-frame'
 import { redirect } from 'next/navigation'
 import { getTeamContext } from '@/lib/team-auth'
 import { listStatuses, listTeamProjects } from '@/lib/team-data'
@@ -18,9 +19,10 @@ export default async function TeamWorkPage() {
   const items = withoutArchived(projects, archived)
 
   return (
-    <div className="wb wb-work">
-      <h1>Work</h1>
-      <Board items={items} today={todayInBusinessTime()} adsRole={adsRole} variant="work" statuses={[...client, ...internal]} />
-    </div>
+    <PageFrame title="Work">
+      <div className="wb wb-work">
+        <Board items={items} today={todayInBusinessTime()} adsRole={adsRole} variant="work" statuses={[...client, ...internal]} />
+      </div>
+    </PageFrame>
   )
 }

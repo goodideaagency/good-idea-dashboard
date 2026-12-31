@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { boldParts, inTab, notifGroups, notifTime, TYPE_LABEL, type NotifRow, type TeamNotifType } from '@/lib/team-notification-feed'
 import { markAllTeamNotificationsRead, setTeamNotificationRead } from '@/app/team/(workspace)/notifications/actions'
+import { PageFrame } from '@/components/page-frame'
 import { Avatar } from '../team-ui'
 import './board.css'
 import './board.generated.css'
@@ -84,11 +85,15 @@ export function NotificationBoard({ rows, now, types }: { rows: NotifRow[]; now:
   }
 
   return (
-    <>
-      <div className="head">
-        <h1>Notifications</h1>
-        <button type="button" className="btn-s" disabled={unread === 0} onClick={markAll}>Mark all read</button>
-      </div>
+    <PageFrame
+      title="Notifications"
+      actions={
+        <div className="wb wb-nt">
+          <button type="button" className="btn-s" disabled={unread === 0} onClick={markAll}>Mark all read</button>
+        </div>
+      }
+    >
+    <div className="wb wb-work wb-nt">
 
       <div className="tabs">
         <div className="seg">
@@ -186,6 +191,7 @@ export function NotificationBoard({ rows, now, types }: { rows: NotifRow[]; now:
           })}
         </tbody>
       </table>
-    </>
+    </div>
+    </PageFrame>
   )
 }
