@@ -123,7 +123,7 @@ describe('new service and credit project', () => {
       expect(m.subject).toBe('New Service Added: Acme Plumbing - White Label PPC')
       expect(m.html).toContain('Digitac')
       expect(m.html).toContain('dana@digitac.example')
-      expect(m.html).toContain('https://platform.example.com/admin/accounts/acc-1')
+      expect(m.html).toContain('https://platform.example.com/team/accounts/acc-1')
       expect(m.html).toContain('/team/projects/task-9')
     }
   })
@@ -202,7 +202,7 @@ describe('payment failed', () => {
     expect(html).toContain('$1,000.00')
     expect(html).toContain('Acme Plumbing')
     expect(html).toContain('https://invoice.stripe.com/i/abc')
-    expect(html).toContain('https://platform.example.com/admin/agencies/ag-1')
+    expect(html).toContain('https://platform.example.com/team/agencies/ag-1')
   })
 
   it('emails once per invoice, however many times Stripe retries it', async () => {
@@ -276,7 +276,7 @@ describe('new agency', () => {
     })
     expect(subjects()).toEqual([`New Agency Signed Up: Digitac - ${plan.label}`])
     expect(sent[0].html).toContain('rylie@digitac.example')
-    expect(sent[0].html).toContain('https://platform.example.com/admin/agencies/ag-1')
+    expect(sent[0].html).toContain('https://platform.example.com/team/agencies/ag-1')
   })
 
   it('calls an unrecognised price a credit plan', async () => {
@@ -302,7 +302,7 @@ describe('new client', () => {
     })
     expect(subjects()).toEqual(['New Client Added: Acme Plumbing - Digitac'])
     expect(sent[0].html).toContain('https://acme.example')
-    expect(sent[0].html).toContain('https://platform.example.com/admin/accounts/acc-7')
+    expect(sent[0].html).toContain('https://platform.example.com/team/accounts/acc-7')
   })
 })
 
@@ -320,7 +320,7 @@ describe('intake did not reach ClickUp', () => {
     expect(subjects()).toEqual(['Intake Not Synced: Acme Plumbing - White Label PPC'])
     expect(sent[0].html).toContain('ClickUp would not create the internal task.')
     expect(sent[0].html).toContain('Nothing is lost')
-    expect(sent[0].html).toContain('https://platform.example.com/admin/intake-recovery')
+    expect(sent[0].html).toContain('https://platform.example.com/team/intake')
   })
 
   it('two failures on the same submission email once', async () => {

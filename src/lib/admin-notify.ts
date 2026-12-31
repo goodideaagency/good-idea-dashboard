@@ -130,7 +130,7 @@ export async function notifyAdmins(event: AdminEvent): Promise<void> {
       { label: 'Paid', value: event.paid ?? '' },
       { label: 'Requested by', value: event.requestedBy ?? '' },
     ],
-    button: { label: 'View client', path: `/admin/accounts/${event.accountId}` },
+    button: { label: 'View client', path: `/team/accounts/${event.accountId}` },
     link: projectLink(event.projectId),
     // A double-submitted request creates one project, so its id is a safe "same request" key.
     // Without one, no de-duplication.
@@ -156,7 +156,7 @@ export async function notifyNewClient(input: {
       { label: 'Agency', value: input.agencyName },
       { label: 'Added by', value: input.addedBy ?? '' },
     ],
-    button: { label: 'View client', path: `/admin/accounts/${input.accountId}` },
+    button: { label: 'View client', path: `/team/accounts/${input.accountId}` },
     dedupeKey: `client_added:${input.accountId}`,
   })
 }
@@ -187,7 +187,7 @@ export async function notifyIntakeFailed(input: {
       { label: 'Status', value: "The agency's answers are saved in Intake Recovery. Nothing is lost." },
       { label: 'Submitted by', value: input.submittedBy ?? '' },
     ],
-    button: { label: 'Open Intake Recovery', path: '/admin/intake-recovery' },
+    button: { label: 'Open Intake Recovery', path: '/team/intake' },
     dedupeKey: input.submissionId ? `intake_failed:${input.submissionId}` : undefined,
   })
 }
@@ -217,7 +217,7 @@ export async function notifyCreditsBlocked(input: {
       { label: 'Credits available', value: String(input.creditsAvailable) },
       { label: 'Requested by', value: input.requestedBy ?? '' },
     ],
-    button: { label: 'View agency', path: `/admin/agencies/${input.agencyId}` },
+    button: { label: 'View agency', path: `/team/agencies/${input.agencyId}` },
     dedupeKey: `credits_blocked:${input.agencyId}:${input.serviceKey}:${day}`,
   })
 }
@@ -271,7 +271,7 @@ export async function notifyPaymentFailed(input: {
         { label: 'Amount', value: money(input.amountCents, input.currency) },
         { label: 'Attempt', value: input.attemptCount ? String(input.attemptCount) : '' },
       ],
-      button: { label: 'View agency', path: `/admin/agencies/${ctx.agencyId}` },
+      button: { label: 'View agency', path: `/team/agencies/${ctx.agencyId}` },
       link: input.hostedInvoiceUrl ? { label: 'Open the invoice in Stripe', url: input.hostedInvoiceUrl } : undefined,
       // One email per failed invoice, however many times Stripe retries it.
       dedupeKey: `payment_failed:${input.invoiceId}`,
@@ -307,7 +307,7 @@ export async function notifySubscriptionEnding(input: {
         { label: 'Service', value: ctx.serviceTitle },
         { label: input.kind === 'cancellation_scheduled' ? 'Service ends' : 'Ended', value: ends },
       ],
-      button: { label: 'View agency', path: `/admin/agencies/${ctx.agencyId}` },
+      button: { label: 'View agency', path: `/team/agencies/${ctx.agencyId}` },
       dedupeKey: `${input.kind}:${input.stripeSubscriptionId}:${input.endsAt ?? ''}`,
     })
   } catch (err) {
@@ -336,7 +336,7 @@ export async function notifyNewAgency(input: {
       { label: 'Owner email', value: input.ownerEmail ?? '' },
       { label: 'Plan', value: plan },
     ],
-    button: { label: 'View agency', path: `/admin/agencies/${input.agencyId}` },
+    button: { label: 'View agency', path: `/team/agencies/${input.agencyId}` },
     dedupeKey: `agency_signup:${input.agencyId}`,
   })
 }

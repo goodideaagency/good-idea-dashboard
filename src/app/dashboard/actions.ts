@@ -9,6 +9,7 @@ import { stripe } from '@/lib/stripe'
 import { ensureAgencyStripeCustomer } from '@/lib/subscriptions'
 import { getActiveCreditSubscription } from '@/lib/credits'
 import { IMPERSONATION_COOKIE } from '@/lib/impersonation'
+import { isActiveStaff } from '@/lib/team-staff'
 
 // Ends an admin's impersonation session and logs them back into their own
 // admin account. The cookie only carries an opaque token -- the admin's
@@ -50,7 +51,11 @@ export async function returnToAdmin() {
   })
   if (verifyError) redirect('/admin/login')
 
-  redirect('/admin')
+  // Back to the team workspace if that is where they work.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  redirect((await isActiveStaff(user?.id)) ? '/team' : '/admin')
 }
 
 // Adds a service (subscription) for the logged-in agency and sends them to

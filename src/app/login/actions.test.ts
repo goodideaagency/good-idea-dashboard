@@ -25,12 +25,15 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 const adminEmail = 'boss@itsgoodidea.example'
 vi.mock('@/lib/admin-auth', () => ({ isAdmin: async (e?: string) => e === adminEmail }))
+let onTeam = false
+vi.mock('@/lib/team-staff', () => ({ isActiveStaff: async () => onTeam }))
 
 import { login } from './actions'
 
 beforeEach(() => {
   signInError = null
   userEmail = 'person@agency.example'
+  onTeam = false
 })
 
 function form(fields: Record<string, string>) {
@@ -68,6 +71,12 @@ describe('login: where a person lands after signing in', () => {
   it('admins still land in the admin area, whatever the destination says', async () => {
     userEmail = 'boss@itsgoodidea.example'
     expect(await destination({ next: '/dashboard/projects/abc' })).toBe('/admin')
+  })
+
+  it('our own team lands in the team workspace', async () => {
+    onTeam = true
+    userEmail = 'boss@itsgoodidea.example'
+    expect(await destination({ next: '/dashboard/projects/abc' })).toBe('/team')
   })
 
   it('a wrong password returns to login and keeps the destination', async () => {

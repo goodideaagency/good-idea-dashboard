@@ -5,13 +5,13 @@ import { todayInBusinessTime } from '@/lib/team-projects'
 import { openableScope } from '@/lib/team-scope'
 import { wakeDueWork } from '@/lib/wake'
 import { getAgencyBilling, getAgencyPeople } from '@/lib/team-agency'
-import { getAdminRole } from '@/lib/admin-auth'
 import { formatMoney } from '@/lib/mrr'
-import { impersonateUser, sendLoginLink } from '@/app/admin/(dashboard)/actions'
+import { getAccountServices } from '@/lib/team-admin'
+import { viewAsAgency } from '../actions'
 import { archiveAgency } from '../../archived/actions'
 import { setAgencyAccountManager } from '../../actions'
 import { AgencyShell } from '@/components/wb/agency-header'
-import { AgencySections } from '@/components/wb/agency-sections'
+import { AccountSections, AgencySections } from '@/components/wb/agency-sections'
 import { Board } from '@/components/wb/board'
 
 // One agency, built to the Agency page mockup.
@@ -41,10 +41,11 @@ export default async function TeamAgencyPage({
   const account = myAccounts.find((c) => c.id === sp.account) ?? null
   const projects = allProjects.filter((p) => p.agency_id === agencyId)
 
-  const [people, billing, liveAdmin] = await Promise.all([
+  // On one account, a Super Admin sees its services; on the agency, its billing and logins.
+  const [people, billing, services] = await Promise.all([
     getAgencyPeople(agencyId, myAccounts.map((c) => c.id), projects),
     isAdminRole ? getAgencyBilling(agencyId) : null,
-    isAdminRole ? getAdminRole(ctx.email) : null,
+    isAdminRole && account ? getAccountServices(account.id) : null,
   ])
 
   const owners = new Map<string, string>()
@@ -60,9 +61,9 @@ export default async function TeamAgencyPage({
       adsManagers={people.adsManagers}
       canAssign={isAdminRole}
       showAds={!adsRole}
-      viewAsUserId={liveAdmin ? (billing?.logins[0]?.userId ?? null) : null}
+      viewAsUserId={billing?.logins.find((l) => !l.team)?.userId ?? null}
       setManager={setAgencyAccountManager}
-      viewAs={impersonateUser}
+      viewAs={viewAsAgency}
     >
       <Board
         items={projects}
@@ -73,7 +74,10 @@ export default async function TeamAgencyPage({
         statuses={[...client, ...internal]}
         owners={[...owners].map(([id, name]) => ({ id, name }))}
       />
-      {billing && (
+      {account && services && (
+        <AccountSections key={account.id} account={{ id: account.id, name: account.name }} services={services} />
+      )}
+      {billing && !account && (
         <AgencySections
           agencyId={agency.id}
           agencyName={agency.name}
@@ -84,11 +88,12 @@ export default async function TeamAgencyPage({
               ? `${billing.nextExpiry.credits} credits on ${new Date(billing.nextExpiry.on).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' })}`
               : null,
             stripeCustomerId: billing.stripeCustomerId,
+            creditPlans: billing.creditPlans,
             logins: billing.logins,
           }}
-          canAct={!!liveAdmin}
+          accounts={myAccounts.map((c) => ({ id: c.id, name: c.name }))}
           archived={agency.archived}
-          sendLink={sendLoginLink}
+          viewAs={viewAsAgency}
           archive={archiveAgency}
         />
       )}

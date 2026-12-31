@@ -5,6 +5,8 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { calculateMrrCents } from '@/lib/mrr'
 import { getAgencyCreditBalance } from '@/lib/credits'
+import { getCreditsPriceIds } from '@/lib/subscriptions'
+import { isAdmin } from '@/lib/admin-auth'
 import type { TeamProject } from '@/lib/team-projects'
 
 export type Person = { id: string; name: string; role: 'admin' | 'account_manager' | 'ads_manager' }
@@ -46,17 +48,28 @@ export async function getAgencyBilling(agencyId: string) {
   const db = createAdminClient()
   const [agencyRes, subsRes, nextRes, memberRes, credits] = await Promise.all([
     db.from('agencies').select('stripe_customer_id').eq('id', agencyId).maybeSingle(),
-    db.from('subscriptions').select('status, amount_cents, interval').eq('agency_id', agencyId),
+    db.from('subscriptions').select('status, amount_cents, interval, account_id, product_name, stripe_price_id').eq('agency_id', agencyId),
     db.from('credit_grants').select('remaining, expires_at').eq('agency_id', agencyId).gt('remaining', 0).gt('expires_at', new Date().toISOString()).order('expires_at').limit(1),
     db.from('agency_users').select('user_id').eq('agency_id', agencyId),
     getAgencyCreditBalance(agencyId),
   ])
 
-  const logins: { userId: string; email: string }[] = []
-  for (const m of memberRes.data ?? []) {
-    const { data } = await db.auth.admin.getUserById(m.user_id)
-    if (data.user?.email) logins.push({ userId: m.user_id, email: data.user.email })
+  const userIds = (memberRes.data ?? []).map((m) => m.user_id as string)
+  const staffRes = userIds.length ? await db.from('staff').select('user_id').in('user_id', userIds) : { data: [] }
+  const staffIds = new Set((staffRes.data ?? []).map((s) => s.user_id as string))
+  const logins: { userId: string; email: string; team: boolean }[] = []
+  for (const userId of userIds) {
+    const { data } = await db.auth.admin.getUserById(userId)
+    const email = data.user?.email
+    if (email) logins.push({ userId, email, team: staffIds.has(userId) || (await isAdmin(email)) })
   }
+
+  // A credit plan belongs to the agency, not to one account, so it shows here or nowhere.
+  const unlinked = (subsRes.data ?? []).filter((s) => !s.account_id && s.stripe_price_id)
+  const creditPrices = unlinked.length ? await getCreditsPriceIds(unlinked.map((s) => s.stripe_price_id as string)) : new Set<string>()
+  const creditPlans = unlinked
+    .filter((s) => creditPrices.has(s.stripe_price_id as string))
+    .map((s) => ({ name: (s.product_name as string | null) ?? '—', status: (s.status as string | null) ?? 'none' }))
 
   // Credits set to never expire are stored with a date far in the future.
   const next = nextRes.data?.[0]
@@ -67,6 +80,7 @@ export async function getAgencyBilling(agencyId: string) {
     credits,
     nextExpiry,
     stripeCustomerId: (agencyRes.data?.stripe_customer_id as string | null) ?? null,
+    creditPlans,
     logins,
   }
 }

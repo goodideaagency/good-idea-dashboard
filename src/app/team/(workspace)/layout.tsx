@@ -6,6 +6,7 @@ import { listTeamProjects, listVisibleAccounts, listVisibleAgencies } from '@/li
 import { listArchivedIds } from '@/lib/team-archive'
 import { openableScope, withoutArchived } from '@/lib/team-scope'
 import { unreadTeamNotifications } from '@/lib/team-notifications'
+import { countPendingIntake } from '@/lib/team-admin'
 import { teamSignout } from '../login/actions'
 
 // Everything under /team (except the login page) needs a signed-in, active team member.
@@ -19,6 +20,7 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
   ])
   const { agencies, accounts } = openableScope(granted, grantedAccounts, withoutArchived(projects, archived))
   const unread = await unreadTeamNotifications(ctx.userId, new Set(projects.map((p) => p.id)))
+  const pendingIntake = ctx.role === 'admin' ? await countPendingIntake() : 0
   const tree = agencies
     .filter((a) => !a.archived)
     .map((a) => ({
@@ -29,7 +31,7 @@ export default async function TeamWorkspaceLayout({ children }: { children: Reac
 
   return (
     <div className="min-h-screen lg:flex">
-      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} agencies={tree} unread={unread} signout={teamSignout} />
+      <TeamSidebar name={ctx.displayName} roleLabel={ROLE_LABEL[ctx.role]} role={ctx.role} agencies={tree} unread={unread} pendingIntake={pendingIntake} signout={teamSignout} />
       <TeamMain>{children}</TeamMain>
     </div>
   )

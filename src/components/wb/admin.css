@@ -1,0 +1,42 @@
+/* The Super Admin screens carried over from the old admin, in the team workspace's design. */
+.wb.wb-adm table { margin-top: 24px; }
+.wb.wb-adm .cards + table, .wb.wb-adm .cards + .bar { margin-top: 24px; }
+.wb.wb-adm div.card { cursor: default; }
+.wb.wb-adm div.card:hover { background: #F5EFE2; }
+.wb.wb-adm .bar { display: flex; justify-content: flex-end; gap: 8px; }
+.wb.wb-adm .bar + table { margin-top: 8px; }
+.wb.wb-adm thead th, .wb.wb-svc thead th { height: 44px; padding: 0 20px; border: 0; border-bottom: 1px solid #ece7d8; font: 400 12px var(--font-jetbrains), monospace; text-transform: uppercase; letter-spacing: .025em; color: #9ca3af; text-align: left; }
+.wb.wb-adm th.r, .wb.wb-svc th.r, .wb.wb-svc td.r { text-align: right; }
+
+.wb .btn-line { border: 1px solid #e7e2d3; border-radius: 4px; background: #fff; color: #111827; padding: 7px 14px; font: 600 12px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; cursor: pointer; }
+.wb .btn-line:hover { background: #f6f1e4; }
+.wb .btn-line.danger { color: #b42318; border-color: #f0c9c5; }
+.wb .btn-line.danger:hover { background: #fdf1f0; }
+.wb .btn-line:disabled { opacity: .6; cursor: default; }
+.wb .btn-new { border: 0; border-radius: 4px; background: #f7cf4a; color: #000; padding: 10px 16px; font: 600 12px var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: .025em; cursor: pointer; }
+
+.wb .pill.l.red { color: #a8322a; background: #fdecea; box-shadow: inset 0 0 0 1px #f6cdc9; }
+.wb .note-ok { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; background: #1a1a1a; color: #fff; padding: 10px 16px; font-size: 13px; border-radius: 4px; }
+
+/* An account's services, inside an agency page section. */
+.wb.wb-svc .svc { padding: 16px 0 8px; border-top: 1px solid #f0ead9; }
+.wb.wb-svc .svc:first-child { border-top: 0; padding-top: 0; }
+.wb.wb-svc .svch { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wb.wb-svc .svch .nm { font-weight: 600; color: #111827; }
+.wb.wb-svc .svch .sp { flex: 1; }
+.wb.wb-svc .sid { font: 400 12px var(--font-jetbrains), ui-monospace, monospace; color: #9ca3af; margin-top: 4px; }
+.wb.wb-svc .svc table { width: 100%; margin-top: 8px; border-collapse: collapse; }
+.wb.wb-svc .svc thead th { padding: 0 12px 0 0; height: 36px; }
+.wb.wb-svc .svc td { padding: 0 12px 0 0; height: 40px; border-bottom: 1px solid #f7f3e8; }
+.wb.wb-svc .empty { color: #9ca3af; padding: 8px 0; }
+
+/* Forms that never became a project. */
+.wb.wb-adm .rec { border-bottom: 1px solid #ece7d8; padding: 20px 0; }
+.wb.wb-adm .rec:first-child { padding-top: 0; }
+.wb.wb-adm .rech { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.wb.wb-adm .rec .nm { font-weight: 600; color: #111827; }
+.wb.wb-adm .rec .when { font-size: 13px; color: #9ca3af; margin-top: 2px; }
+.wb.wb-adm .rec dl { margin-top: 12px; display: grid; gap: 8px; }
+.wb.wb-adm .rec dt { font-size: 12px; color: #6b7280; }
+.wb.wb-adm .rec dd { color: #111827; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wb.wb-adm .nothing { padding: 40px 0; text-align: center; color: #9ca3af; }

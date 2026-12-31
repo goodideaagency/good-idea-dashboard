@@ -30,6 +30,7 @@ const ADMIN_ITEMS: { label: string; href: string }[] = [
   { label: 'Services', href: '/team/services' },
   { label: 'Products', href: '/team/products' },
   { label: 'Transactions', href: '/team/transactions' },
+  { label: 'Intake recovery', href: '/team/intake' },
   { label: 'System', href: '/team/system' },
 ]
 
@@ -39,6 +40,7 @@ export function TeamSidebar({
   role,
   agencies,
   unread,
+  pendingIntake,
   signout,
 }: {
   name: string
@@ -46,6 +48,7 @@ export function TeamSidebar({
   role: 'admin' | 'account_manager' | 'ads_manager'
   agencies: NavAgency[]
   unread: number
+  pendingIntake: number
   signout: () => void | Promise<void>
 }) {
   const pathname = usePathname()
@@ -66,7 +69,7 @@ export function TeamSidebar({
   const nav = (
     <nav className="mt-8 grid gap-1">
       {role === 'admin' && (
-        <Link href="/admin/new-agency" className="mb-3 block rounded bg-[#f7cf4a] px-3 py-2.5 text-center font-mono text-sm font-semibold uppercase tracking-[.025em] text-black hover:brightness-95">
+        <Link href="/team/agencies?new=1" className="mb-3 block rounded bg-[#f7cf4a] px-3 py-2.5 text-center font-mono text-sm font-semibold uppercase tracking-[.025em] text-black hover:brightness-95">
           + New agency
         </Link>
       )}
@@ -79,10 +82,14 @@ export function TeamSidebar({
         </Link>
       )}
 
-      <button type="button" onClick={() => setAgenciesOpen((o) => !o)} aria-expanded={agenciesOpen} className={`${ITEM} w-full ${on(pathname === '/team/agencies')}`} style={PLAIN}>
-        <span>Agencies</span>
-        <Chev open={agenciesOpen} />
-      </button>
+      <div className={`${ITEM} ${on(pathname === '/team/agencies')}`}>
+        <Link href="/team/agencies" className="min-w-0 flex-1">
+          Agencies
+        </Link>
+        <button type="button" aria-label={`${agenciesOpen ? 'Hide' : 'Show'} agencies`} aria-expanded={agenciesOpen} onClick={() => setAgenciesOpen((o) => !o)} style={PLAIN} className="-mr-2 flex-none p-2">
+          <Chev open={agenciesOpen} />
+        </button>
+      </div>
       {agenciesOpen &&
         agencies.map((a, i) => {
           const isOpen = toggled[a.id] ?? (pathname.startsWith('/team/agencies/') ? pathname.includes(a.id) : i === 0)
@@ -129,7 +136,8 @@ export function TeamSidebar({
           {adminOpen &&
             ADMIN_ITEMS.map((it) => (
               <Link key={it.label} href={it.href} className={`${ITEM} pl-7 font-normal ${on(pathname.startsWith(it.href))}`}>
-                {it.label}
+                <span>{it.label}</span>
+                {it.href === '/team/intake' && pendingIntake > 0 && <span className="text-[13px] font-semibold text-gray-900">{pendingIntake}</span>}
               </Link>
             ))}
         </>

@@ -120,7 +120,7 @@ export function AgencyShell({
                 <div className="v">
                   <span className="stack">{adsManagers.map((p) => <span key={p.id} className="av"><Avatar name={p.name} size={28} /></span>)}</span>
                   <span>{adsManagers.length}</span>
-                  {canAssign && <span className="nolink" title="The Team page is not built yet">Manage</span>}
+                  {canAssign && <Link href="/team/members">Manage</Link>}
                 </div>
               </div>
             )}
