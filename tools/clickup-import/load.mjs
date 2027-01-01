@@ -5,6 +5,7 @@
 //   node tools/clickup-import/load.mjs --snapshot s.json --manifest m.json \
 //     --staff "Full Name:account_manager:login,Other Name:ads_manager:login" [--archive "A,B"] \
 //     [--shared-login "ClickUp name of the one login everything is posted from"]
+//     [--shared-owner "Team member who takes over open work assigned to that login"]
 //     [--target <project ref>] [--existing-only]
 //   node tools/clickup-import/load.mjs --manifest m.json --undo
 //
@@ -126,6 +127,9 @@ async function load() {
     if (missing.length) throw new Error(`Nothing was loaded. Not in the database: ${missing.join(', ')}`)
   }
 
+  const sharedOwner = args['shared-owner'] ? staff.get(String(args['shared-owner']).toLowerCase()) : null
+  if (args['shared-owner'] && (!sharedOwner || !args['shared-login'])) throw new Error('--shared-owner needs --shared-login and a name from --staff')
+
   const nameOf = (name) => (name === args['shared-login'] ? 'Good Idea team' : name)
   const staff = await ensureStaff(spec)
   const manager = [...staff.values()].find((s) => s.role === 'account_manager')
@@ -201,6 +205,9 @@ async function load() {
         }
 
         if (p.answers.length) await must(db.from('project_intake').upsert({ project_id: pr.id, answers: p.answers }), `${where} answers`)
+
+        if (sharedOwner && p.clientStatus !== 'complete' && !p.internalAssignees.some((n) => staff.has(String(n).toLowerCase()))
+          && p.internalAssignees.includes(args['shared-login'])) p.internalAssignees = [sharedOwner.name]
 
         // Work given to the shared login, or to someone who is not on the team here, would sit with no owner.
         if (p.clientStatus !== 'complete' && !p.internalAssignees.some((n) => staff.has(String(n).toLowerCase()))) {
