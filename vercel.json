@@ -7,6 +7,10 @@
     {
       "path": "/api/health/run?tier=daily",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/team/daily",
+      "schedule": "0 11 * * *"
     }
   ]
 }

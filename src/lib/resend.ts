@@ -9,6 +9,8 @@ export async function sendNotificationEmail(
   bodyHtml: string,
   fromName?: string
 ): Promise<boolean> {
+  // Made-up test logins (the reserved .invalid domain) can never receive mail. Count them as handled.
+  if (/\.invalid$/i.test(to.trim())) return true
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.RESEND_FROM_EMAIL
   if (!apiKey || !from) return false

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getTeamContext } from '@/lib/team-auth'
 import { finishCycle } from '@/lib/work-cycle'
 import { notifyAgency } from '@/lib/project-notify'
+import { sendTeamEmailsSoon } from '@/lib/team-emails'
 
 // Every change here goes through the signed-in person's own session, so the database rules
 // (migrations 0026 and 0027) decide whether it is allowed. These actions only tidy the input
@@ -207,6 +208,7 @@ export async function setClientAssignee(formData: FormData) {
   const raw = formData.get('assignee_id')
   const who = raw === '' ? null : uuid(raw)
   if (raw !== '' && !who) backToProject(id, { error: 'Pick a team member.' })
+  sendTeamEmailsSoon()
   await updateProject(id, { client_assignee: who }, 'Client-facing person updated.')
 }
 
@@ -229,6 +231,7 @@ export async function addInternalAssignee(formData: FormData) {
     .from('project_internal_assignees')
     .upsert({ project_id: id, staff_user_id: who, assigned_by: ctx.userId }, { onConflict: 'project_id,staff_user_id', ignoreDuplicates: true })
   if (error) backToProject(id, { error: error.message.includes('row-level security') ? REFUSED : error.message })
+  sendTeamEmailsSoon()
   backToProject(id, { saved: 'Added to the internal work.' })
 }
 
@@ -292,6 +295,7 @@ export async function createProject(formData: FormData) {
         : (error?.message ?? 'Could not create the project.')
     )
   }
+  sendTeamEmailsSoon()
   revalidatePath('/team', 'layout')
   redirect(`/team/projects/${data!.id}?saved=${encodeURIComponent('Project created.')}`)
 }

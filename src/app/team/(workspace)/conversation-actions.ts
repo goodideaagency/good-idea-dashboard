@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { notifyAgency } from '@/lib/project-notify'
+import { sendTeamEmailsSoon } from '@/lib/team-emails'
 import { maskSensitive, MASK_WARNING } from '@/lib/sensitive'
 import { MAX_BODY_CHARS } from '@/lib/rich-text'
 import { buildStoragePath, validateUpload } from '@/lib/files'
@@ -92,6 +93,8 @@ export async function postItem(input: {
   if (input.kind === 'comment' && row.author_kind === 'staff') {
     await notifyAgency(input.projectId, { kind: 'comment', actor: row.author_name ?? 'The Good Idea team', text: cleaned.body })
   }
+  // An agency's comment alerts the team (the database decides who).
+  if (input.kind === 'comment' && row.author_kind === 'agency') sendTeamEmailsSoon()
 
   revalidateAll()
   return { ok: true, id: row.id, warning: cleaned.masked > 0 ? MASK_WARNING : undefined }

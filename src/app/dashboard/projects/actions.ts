@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAgencyProject } from '@/lib/projects'
+import { sendTeamEmailsSoon } from '@/lib/team-emails'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -55,6 +56,7 @@ export async function reopenProject(formData: FormData) {
       .eq('internal_status_id', complete.id)
   }
 
+  sendTeamEmailsSoon()
   revalidatePath(`/dashboard/projects/${projectId}`)
   revalidatePath('/dashboard/projects')
   revalidatePath('/dashboard')

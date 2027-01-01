@@ -1,3 +1,4 @@
+import { sendTeamEmailsSoon } from '@/lib/team-emails'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildStoragePath, safeFileName, validateUpload } from '@/lib/files'
 import type { ServiceField } from '@/lib/service-forms'
@@ -100,6 +101,7 @@ export async function createIntakeProject(input: IntakeProjectInput): Promise<Ok
     await admin.from('projects').delete().eq('id', project.id)
     return { ok: false }
   }
+  sendTeamEmailsSoon()
   return { ok: true, id: project.id as string }
 }
 
