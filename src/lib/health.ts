@@ -254,6 +254,14 @@ const CHECKS: Check[] = [
           `${count} notification batch(es) are more than ${STUCK_BATCH_MINUTES} minutes overdue and still unsent`
         )
       }
+      const { count: unsent, error: queueError } = await createAdminClient()
+        .from('client_email_queue')
+        .select('notification_id', { count: 'exact', head: true })
+        .is('done_at', null)
+        .lte('created_at', new Date(Date.now() - 60 * 60_000).toISOString())
+        .gte('created_at', new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString())
+      if (queueError) throw new Error(queueError.message)
+      if (unsent) throw new Error(`${unsent} client email(s) have not been accepted for over an hour`)
       return 'nothing overdue'
     },
   },

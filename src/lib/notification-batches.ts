@@ -1,7 +1,6 @@
 import { createAdminClient } from './supabase/admin'
 import { scheduleFlush } from './qstash'
-import { sendNotificationEmail } from './resend'
-import { summarize, renderNotificationEmail } from './email-format'
+import { summarize } from './email-format'
 
 export type BatchItem = {
   type: string // 'comment' | 'taskStatusUpdated' | 'taskDueDateUpdated' | 'taskAttachmentUpdated'
@@ -21,135 +20,79 @@ const FIELD_CHANGE_WINDOW_SECONDS = 60 * 60
 // Adds a change to a task's open batch (comment or field_change), creating a
 // new one -- and scheduling its flush -- if none is currently open. The
 // window is fixed at open time (not a sliding debounce), so a task with
-// continuous activity still flushes on schedule instead of never.
+// continuous activity still flushes on schedule instead of never. The database
+// does it in one step (migration 0054), so simultaneous changes are all kept.
 export async function recordChange(
   accountId: string,
   taskId: string,
   category: 'comment' | 'field_change',
   item: BatchItem
 ): Promise<void> {
-  const admin = createAdminClient()
-
-  const { data: existing } = await admin
-    .from('notification_batches')
-    .select('id, items')
-    .eq('task_id', taskId)
-    .eq('category', category)
-    .is('sent_at', null)
-    .maybeSingle()
-
-  if (existing) {
-    await admin
-      .from('notification_batches')
-      .update({ items: [...(existing.items as BatchItem[]), item] })
-      .eq('id', existing.id)
-    return
-  }
-
   const windowSeconds = category === 'comment' ? COMMENT_WINDOW_SECONDS : FIELD_CHANGE_WINDOW_SECONDS
-  const firesAt = new Date(Date.now() + windowSeconds * 1000).toISOString()
-
-  const { data: created, error } = await admin
-    .from('notification_batches')
-    .insert({ account_id: accountId, task_id: taskId, category, items: [item], fires_at: firesAt })
-    .select('id')
-    .single()
-
-  if (error) {
-    // Lost the race against a concurrent webhook event opening the same
-    // batch -- fall back to appending to whatever it created.
-    const { data: raceWinner } = await admin
-      .from('notification_batches')
-      .select('id, items')
-      .eq('task_id', taskId)
-      .eq('category', category)
-      .is('sent_at', null)
-      .maybeSingle()
-    if (raceWinner) {
-      await admin
-        .from('notification_batches')
-        .update({ items: [...(raceWinner.items as BatchItem[]), item] })
-        .eq('id', raceWinner.id)
-    }
-    return
-  }
-
-  if (created) await scheduleFlush(created.id, windowSeconds)
+  const { data: toSchedule, error } = await createAdminClient().rpc('add_notification_change', {
+    p_account: accountId,
+    p_task: taskId,
+    p_category: category,
+    p_item: item,
+    p_window: windowSeconds,
+  })
+  if (error) throw new Error(`could not record a change: ${error.message}`)
+  if (toSchedule) await scheduleFlush(toSchedule as string, windowSeconds)
 }
 
 // Called by the scheduled QStash callback once a batch's window has closed.
-// Fans the batch out into one notification per user in the owning agency,
-// sends the accompanying email, and marks the batch sent. No-ops if the
-// batch is missing, already sent, or (race) ended up empty.
+// Fans the batch out into one in-app alert per user in the owning agency and
+// queues the accompanying emails (client-emails.ts sends them). No-ops if the
+// batch is missing or already sent. Throws if it could not finish, so the
+// caller can be told to try again.
 export async function flushBatch(batchId: string): Promise<void> {
   const admin = createAdminClient()
 
-  const { data: batch } = await admin
-    .from('notification_batches')
-    .select('id, account_id, task_id, category, items, sent_at')
-    .eq('id', batchId)
-    .maybeSingle()
-  if (!batch || batch.sent_at) return
+  // Read again if another change arrives between reading and closing.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: batch, error } = await admin
+      .from('notification_batches')
+      .select('id, account_id, task_id, category, items, sent_at')
+      .eq('id', batchId)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!batch || batch.sent_at) return
+    const items = batch.items as BatchItem[]
 
-  const items = batch.items as BatchItem[]
-  if (items.length === 0) {
-    await admin.from('notification_batches').update({ sent_at: new Date().toISOString() }).eq('id', batchId)
-    return
+    const { data: account, error: accountError } = await admin
+      .from('accounts')
+      .select('id, name, agency_id')
+      .eq('id', batch.account_id)
+      .maybeSingle()
+    if (accountError) throw new Error(accountError.message)
+    if (!account) return
+
+    const { data: agencyUsers, error: usersError } = await admin
+      .from('agency_users')
+      .select('user_id')
+      .eq('agency_id', account.agency_id)
+    if (usersError) throw new Error(usersError.message)
+    // Skip anyone for whom every item in this batch is their own comment --
+    // there's nothing new for them to see. If the batch mixes their comment
+    // with someone else's activity, they still get notified (about the part
+    // that's actually new to them).
+    const userIds = (agencyUsers ?? []).map((u) => u.user_id).filter((uid) => items.some((i) => i.authorUserId !== uid))
+
+    const details = items.map((i) => i.detail)
+    const { data: closed, error: closeError } = await admin.rpc('close_notification_batch', {
+      p_batch: batchId,
+      p_count: items.length,
+      p_users: userIds,
+      p_title: summarize(batch.category, items),
+      p_body: details.join('\n'),
+      p_url: `/dashboard/projects/${batch.task_id}`,
+      // The email subject also names the client, so a recipient who manages several
+      // clients can tell which one this is about. The in-app title is unchanged.
+      p_subject: summarize(batch.category, items, account.name),
+      p_details: details,
+    })
+    if (closeError) throw new Error(closeError.message)
+    if (closed) return
   }
-
-  const { data: account } = await admin
-    .from('accounts')
-    .select('id, name, agency_id')
-    .eq('id', batch.account_id)
-    .maybeSingle()
-  if (!account) return
-
-  const { data: agencyUsers } = await admin
-    .from('agency_users')
-    .select('user_id')
-    .eq('agency_id', account.agency_id)
-  const allUserIds = (agencyUsers ?? []).map((u) => u.user_id)
-  // Skip anyone for whom every item in this batch is their own comment --
-  // there's nothing new for them to see. If the batch mixes their comment
-  // with someone else's activity, they still get notified (about the part
-  // that's actually new to them).
-  const userIds = allUserIds.filter((uid) => items.some((i) => i.authorUserId !== uid))
-
-  const title = summarize(batch.category, items)
-  // The email subject also names the client, so a recipient who manages several
-  // clients can tell which one this is about. The in-app title is unchanged.
-  const emailSubject = summarize(batch.category, items, account.name)
-  const body = items.map((i) => i.detail).join('\n')
-  const url = `/dashboard/projects/${batch.task_id}`
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
-
-  if (userIds.length > 0) {
-    await admin.from('notifications').insert(
-      userIds.map((uid) => ({
-        user_id: uid,
-        agency_id: account.agency_id,
-        account_id: account.id,
-        task_id: batch.task_id,
-        title,
-        body,
-        url,
-      }))
-    )
-
-    const html = renderNotificationEmail(
-      emailSubject,
-      items.map((i) => i.detail),
-      `${appUrl}${url}`,
-      `${appUrl}/good-idea-logo-dark.png`
-    )
-    await Promise.all(
-      userIds.map(async (uid) => {
-        const { data } = await admin.auth.admin.getUserById(uid)
-        const email = data?.user?.email
-        if (email) await sendNotificationEmail(email, emailSubject, html)
-      })
-    )
-  }
-
-  await admin.from('notification_batches').update({ sent_at: new Date().toISOString() }).eq('id', batchId)
+  throw new Error(`batch ${batchId} kept changing while it was being closed`)
 }

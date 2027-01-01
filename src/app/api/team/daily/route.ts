@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sendClientEmails } from '@/lib/client-emails'
 import { sendTeamEmails } from '@/lib/team-emails'
 
 // Every morning (vercel.json): brings recurring work back when it is nearly due, raises "due today"
@@ -15,6 +16,11 @@ export async function GET(req: NextRequest) {
   const due = await admin.rpc('team_notif_due_today')
   const emails = await sendTeamEmails()
   const errors = [woke.error, due.error].flatMap((e) => (e ? [e.message] : []))
+  // A second chance each day for any client email that was refused.
+  const clientEmails = await sendClientEmails().catch((e: Error) => {
+    errors.push(e.message)
+    return null
+  })
   if (errors.length) console.error('team daily run:', errors.join('; '))
-  return NextResponse.json({ woke: woke.data, due: due.data, emails, errors }, { status: errors.length ? 500 : 200 })
+  return NextResponse.json({ woke: woke.data, due: due.data, emails, clientEmails, errors }, { status: errors.length ? 500 : 200 })
 }

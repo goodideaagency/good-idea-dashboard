@@ -7,7 +7,9 @@ export async function sendNotificationEmail(
   to: string,
   subject: string,
   bodyHtml: string,
-  fromName?: string
+  fromName?: string,
+  // Repeating a send with the same key within a day delivers it only once.
+  idempotencyKey?: string
 ): Promise<boolean> {
   // Made-up test logins (the reserved .invalid domain) can never receive mail. Count them as handled.
   if (/\.invalid$/i.test(to.trim())) return true
@@ -21,7 +23,9 @@ export async function sendNotificationEmail(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
       },
+      signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({ from: formatFromAddress(from, fromName), to, subject, html: bodyHtml }),
     })
     // A non-2xx here (bad/restricted key, unverified from-domain, rate

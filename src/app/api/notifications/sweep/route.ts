@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { flushBatch } from '@/lib/notification-batches'
+import { sendClientEmails } from '@/lib/client-emails'
 
 // Backstop for scheduleFlush's own QStash call (see qstash.ts) failing to
 // even reach QStash -- that call is deliberately best-effort/fire-and-forget,
@@ -25,9 +26,17 @@ export async function GET(req: NextRequest) {
     .lte('fires_at', new Date().toISOString())
     .limit(200)
 
+  let failed = 0
   for (const batch of overdue ?? []) {
-    await flushBatch(batch.id)
+    try {
+      await flushBatch(batch.id)
+    } catch (error) {
+      failed++
+      console.error('notification sweep: batch failed:', error)
+    }
   }
+  // Also any email that was refused earlier.
+  const emails = await sendClientEmails()
 
-  return NextResponse.json({ swept: overdue?.length ?? 0 })
+  return NextResponse.json({ swept: (overdue?.length ?? 0) - failed, failed, emails })
 }
