@@ -77,7 +77,20 @@ export async function completeNewClientSetup(formData: FormData) {
   }
 
   if (sub) {
-    await admin.from('subscriptions').update({ account_id: account!.id }).eq('id', sub.id)
+    const { data: mine } = await admin
+      .from('subscriptions')
+      .update({ account_id: account!.id })
+      .eq('id', sub.id)
+      .is('account_id', null)
+      .select('id')
+    if (!mine?.length) {
+      // Sent twice at once: the other send has already attached its account, so drop this empty one.
+      const { data: now } = await admin.from('subscriptions').select('account_id').eq('id', sub.id).maybeSingle()
+      if (now?.account_id) {
+        await admin.from('accounts').delete().eq('id', account!.id)
+        redirect(`/dashboard/onboarding/${priceId}?account_id=${now.account_id}`)
+      }
+    }
     if (sub.stripe_subscription_id) {
       await stripe.subscriptions
         .update(sub.stripe_subscription_id, {

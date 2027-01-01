@@ -22,6 +22,7 @@ import {
   markIntakeSubmissionSynced,
   formDataToPlainObject,
 } from '@/lib/intake-submissions'
+import { claimOrder, finishOrder, orderKey, releaseOrder } from '@/lib/order-once'
 import { deleteFormDraft } from '@/lib/form-drafts'
 import { notifyAdmins, notifyCreditsBlocked, notifyIntakeFailed } from '@/lib/admin-notify'
 
@@ -58,10 +59,16 @@ export async function submitServiceRequest(formData: FormData) {
     redirect(`/dashboard/request/${serviceKey}?error=` + encodeURIComponent('That account could not be found.'))
   }
 
+  const order = orderKey(user.id, formData)
+  const claim = await claimOrder(order)
+  if (claim.state === 'done') redirect(`/dashboard/projects/${claim.projectId}`)
+  if (claim.state === 'busy') redirect('/dashboard/projects')
+
   // A cheap up-front check so an obviously insufficient balance never creates a project. The atomic
   // spend below is still the real gate.
   const balance = await getAgencyCreditBalance(agencyId)
   if (balance < service.baseCreditCost) {
+    await releaseOrder(order)
     // A sales opening: tell our team an agency wanted this and could not afford it.
     after(() =>
       notifyCreditsBlocked({
@@ -122,6 +129,7 @@ export async function submitServiceRequest(formData: FormData) {
     answers: projectAnswers,
   })
   if (!created.ok) {
+    await releaseOrder(order)
     after(() =>
       notifyIntakeFailed({
         submissionId,
@@ -148,6 +156,7 @@ export async function submitServiceRequest(formData: FormData) {
   if (!spent) {
     // A genuine race with the check above: the project exists for a request nobody paid for.
     await deleteIntakeProject(projectId)
+    await releaseOrder(order)
     after(() =>
       notifyCreditsBlocked({
         agencyId,
@@ -165,6 +174,7 @@ export async function submitServiceRequest(formData: FormData) {
         encodeURIComponent("You don't have enough credits for this service.")
     )
   }
+  await finishOrder(order, projectId)
   // The sidebar balance lives in the shared dashboard layout, so refresh it now.
   revalidatePath('/dashboard', 'layout')
 

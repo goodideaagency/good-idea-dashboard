@@ -33,7 +33,8 @@ export async function getAdminRecipients(): Promise<string[]> {
     if (e) emails.add(e)
   }
   // Drop anything that is not shaped like an address, rather than send it on.
-  return [...emails].filter((e) => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(e))
+  // ".invalid" is reserved for made-up addresses (our test logins) and can never receive mail.
+  return [...emails].filter((e) => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(e) && !e.endsWith('.invalid'))
 }
 
 // "Have we already emailed about this exact thing?" Stripe re-delivers events

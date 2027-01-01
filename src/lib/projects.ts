@@ -1,3 +1,4 @@
+import { templateKey } from '@/lib/services'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getManagedServiceByPriceId, getServiceByKey, getPaidProjectByKey } from '@/lib/service-catalog'
@@ -163,7 +164,7 @@ export async function listIncompleteForms(
             // A form sent for an earlier, since-canceled purchase doesn't count.
             Date.parse(f.created_at) >= Date.parse(sub.created_at)
         )
-      : tasks.some((t) => t.accountId === accountId && t.serviceKey === service.key)
+      : tasks.some((t) => t.accountId === accountId && !!t.serviceKey && templateKey(t.serviceKey) === templateKey(service.key))
     if (alreadyDone) continue
 
     const matchingDraft = drafts.find(

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getManagedServiceByPriceId } from '@/lib/service-catalog'
 import { getClientForm } from '@/lib/forms-data'
 import { toIntake } from '@/lib/forms'
@@ -13,6 +14,7 @@ import {
   markIntakeSubmissionSynced,
   formDataToPlainObject,
 } from '@/lib/intake-submissions'
+import { claimOrder, finishOrder, orderKey, releaseOrder } from '@/lib/order-once'
 import { deleteFormDraft } from '@/lib/form-drafts'
 import { notifyAdmins, notifyIntakeFailed } from '@/lib/admin-notify'
 
@@ -49,6 +51,21 @@ export async function submitManagedServiceIntake(formData: FormData) {
 
   const agencyName = account.agencies?.name ?? ''
 
+  // One purchase, one project: the key is the subscription itself.
+  const { data: sub } = await createAdminClient()
+    .from('subscriptions')
+    .select('id')
+    .eq('account_id', account.id)
+    .eq('stripe_price_id', priceId)
+    .in('status', ['active', 'trialing', 'past_due'])
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const order = sub ? `setup:${sub.id}` : orderKey(user.id, formData)
+  const claim = await claimOrder(order)
+  if (claim.state === 'done') redirect(`/dashboard/projects/${claim.projectId}`)
+  if (claim.state === 'busy') redirect('/dashboard/projects')
+
   // Saved before anything else happens. A real client once lost a full intake when an expired session
   // bounced their submission before anything was persisted -- see lib/intake-submissions.ts.
   const submissionId = await recordIntakeSubmission({
@@ -75,6 +92,7 @@ export async function submitManagedServiceIntake(formData: FormData) {
     answers: answerRows(fields, sections, answers),
   })
   if (!created.ok) {
+    await releaseOrder(order)
     after(() =>
       notifyIntakeFailed({
         submissionId,
@@ -91,6 +109,7 @@ export async function submitManagedServiceIntake(formData: FormData) {
     )
   }
 
+  await finishOrder(order, created.id)
   // Files sent with the form show under Files on the project. Never fails the setup.
   for (const file of formFiles(formData, fields)) {
     await attachIntakeFile({

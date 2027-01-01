@@ -58,7 +58,8 @@ export async function upsertSubscriptionFromStripe(sub: Stripe.Subscription) {
   const { error } = await admin.from('subscriptions').upsert(
     {
       stripe_subscription_id: sub.id,
-      account_id: sub.metadata?.account_id || null,
+      // Left as it is when Stripe does not say: it may have been set here first (see onboarding/new-client).
+      ...(sub.metadata?.account_id === undefined ? {} : { account_id: sub.metadata.account_id || null }),
       agency_id: agencyId,
       stripe_customer_id:
         typeof sub.customer === 'string' ? sub.customer : sub.customer.id,

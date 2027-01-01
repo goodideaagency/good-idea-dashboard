@@ -31,45 +31,52 @@ export async function provisionSignupAgency(
 
   const admin = createAdminClient()
 
-  const { data: existing } = await admin
-    .from('agencies')
-    .select('id')
-    .eq('stripe_customer_id', customerId)
-    .maybeSingle()
-
-  let agencyId: string
-  if (existing) {
-    agencyId = existing.id
-  } else {
-    const { data: agency } = await admin
+  // The webhook and the return page often arrive together, so either may find the other got here first.
+  // A paid signup must never be dropped: anything unexpected throws, and Stripe delivers it again.
+  const findAgency = () => admin.from('agencies').select('id').eq('stripe_customer_id', customerId).maybeSingle()
+  let agencyId = (await findAgency()).data?.id as string | undefined
+  if (!agencyId) {
+    const { data: agency, error } = await admin
       .from('agencies')
       .insert({ name: agencyName, stripe_customer_id: customerId })
       .select('id')
       .single()
-    if (!agency) return null
-    agencyId = agency.id
+    // 23505: the other one created it a moment ago.
+    if (error && error.code !== '23505') throw new Error(`could not create the agency: ${error.message}`)
+    agencyId = agency?.id ?? (await findAgency()).data?.id
+    if (!agencyId) throw new Error('could not find the agency that was just created')
+  }
 
-    // Creates the owner's auth user (unconfirmed, invited) so they exist by
-    // the time the browser reaches the checkout return page -- that page
-    // mints its own fresh sign-in link rather than reusing this one. The DB
-    // trigger (migration 0004) reads agency_id out of the invite's metadata
-    // to attach them to this agency -- but that trigger only fires on a
-    // brand-new auth.users row, so it does nothing for an email that already
-    // has an account. That's expected to be unreachable now: signup blocks
-    // an already-registered email before payment even starts (see
-    // startSignupCheckout) specifically because this app's data model, like
-    // most of its queries, assumes one agency per login -- confirmed live
-    // that attaching a second agency to an existing login breaks their
-    // original one (agency_users.maybeSingle() errors on >1 row). If this
-    // still somehow races past that guard, better to leave the agency
-    // unattached (an admin can sort it out) than corrupt an existing login.
-    await admin.auth.admin
-      .generateLink({
-        type: 'invite',
-        email: ownerEmail,
-        options: { data: { agency_id: agencyId, full_name: ownerName } },
-      })
-      .catch(() => {})
+  const hasOwner = async () => {
+    const { count } = await admin
+      .from('agency_users')
+      .select('agency_id', { count: 'exact', head: true })
+      .eq('agency_id', agencyId)
+    return (count ?? 0) > 0
+  }
+  // Creates the owner's auth user (unconfirmed, invited) so they exist by
+  // the time the browser reaches the checkout return page -- that page
+  // mints its own fresh sign-in link rather than reusing this one. The DB
+  // trigger (migration 0004) reads agency_id out of the invite's metadata
+  // to attach them to this agency -- but that trigger only fires on a
+  // brand-new auth.users row, so it does nothing for an email that already
+  // has an account. That's expected to be unreachable now: signup blocks
+  // an already-registered email before payment even starts (see
+  // startSignupCheckout) specifically because this app's data model, like
+  // most of its queries, assumes one agency per login -- confirmed live
+  // that attaching a second agency to an existing login breaks their
+  // original one (agency_users.maybeSingle() errors on >1 row). If this
+  // still somehow races past that guard, better to leave the agency
+  // unattached (an admin can sort it out) than corrupt an existing login.
+  if (!(await hasOwner())) {
+    const { error } = await admin.auth.admin.generateLink({
+      type: 'invite',
+      email: ownerEmail,
+      options: { data: { agency_id: agencyId, full_name: ownerName } },
+    })
+    if (error && error.code !== 'email_exists' && !(await hasOwner())) {
+      throw new Error(`could not create the owner's login: ${error.message}`)
+    }
   }
 
   // Credit the affiliate whose code was used at checkout. It sits outside the "new agency" branch

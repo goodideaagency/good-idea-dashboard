@@ -96,6 +96,7 @@ export default async function RequestServiceFormPage({
           >
             <UnsavedFormGuard formId="request-form" />
             <input type="hidden" name="service_key" value={service.key} />
+            <input type="hidden" name="opened" value={crypto.randomUUID()} />
 
             <div>
               <label className={FORM_LABEL} htmlFor="account_id">
