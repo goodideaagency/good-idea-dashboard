@@ -39,6 +39,12 @@ update public.team_email_queue set done_at = now() where notification_id = (sele
 create temp table c3 as select * from public.claim_team_emails(500) where project_id = '00000000-0000-4000-8000-00000000d501';
 select t.ok('email: an unfinished one is retried, a sent one is not', (select count(*) from c3) = (select count(*) from c1) - 1);
 
+update public.agencies set archived = true where id = '00000000-0000-4000-8000-00000000b001';
+update public.team_email_queue set claimed_at = null, done_at = null, attempts = 0 where notification_id in (select notification_id from c1);
+create temp table c4 as select * from public.claim_team_emails(500) where project_id = '00000000-0000-4000-8000-00000000d501';
+select t.ok('email: an archived agency''s message still goes out, its due reminders do not',
+  exists (select 1 from c4 where team_type = 'comment') and not exists (select 1 from c4 where team_type = 'due'));
+update public.agencies set archived = false where id = '00000000-0000-4000-8000-00000000b001';
 update public.projects set client_status_id = (select id from public.status_definitions where kind = 'client' and key = 'complete') where id = '00000000-0000-4000-8000-00000000d501';
 update public.projects set client_status_id = (select id from public.status_definitions where kind = 'client' and key = 'scoping') where id = '00000000-0000-4000-8000-00000000d501';
 select t.ok('reopening a finished project alerts and emails the managers',
@@ -54,7 +60,7 @@ select t.ok('email queue: logged-out visitors can do nothing',
   t.fails('select * from public.claim_team_emails(1)', '42501') and t.fails('select public.team_notif_due_today()', '42501')
   and t.fails('select public.wake_scheduled_work(5)', '42501'));
 :as_owner
-drop table c1, c2, c3;
+drop table c1, c2, c3, c4;
 delete from public.notifications where task_id = '00000000-0000-4000-8000-00000000d501';
 delete from public.projects where id = '00000000-0000-4000-8000-00000000d501';
 drop function t.queued(text, text);
