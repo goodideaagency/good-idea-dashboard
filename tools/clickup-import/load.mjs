@@ -202,6 +202,10 @@ async function load() {
 
         if (p.answers.length) await must(db.from('project_intake').upsert({ project_id: pr.id, answers: p.answers }), `${where} answers`)
 
+        // Work given to the shared login, or to someone who is not on the team here, would sit with no owner.
+        if (p.clientStatus !== 'complete' && !p.internalAssignees.some((n) => staff.has(String(n).toLowerCase()))) {
+          problems.push(`${where}: nobody owns this (in ClickUp: ${p.internalAssignees.join(', ') || 'no one'})`)
+        }
         for (const name of p.internalAssignees) {
           const who = staff.get(String(name).toLowerCase())
           if (who) await must(db.from('project_internal_assignees').upsert({ project_id: pr.id, staff_user_id: who.id }, { onConflict: 'project_id,staff_user_id', ignoreDuplicates: true }), 'assignee')
