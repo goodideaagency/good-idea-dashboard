@@ -26,6 +26,18 @@ select t.ok('a new request tells the admin and the managing account manager',
   t.got('a001', 'request') = 1 and t.got('a002', 'request') = 1);
 select t.ok('...and nobody else (work-only account manager, ads managers, inactive staff, the agency)',
   t.got('a003', 'request') + t.got('a005', 'request') + t.got('a006', 'request') + t.got('a007', 'request') + t.got('a008', 'request') = 0);
+insert into public.projects (id, agency_id, account_id, title, client_status_id, created_at) values
+  ('00000000-0000-4000-8000-00000000d491', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c001', 'ZZ Monthly',
+   (select id from public.status_definitions where kind = 'client' and key = 'ongoing'), now()),
+  ('00000000-0000-4000-8000-00000000d492', '00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000c001', 'ZZ Copied',
+   (select id from public.status_definitions where kind = 'client' and key = 'ongoing'), now() - interval '40 days');
+select t.ok('a new monthly service tells the same people, by email too',
+  t.got('a001', 'request', 'd491') = 1 and t.got('a002', 'request', 'd491') = 1 and t.got('a005', 'request', 'd491') = 0
+  and (select count(*) from public.team_email_queue q join public.notifications n on n.id = q.notification_id
+       where n.task_id like '%d491' and n.title = 'New service started: ZZ Monthly') >= 2);
+select t.ok('a service copied in from ClickUp announces nothing', t.got('a001', 'request', 'd492') = 0);
+delete from public.projects where id in ('00000000-0000-4000-8000-00000000d491', '00000000-0000-4000-8000-00000000d492');
+delete from public.notifications where task_id in ('00000000-0000-4000-8000-00000000d491', '00000000-0000-4000-8000-00000000d492');
 select t.ok('a new project goes to the account manager who manages the agency',
   (select client_assignee from public.projects where id = '00000000-0000-4000-8000-00000000d401') = '00000000-0000-4000-8000-00000000a002');
 insert into public.project_notes (project_id, author_user_id, author_name, body) values

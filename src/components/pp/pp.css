@@ -212,6 +212,9 @@
 .pp-props { margin: 0; padding: 4px 20px; }
 .pp-pr { grid-template-columns: 180px minmax(0, 1fr); }
 .pp-props .pp-pop { left: 180px; }
+/* In a narrow column the extras move to a second line instead of spilling out of the block. */
+.pp-pr .pp-v { flex-wrap: wrap; gap: 6px 14px; padding: 8px 0; }
+.pp-sync, .pp-lnk .pp-lb2 { white-space: nowrap; }
 
 /* Form answers: beside the question, under it on a phone or in a narrow column. */
 #c-details .pp-cb { container-type: inline-size; }

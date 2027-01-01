@@ -45,7 +45,8 @@ export async function listTeamNotifications(userId: string, today: string): Prom
     const meta = [
       accounts.find((a) => a.id === p.account_id)?.name,
       agencies.find((a) => a.id === p.agency_id)?.name,
-      n.team_type === 'request' ? 'Needs scoping' : null,
+      // Monthly services use the same alert but start as Ongoing: nothing to scope.
+      n.team_type === 'request' && p.client_status_key !== 'ongoing' ? 'Needs scoping' : null,
       n.team_type === 'ready' ? 'Our work is complete' : null,
       n.team_type === 'active' && p.internal_due_date ? `Due ${dueLabel(p.internal_due_date, today)}` : null,
     ].filter(Boolean).join(' · ')

@@ -115,11 +115,12 @@ select t.ok('no policy was added to any table that existed before (agencies, acc
 -- And 0039 stops intake answers announcing themselves; team_notification_checks.sql covers it.
 -- And 0040 lets the PPC price versions share a schedule; template_key_checks.sql covers it.
 -- And 0047 stops a form publish unlinking a service that waits for a draft; zz_shared_templates_checks.sql.
+-- And 0057 announces new monthly services too; team_notification_checks.sql covers it.
 -- And 0053 corrects who claim_team_emails() covers; team_email_checks.sql covers both.
 -- And 0052 lets the daily job raise the due-today alerts; team_email_checks.sql covers it.
 select t.ok('every pre-existing function has identical code',
   (select count(*) from t.function_before b
-   where b.sig not like '%project_internal_guard%' and b.sig not like '%handle_new_user%' and b.sig not like '%team_notif_on_message()%' and b.sig not like '%projects_setup_recurrence%' and b.sig not like '%set_work_recurrence%' and b.sig not like '%complete_work_cycle%' and b.sig not like '%schedule_next_after%' and b.sig not like '%first_scheduled_on_or_after%' and b.sig not like '%team_publish_form%' and b.sig not like '%team_notif_due_today%' and b.sig not like '%claim_team_emails%' and not exists (
+   where b.sig not like '%project_internal_guard%' and b.sig not like '%handle_new_user%' and b.sig not like '%team_notif_on_message()%' and b.sig not like '%projects_setup_recurrence%' and b.sig not like '%set_work_recurrence%' and b.sig not like '%complete_work_cycle%' and b.sig not like '%schedule_next_after%' and b.sig not like '%first_scheduled_on_or_after%' and b.sig not like '%team_publish_form%' and b.sig not like '%team_notif_due_today%' and b.sig not like '%claim_team_emails%' and b.sig not like '%team_notif_on_request%' and not exists (
      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.oid::regprocedure::text = b.sig
        and md5(pg_get_functiondef(p.oid)) = b.h)) = 0);
