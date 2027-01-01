@@ -42,7 +42,7 @@ export async function createPaymentNotification(input: {
       ? `${input.productName}${forLabel} — ${amount} could not be charged. Update your payment method to keep this service active.`
       : `${input.productName}${forLabel} — ${amount} charged successfully.`
 
-  await admin.from('notifications').upsert(
+  const { error } = await admin.from('notifications').upsert(
     userIds.map((uid) => ({
       user_id: uid,
       agency_id: input.agencyId,
@@ -55,4 +55,6 @@ export async function createPaymentNotification(input: {
     })),
     { onConflict: 'user_id,stripe_invoice_id,kind', ignoreDuplicates: true }
   )
+  // Fail loudly: the Stripe webhook then answers with an error and Stripe delivers it again.
+  if (error) throw new Error(`could not save a payment alert: ${error.message}`)
 }

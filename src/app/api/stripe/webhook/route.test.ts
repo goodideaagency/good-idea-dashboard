@@ -3,8 +3,9 @@ import { NextRequest } from 'next/server'
 
 // ---- everything outside the handler is replaced with a fake ----------------
 let stripeEvent: Record<string, unknown>
+const retrieve = vi.fn()
 vi.mock('@/lib/stripe', () => ({
-  stripe: { webhooks: { constructEvent: () => stripeEvent }, subscriptions: { retrieve: vi.fn() } },
+  stripe: { webhooks: { constructEvent: () => stripeEvent }, subscriptions: { retrieve: (id: string) => retrieve(id) } },
 }))
 vi.mock('@/lib/subscriptions', () => ({ upsertSubscriptionFromStripe: vi.fn(async () => ({})) }))
 // The handler's own first step looks the subscription up; "not found" is fine
@@ -44,6 +45,7 @@ vi.mock('next/server', async (orig) => ({
 }))
 
 import { POST } from './route'
+import { upsertSubscriptionFromStripe } from '@/lib/subscriptions'
 
 async function deliver(event: Record<string, unknown>) {
   stripeEvent = event
@@ -63,6 +65,7 @@ beforeEach(() => {
   afterTasks = []
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test'
   vi.clearAllMocks()
+  retrieve.mockImplementation(async () => (stripeEvent.data as { object: unknown }).object)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -133,6 +136,20 @@ describe('cancellations', () => {
       data: { object: sub({ cancel_at_period_end: false }), previous_attributes: { cancel_at_period_end: true } },
     })
     expect(notifySubscriptionEnding).not.toHaveBeenCalled()
+  })
+})
+
+describe('events that arrive late', () => {
+  it('records how the subscription is now, not how the event described it', async () => {
+    const now = sub({ status: 'canceled' })
+    retrieve.mockResolvedValue(now)
+    await deliver({ type: 'customer.subscription.updated', data: { object: sub({ status: 'active' }), previous_attributes: {} } })
+    expect(upsertSubscriptionFromStripe).toHaveBeenCalledWith(now)
+  })
+
+  it('asks Stripe to deliver it again if Stripe itself could not be reached', async () => {
+    retrieve.mockRejectedValue(new Error('network'))
+    expect(await deliver({ type: 'customer.subscription.updated', data: { object: sub(), previous_attributes: {} } })).toBe(500)
   })
 })
 

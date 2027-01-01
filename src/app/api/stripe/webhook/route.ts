@@ -27,21 +27,26 @@ const GRANT_SOURCE: Record<string, 'subscription_initial' | 'subscription_renewa
 // `subscriptions` table (kept current by upsertSubscriptionFromStripe on
 // every customer.subscription.* event) rather than re-fetching from Stripe --
 // simpler, and it's exactly the same name shown everywhere else in the app.
-// No-ops if the subscription isn't in our table yet (e.g. a payment failure
-// on a brand-new subscription arriving before its own creation event) --
-// Stripe's own retries will re-fire this for a still-failing invoice once it
-// exists.
+// If it isn't in our table yet, it is fetched and recorded first. No-ops for
+// a subscription that isn't tied to one of our agencies.
 async function notifyInvoiceOutcome(
   invoice: Stripe.Invoice,
   subscriptionId: string,
   kind: 'payment_failed' | 'payment_succeeded'
 ): Promise<void> {
   const admin = createAdminClient()
-  const { data: sub } = await admin
-    .from('subscriptions')
-    .select('agency_id, account_id, product_name, accounts(name)')
-    .eq('stripe_subscription_id', subscriptionId)
-    .maybeSingle()
+  const find = () =>
+    admin
+      .from('subscriptions')
+      .select('agency_id, account_id, product_name, accounts(name)')
+      .eq('stripe_subscription_id', subscriptionId)
+      .maybeSingle()
+  let { data: sub } = await find()
+  if (!sub) {
+    // A first payment can arrive before the event that creates our record.
+    await upsertSubscriptionFromStripe(await stripe.subscriptions.retrieve(subscriptionId))
+    sub = (await find()).data
+  }
   if (!sub?.agency_id) return
 
   await createPaymentNotification({
@@ -79,7 +84,13 @@ export async function POST(request: NextRequest) {
 
   try {
     if (event.type.startsWith('customer.subscription.')) {
-      const sub = event.data.object as Stripe.Subscription
+      const reported = event.data.object as Stripe.Subscription
+      // Stripe may deliver events late or out of order, so act on how the subscription is now, not on
+      // how it was when this event was made.
+      const sub = await stripe.subscriptions.retrieve(reported.id).catch((err: { code?: string }) => {
+        if (err?.code === 'resource_missing') return reported
+        throw err
+      })
       await upsertSubscriptionFromStripe(sub)
 
       // Tell our team about a cancellation: either it just took effect, or it
@@ -91,19 +102,19 @@ export async function POST(request: NextRequest) {
           notifySubscriptionEnding({
             kind: 'subscription_canceled',
             stripeSubscriptionId: sub.id,
-            endsAt: sub.ended_at ?? sub.canceled_at,
+            endsAt: reported.ended_at ?? reported.canceled_at,
           })
         )
       } else if (
         event.type === 'customer.subscription.updated' &&
-        sub.cancel_at_period_end &&
+        reported.cancel_at_period_end &&
         event.data.previous_attributes?.cancel_at_period_end === false
       ) {
         after(() =>
           notifySubscriptionEnding({
             kind: 'cancellation_scheduled',
             stripeSubscriptionId: sub.id,
-            endsAt: sub.cancel_at,
+            endsAt: reported.cancel_at,
           })
         )
       }
@@ -123,7 +134,7 @@ export async function POST(request: NextRequest) {
 
         // Credits are agency-scoped and keep their normal lifecycle on a
         // single cancellation/downgrade -- but if the agency now has zero
-        // active subscriptions at all, the whole relationship ended: any
+        // subscriptions left at all, the whole relationship ended: any
         // remaining credits are forfeited, and the agency is archived so it
         // stops inflating the active-agency counts/MRR (their login access
         // is untouched -- they can still sign in to an empty dashboard and
@@ -145,7 +156,8 @@ export async function POST(request: NextRequest) {
             .from('subscriptions')
             .select('id', { count: 'exact', head: true })
             .eq('agency_id', agencyId)
-            .in('status', ['active', 'trialing'])
+            // One whose last payment failed is still a live service that can recover.
+            .in('status', ['active', 'trialing', 'past_due', 'unpaid'])
           if ((count ?? 0) === 0) {
             await forfeitAgencyCredits(agencyId)
             await admin.from('agencies').update({ archived: true }).eq('id', agencyId)
@@ -248,8 +260,6 @@ export async function POST(request: NextRequest) {
       const invoiceSub = invoice.parent?.subscription_details?.subscription
       const subId = typeof invoiceSub === 'string' ? invoiceSub : invoiceSub?.id
       if (subId) {
-        await notifyInvoiceOutcome(invoice, subId, 'payment_failed')
-        revalidatePath('/dashboard', 'layout')
         // Tell our team too: one email per failed invoice, however many times
         // Stripe retries it (de-duplicated in admin-notify.ts).
         if (invoice.id) {
@@ -265,6 +275,8 @@ export async function POST(request: NextRequest) {
             })
           )
         }
+        await notifyInvoiceOutcome(invoice, subId, 'payment_failed')
+        revalidatePath('/dashboard', 'layout')
       }
     }
   } catch (err) {

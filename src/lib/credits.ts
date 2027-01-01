@@ -17,13 +17,17 @@ export type ActiveCreditSubscription = {
 // second one). If more than one somehow is, the most recently created wins;
 // the rest are still real Stripe subscriptions and should be resolved in
 // Stripe directly rather than silently ignored by the app.
-export async function getActiveCreditSubscription(agencyId: string): Promise<ActiveCreditSubscription | null> {
+export async function getActiveCreditSubscription(
+  agencyId: string,
+  // Also count a plan whose last payment failed. It still exists and can recover.
+  { includePastDue = false }: { includePastDue?: boolean } = {}
+): Promise<ActiveCreditSubscription | null> {
   const admin = createAdminClient()
   const { data: subs } = await admin
     .from('subscriptions')
     .select('id, stripe_subscription_id, stripe_price_id, product_name, current_period_end, cancel_at_period_end')
     .eq('agency_id', agencyId)
-    .in('status', ['active', 'trialing'])
+    .in('status', includePastDue ? ['active', 'trialing', 'past_due', 'unpaid'] : ['active', 'trialing'])
     .order('created_at', { ascending: false })
   const rows = (subs ?? []).filter(
     (s): s is typeof s & { stripe_price_id: string; stripe_subscription_id: string } =>

@@ -112,7 +112,7 @@ export async function addServiceAndCheckout(formData: FormData) {
   // Agencies may only ever have one active credit plan at a time -- upgrade,
   // downgrade, or cancel through /dashboard/credits/change-plan instead of
   // starting a second one. Managed services have no such limit.
-  if (isCreditPlan && (await getActiveCreditSubscription(agency.id))) {
+  if (isCreditPlan && (await getActiveCreditSubscription(agency.id, { includePastDue: true }))) {
     redirect('/dashboard/credits')
   }
 

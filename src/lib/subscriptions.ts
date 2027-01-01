@@ -49,12 +49,17 @@ export async function upsertSubscriptionFromStripe(sub: Stripe.Subscription) {
     item?.current_period_end ??
     (sub as unknown as { current_period_end?: number }).current_period_end
 
+  // Not one of ours (yet): every record needs its agency. A new signup is tagged a moment later, which
+  // brings it here again.
+  const agencyId = sub.metadata?.agency_id
+  if (!agencyId) return { productName, onboardingUrl }
+
   const admin = createAdminClient()
-  await admin.from('subscriptions').upsert(
+  const { error } = await admin.from('subscriptions').upsert(
     {
       stripe_subscription_id: sub.id,
-      account_id: sub.metadata?.account_id ?? null,
-      agency_id: sub.metadata?.agency_id ?? null,
+      account_id: sub.metadata?.account_id || null,
+      agency_id: agencyId,
       stripe_customer_id:
         typeof sub.customer === 'string' ? sub.customer : sub.customer.id,
       stripe_price_id: priceId,
@@ -69,6 +74,11 @@ export async function upsertSubscriptionFromStripe(sub: Stripe.Subscription) {
     },
     { onConflict: 'stripe_subscription_id' }
   )
+  if (error) {
+    // 23503: it names an agency or account we no longer have. Trying again cannot fix that.
+    if (error.code !== '23503') throw new Error(`could not save subscription ${sub.id}: ${error.message}`)
+    console.error(`subscription ${sub.id} names an agency or account that does not exist:`, error.message)
+  }
 
   return { productName, onboardingUrl }
 }
