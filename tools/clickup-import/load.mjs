@@ -1,13 +1,19 @@
-// Loads a practice-run snapshot into STAGING. Refuses any other database. Adds and updates only;
-// --undo removes exactly what it added and brings archived agencies back.
+// Loads a practice-run snapshot into STAGING, or into a practice copy of the live database named with
+// --target. Always refuses production. Adds and updates only; --undo removes exactly what it added
+// and brings archived agencies back.
 //
 //   node tools/clickup-import/load.mjs --snapshot s.json --manifest m.json \
 //     --staff "Full Name:account_manager:login,Other Name:ads_manager:login" [--archive "A,B"] \
 //     [--shared-login "ClickUp name of the one login everything is posted from"]
+//     [--target <project ref>] [--existing-only]
 //   node tools/clickup-import/load.mjs --manifest m.json --undo
 //
-// Safe to run again: everything is matched on its ClickUp id. At the real switch this needs its own
-// review: it assumes test logins and a database with no real projects in it yet.
+// --existing-only: every agency and account must already be in the database, as they are on the live
+// site. Checked before anything is written.
+// A login containing "@" is used as the full address and gets no password.
+//
+// Safe to run again: everything is matched on its ClickUp id. Credit charges are left alone: they keep
+// their old ClickUp ids, so going back to the old app stays possible.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
@@ -16,16 +22,19 @@ import { convert } from './convert.mjs'
 import { download } from './files.mjs'
 
 const STAGING_REF = 'hxwnweookhphsqnafpon'
+const PRODUCTION_REF = 'aquefpqonfmfrfqpwmdi'
+const args = Object.fromEntries(process.argv.slice(2).reduce((all, a, i, list) => (a.startsWith('--') ? [...all, [a.slice(2), list[i + 1] ?? true]] : all), []))
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-if (!url?.includes(STAGING_REF)) {
-  console.error('Refusing: this is not the staging database.')
+const ref = url ? new URL(url).hostname.split('.')[0] : null
+if (!ref || ref === PRODUCTION_REF || ref !== (args.target ?? STAGING_REF)) {
+  console.error('Refusing: this is not the staging database, nor the practice copy named with --target.')
   process.exit(1)
 }
 const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 
-const args = Object.fromEntries(process.argv.slice(2).reduce((all, a, i, list) => (a.startsWith('--') ? [...all, [a.slice(2), list[i + 1] ?? true]] : all), []))
 if (!args.manifest) throw new Error('Give --manifest m.json')
-const manifest = existsSync(args.manifest) ? JSON.parse(readFileSync(args.manifest, 'utf8')) : { agencies: [], staffUsers: [], archived: [] }
+const manifest = existsSync(args.manifest) ? JSON.parse(readFileSync(args.manifest, 'utf8')) : {}
+for (const k of ['agencies', 'staffUsers', 'archived', 'projects', 'accountFiles']) manifest[k] ??= []
 const save = () => writeFileSync(args.manifest, JSON.stringify(manifest, null, 2), { mode: 0o600 })
 
 const must = async (query, what) => {
@@ -36,6 +45,19 @@ const must = async (query, what) => {
 const chunk = (list, n = 100) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
 
 async function undo() {
+  // Projects added to agencies that were already there.
+  for (const ids of chunk(manifest.projects)) {
+    const files = await must(db.from('project_files').select('storage_path').in('project_id', ids), 'files')
+    for (const paths of chunk(files.map((f) => f.storage_path))) await db.storage.from('project-files').remove(paths)
+    await must(db.from('notifications').delete().in('task_id', ids), 'notifications')
+    // Audit cards only lose their link when a project goes, so they are removed first.
+    await must(db.from('internal_tasks').delete().in('project_id', ids), 'audits')
+    await must(db.from('projects').delete().in('id', ids), 'projects')
+  }
+  for (const paths of chunk(manifest.accountFiles)) {
+    await must(db.from('account_files').delete().in('storage_path', paths), 'account files')
+    await db.storage.from('project-files').remove(paths)
+  }
   for (const agencyId of manifest.agencies) {
     const projects = await must(db.from('projects').select('id').eq('agency_id', agencyId), 'projects')
     for (const ids of chunk(projects.map((p) => p.id))) {
@@ -49,7 +71,7 @@ async function undo() {
   }
   if (manifest.archived.length) await must(db.from('agencies').update({ archived: false }).in('id', manifest.archived), 'unarchive')
   for (const id of manifest.staffUsers) await db.auth.admin.deleteUser(id)
-  manifest.agencies = []; manifest.staffUsers = []; manifest.archived = []
+  for (const k of Object.keys(manifest)) manifest[k] = []
   save()
   console.log('undone')
 }
@@ -59,10 +81,10 @@ async function ensureStaff(spec) {
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 })
   for (const entry of spec) {
     const [name, role, login] = entry.split(':')
-    const email = `${login}@staging.invalid`
+    const email = login.includes('@') ? login.toLowerCase() : `${login}@staging.invalid`
     let user = data.users.find((u) => u.email === email)
     if (!user) {
-      const made = await db.auth.admin.createUser({ email, password: process.env.TEAM_TEST_PASSWORD, email_confirm: true, user_metadata: { full_name: name } })
+      const made = await db.auth.admin.createUser({ email, ...(login.includes('@') ? {} : { password: process.env.TEAM_TEST_PASSWORD }), email_confirm: true, user_metadata: { full_name: name } })
       if (made.error) throw new Error(`login for ${name}: ${made.error.message}`)
       user = made.data.user
       manifest.staffUsers.push(user.id); save()
@@ -90,6 +112,19 @@ async function load() {
   const spec = String(args.staff ?? '').split(',').filter(Boolean)
   const teamNames = spec.map((s) => s.split(':')[0].split(' ')[0])
   const result = convert(snapshot, { today, teamNames })
+
+  if (args['existing-only']) {
+    const missing = []
+    for (const agency of result.agencies) {
+      const ag = await must(db.from('agencies').select('id').eq('clickup_folder_id', agency.folderId).maybeSingle(), 'agency')
+      if (!ag) { missing.push(agency.name); continue }
+      for (const account of agency.accounts) {
+        const acc = await must(db.from('accounts').select('id').eq('clickup_list_id', account.listId).eq('agency_id', ag.id).maybeSingle(), 'account')
+        if (!acc) missing.push(`${agency.name} / ${account.name}`)
+      }
+    }
+    if (missing.length) throw new Error(`Nothing was loaded. Not in the database: ${missing.join(', ')}`)
+  }
 
   const nameOf = (name) => (name === args['shared-login'] ? 'Good Idea team' : name)
   const staff = await ensureStaff(spec)
@@ -123,6 +158,7 @@ async function load() {
           ...(p.clientStatus === 'complete' ? { closed_at: p.closedAt ?? p.createdAt } : {}),
         })
         projectIds.push(pr.id)
+        if (pr.added) { manifest.projects.push(pr.id); save() }
 
         await must(db.from('project_internal').update({
           internal_status_id: status('internal', p.internalStatus),
@@ -229,6 +265,7 @@ async function load() {
         const up = await db.storage.from('project-files').upload(path, got.bytes, { contentType: got.type, upsert: true })
         if (up.error) throw new Error(up.error.message)
         await must(db.from(job.table).insert({ ...job.row, file_name: job.file.name.slice(0, 255), size_bytes: got.bytes.length, content_type: got.type, storage_path: path, status: 'ready' }), 'file row')
+        if (job.table === 'account_files') { manifest.accountFiles.push(path); save() }
         if (++done % 50 === 0) console.log(`  ${done} files`)
       } catch (e) {
         problems.push(`file "${job.file.name}": ${e.message}`)
