@@ -196,6 +196,8 @@ export async function grantAgencyCredits(
 export async function grantTopupCredits(session: Stripe.Checkout.Session): Promise<void> {
   const agencyId = session.metadata?.agency_id
   if (!agencyId) return
+  // A bank payment can complete checkout days before the money arrives, or never arrive.
+  if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') return
   const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
     expand: ['data.price.product'],
   })
