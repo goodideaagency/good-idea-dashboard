@@ -79,9 +79,14 @@ export async function setClientStatus(formData: FormData) {
   if (!id) redirect('/team')
   if (!status) backToProject(id, { error: 'Pick a status.' })
   const supabase = await createClient()
-  const { data: picked } = await supabase.from('status_definitions').select('label').eq('id', status).eq('kind', 'client').maybeSingle()
+  const [{ data: picked }, { data: before }] = await Promise.all([
+    supabase.from('status_definitions').select('label').eq('id', status).eq('kind', 'client').maybeSingle(),
+    supabase.from('projects').select('client_status_id').eq('id', id).maybeSingle(),
+  ])
+  // Choosing what is already set is not news for the client.
+  const same = before?.client_status_id === status
   await updateProject(id, { client_status_id: status }, 'Client status updated.', async () => {
-    if (picked?.label) await notifyAgency(id, { kind: 'status', actor: ctx.displayName, statusLabel: picked.label as string })
+    if (picked?.label && !same) await notifyAgency(id, { kind: 'status', actor: ctx.displayName, statusLabel: picked.label as string })
   })
 }
 
@@ -160,8 +165,10 @@ export async function setClientDueDate(formData: FormData) {
   if (!id) redirect('/team')
   const due = dateOrNull(formData.get('due'))
   if (due === undefined) backToProject(id, { error: 'That is not a valid date.' })
+  const { data: before } = await (await createClient()).from('projects').select('client_due_date').eq('id', id).maybeSingle()
+  const same = (before?.client_due_date ?? null) === due
   await updateProject(id, { client_due_date: due }, 'Client due date updated.', async () => {
-    await notifyAgency(id, { kind: 'due_date', actor: ctx.displayName, dueDate: due })
+    if (!same) await notifyAgency(id, { kind: 'due_date', actor: ctx.displayName, dueDate: due })
   })
 }
 
