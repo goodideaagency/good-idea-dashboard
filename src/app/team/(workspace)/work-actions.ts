@@ -55,6 +55,19 @@ const plain = plainDbError
 
 // ---------------------------------------------------------------- checklist
 
+// Saves one tick without reloading the page: the screen has already changed (src/lib/ticks.ts).
+export async function saveTick(itemId: string, done: boolean): Promise<{ done: boolean; by: string | null; at: string | null } | { error: string }> {
+  await requireStaff()
+  const id = uuid(itemId)
+  if (!id || typeof done !== 'boolean') return { error: 'That checklist item was not found.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('checklist_items').update({ done }).eq('id', id).select('done, done_by_name, done_at')
+  if (error) return { error: plain(error.message) }
+  const row = data?.[0] as { done: boolean; done_by_name: string | null; done_at: string | null } | undefined
+  if (!row) return { error: REFUSED }
+  return { done: row.done, by: row.done_by_name, at: row.done_at }
+}
+
 export async function setChecklistItemDone(formData: FormData) {
   await requireStaff()
   const target = readTarget(formData)

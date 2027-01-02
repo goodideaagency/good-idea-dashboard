@@ -15,7 +15,7 @@ export function PPSection({
 }: {
   id: string
   title: string
-  count?: string | number
+  count?: ReactNode
   aside?: ReactNode
   defaultOpen?: boolean
   className?: string

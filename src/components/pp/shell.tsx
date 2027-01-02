@@ -86,7 +86,7 @@ function Flash({ kind, text }: { kind: 'ok' | 'err'; text: string }) {
 }
 
 // One of the small counts above the properties. Clicking it opens that section and scrolls to it.
-export function QuickChip({ target, icon, label, value }: { target: string; icon: ReactNode; label: string; value: string | number }) {
+export function QuickChip({ target, icon, label, value }: { target: string; icon: ReactNode; label: string; value: ReactNode }) {
   return (
     <button type="button" className="pp-qchip" onClick={() => window.dispatchEvent(new CustomEvent('pp-jump', { detail: target }))}>
       {icon}

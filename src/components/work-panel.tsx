@@ -1,12 +1,12 @@
 import { getRecurrence, listChecklist, listCycles, type WorkTarget } from '@/lib/team-data'
+import { FinishAnyway, PanelRows } from '@/components/work-panel-rows'
+import { TickCount } from '@/components/tick-count'
 import { formatDateTime, formatDueDate } from '@/lib/team-projects'
 import { checklistProgress, describeRepeat, nextScheduledAfter } from '@/lib/work-schedule'
 import {
   addChecklistItem,
   completeCycle,
-  deleteChecklistItem,
   saveRecurrence,
-  setChecklistItemDone,
   stopRecurrence,
 } from '@/app/team/(workspace)/work-actions'
 
@@ -41,7 +41,6 @@ export async function WorkPanel({
 }) {
   const [items, repeat, cycles] = await Promise.all([listChecklist(target), getRecurrence(target), listCycles(target)])
   const progress = checklistProgress(items)
-  const open = progress.total - progress.done
   const repeating = repeat?.active === true
   const rule = repeat ? { kind: repeat.cadence_kind, interval: repeat.interval_days, anchor: repeat.anchor_date } : null
   // After the current due date, the next few scheduled dates. (Starting from today would list the day the
@@ -122,51 +121,14 @@ export async function WorkPanel({
           <p className={labelCls}>Checklist</p>
           {progress.total > 0 && (
             <span className="font-mono text-[10px] uppercase tracking-wide text-gray-500">
-              {progress.done} of {progress.total} done
+              <TickCount items={items} /> done
             </span>
           )}
         </div>
         {items.length === 0 ? (
           <p className="mt-1 text-sm text-gray-500">No checklist yet.</p>
         ) : (
-          <ul className="mt-2 space-y-1.5">
-            {items.map((it) => (
-              <li key={it.id} className="flex items-start gap-2 text-sm">
-                <form action={setChecklistItemDone}>
-                  <Hidden target={target} />
-                  <input type="hidden" name="item_id" value={it.id} />
-                  <input type="hidden" name="done" value={it.done ? 'false' : 'true'} />
-                  <button
-                    type="submit"
-                    disabled={!canWork}
-                    aria-label={it.done ? `Untick: ${it.body}` : `Tick: ${it.body}`}
-                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border text-[11px] leading-none ${
-                      it.done ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-400 bg-white'
-                    } disabled:opacity-60`}
-                  >
-                    {it.done ? '✓' : ''}
-                  </button>
-                </form>
-                <div className="min-w-0 flex-1">
-                  <span className={it.done ? 'text-gray-500 line-through' : ''}>{it.body}</span>
-                  {it.done && it.done_by_name && it.done_at && (
-                    <span className="ml-2 text-xs text-gray-500">
-                      {it.done_by_name}, {formatDateTime(it.done_at)}
-                    </span>
-                  )}
-                </div>
-                {canWork && (
-                  <form action={deleteChecklistItem}>
-                    <Hidden target={target} />
-                    <input type="hidden" name="item_id" value={it.id} />
-                    <button type="submit" className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-900">
-                      Remove
-                    </button>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
+          <PanelRows target={target} items={items} canWork={canWork} />
         )}
         {canWork && (
           <form action={addChecklistItem} className="mt-3 flex items-end gap-2">
@@ -192,14 +154,7 @@ export async function WorkPanel({
             Report (optional)
             <textarea name="report" rows={3} maxLength={20000} className={fieldCls} placeholder="What you found and did this round" />
           </label>
-          {open > 0 && (
-            <label className="mt-2 flex items-start gap-2 text-xs text-gray-700">
-              <input type="checkbox" name="confirm_unticked" className="mt-0.5" />
-              <span>
-                Finish anyway, even though {open} {open === 1 ? 'item is' : 'items are'} not ticked.
-              </span>
-            </label>
-          )}
+          <FinishAnyway items={items} />
           <button type="submit" className={`${smallBtn} mt-3`}>
             Finish this round
           </button>

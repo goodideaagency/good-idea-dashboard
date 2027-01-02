@@ -20,7 +20,6 @@ import {
 } from '@/lib/team-data'
 import { Avatar, initialsOf } from '@/components/team-ui'
 import { AccountQuickView, type AccountViewData } from '@/components/pp/account-view'
-import { checklistProgress } from '@/lib/work-schedule'
 import { ImagePreview } from '@/components/image-preview'
 import { isPreviewImage, previewSrc } from '@/lib/preview'
 import { formatBytes } from '@/lib/files'
@@ -47,7 +46,9 @@ import { DateField } from '@/components/pp/date-field'
 import { InlineEdit } from '@/components/pp/inline-edit'
 import { PPPill, LOCK, CHECK_SM, TICK, Icon16 } from '@/components/pp/pill'
 import { RepeatPopover } from '@/components/pp/repeat'
-import { CheckRows, PastRounds } from '@/components/pp/checklist'
+import { CheckRows } from '@/components/pp/check-rows'
+import { PastRounds } from '@/components/pp/checklist'
+import { TickCount } from '@/components/tick-count'
 import { AuditCard } from '@/components/pp/audit'
 import { UpdatesSection } from '@/components/pp/updates'
 import { Message } from '@/components/pp/message'
@@ -170,7 +171,6 @@ export default async function TeamProjectPage({ params, searchParams }: { params
   const canToggleComments = isAdmin || ctx.role === 'account_manager'
   const internalOverdue = isOverdue(project.internal_due_date, today) && project.internal_status_key !== 'complete'
   const assignedIds = new Set(project.internal_assignees.map((a) => a.user_id))
-  const progress = checklistProgress(items)
   const clientFiles = files.filter((f) => f.visibility === 'client')
   const teamFiles = files.filter((f) => f.visibility === 'internal')
   const managers = staff.filter((s) => s.role === 'admin' || s.role === 'account_manager')
@@ -326,10 +326,10 @@ export default async function TeamProjectPage({ params, searchParams }: { params
                 target="c-audit"
                 icon={qIcon(<path d="M9 12l2 2 4-4M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />)}
                 label="Audit"
-                value={auditStatus?.key === 'scheduled' ? (audit.due_date ? dueWord(audit.due_date, today) : '–') : `${checklistProgress(auditItems).done}/${auditItems.length}`}
+                value={auditStatus?.key === 'scheduled' ? (audit.due_date ? dueWord(audit.due_date, today) : '–') : <TickCount items={auditItems} between="/" />}
               />
             )}
-            <QuickChip target="c-checklist" icon={qIcon(<path d="M4 6l2 2 3-3.5M4 14l2 2 3-3.5M12 7h8M12 15h8" />)} label="Checklist" value={`${progress.done}/${progress.total}`} />
+            <QuickChip target="c-checklist" icon={qIcon(<path d="M4 6l2 2 3-3.5M4 14l2 2 3-3.5M12 7h8M12 15h8" />)} label="Checklist" value={<TickCount items={items} between="/" />} />
             <QuickChip target="c-updates" icon={qIcon(<path d="M4 5h16v11H9l-5 4z" />)} label="Updates" value={notes.length} />
             <QuickChip
               target="c-files"
@@ -601,7 +601,7 @@ export default async function TeamProjectPage({ params, searchParams }: { params
       )}
 
       {showInternal && (
-        <PPSection id="c-checklist" title="Checklist" count={progress.total > 0 ? `${progress.done} of ${progress.total}` : undefined} aside={<span className="pp-team">Team only</span>}>
+        <PPSection id="c-checklist" title="Checklist" count={items.length > 0 ? <TickCount items={items} /> : undefined} aside={<span className="pp-team">Team only</span>}>
           <CheckRows target={target} items={items} canWork={canEditInternal} />
           <PastRounds cycles={cycles} noun="rounds" />
         </PPSection>

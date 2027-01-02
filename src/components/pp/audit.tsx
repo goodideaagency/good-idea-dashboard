@@ -1,9 +1,10 @@
 import { Avatar } from '@/components/team-ui'
 import type { ChecklistItem, CycleRecord, InternalTask, RecurrenceInfo } from '@/lib/team-data'
-import { checklistProgress } from '@/lib/work-schedule'
+import { TickCount } from '@/components/tick-count'
 import { completeCycle, setTaskStatus } from '@/app/team/(workspace)/work-actions'
 import { PPSection } from './section'
-import { CheckRows, PastRounds } from './checklist'
+import { CheckRows } from './check-rows'
+import { PastRounds } from './checklist'
 import { dueWord, shortDate, shortRepeat } from './format'
 import { PPPill } from './pill'
 
@@ -40,7 +41,6 @@ export function AuditCard({
   today: string
   startId: string | undefined
 }) {
-  const progress = checklistProgress(items)
   const scheduled = status?.key === 'scheduled'
   const target = { taskId: audit.id }
   const repeating = repeat?.active ? repeat : null
@@ -49,7 +49,7 @@ export function AuditCard({
     <PPSection
       id="c-audit"
       title="Monthly audit"
-      count={scheduled ? undefined : `${progress.done} of ${progress.total}`}
+      count={scheduled ? undefined : <TickCount items={items} />}
       className="pp-audit"
       aside={<span className="pp-team">Account managers only</span>}
     >
